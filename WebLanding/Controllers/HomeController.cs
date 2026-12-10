@@ -3,11 +3,12 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using WebLanding.Data;
 using WebLanding.Models;
+using WebLanding.Services;
 using WebLanding.ViewModel;
 
 namespace WebLanding.Controllers;
 
-public class HomeController(AppDbContext db) : Controller
+public class HomeController(AppDbContext db, INotificationService notifications) : Controller
 {
     public async Task<IActionResult> Index()
     {
@@ -145,6 +146,8 @@ public class HomeController(AppDbContext db) : Controller
 
         db.LeadRequests.Add(lead);
         await db.SaveChangesAsync();
+
+        await notifications.NotifyNewLeadAsync(lead);
 
         return Ok(new { success = true, id = lead.Id });
     }

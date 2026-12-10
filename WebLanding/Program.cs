@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using WebLanding.Data;
+using WebLanding.Services;
 
 internal class Program
 {
@@ -10,6 +11,11 @@ internal class Program
 
         // Add services to the container.
         builder.Services.AddControllersWithViews();
+        builder.Services.AddHttpClient("TelegramBot", c => c.Timeout = TimeSpan.FromSeconds(10));
+        builder.Services.AddHttpClient("VkBot", c => c.Timeout = TimeSpan.FromSeconds(10));
+        builder.Services.AddScoped<ITelegramNotificationService, TelegramNotificationService>();
+        builder.Services.AddScoped<IVkNotificationService, VkNotificationService>();
+        builder.Services.AddScoped<INotificationService, NotificationService>();
         builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
             .AddCookie(options =>
             {

@@ -1,0 +1,84 @@
+using System.Text;
+using Microsoft.EntityFrameworkCore;
+using WebLanding.Data;
+using WebLanding.Models;
+
+namespace WebLanding.Services;
+
+/// <summary>
+/// Формирует текст уведомления о новой заявке и отправляет его в включённые каналы (Telegram и/или ВКонтакте).
+/// </summary>
+public class NotificationService(
+    AppDbContext db,
+    ITelegramNotificationService telegramService,
+    IVkNotificationService vkService,
+    ILogger<NotificationService> logger) : INotificationService
+{
+    public async Task NotifyNewLeadAsync(LeadRequest lead, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var settings = await db.SiteSettings.AsNoTracking().FirstOrDefaultAsync(cancellationToken);
+            if (settings is null)
+                return;
+
+            var message = BuildMessage(lead, settings);
+            var tasks = new List<Task>();
+
+            if (settings.TelegramEnabled &&
+                !string.IsNullOrWhiteSpace(settings.TelegramBotToken) &&
+                !string.IsNullOrWhiteSpace(settings.TelegramChatId))
+            {
+                tasks.Add(telegramService.SendMessageAsync(
+                    settings.TelegramBotToken,
+                    settings.TelegramChatId,
+                    message,
+                    cancellationToken));
+            }
+
+            if (settings.VkEnabled &&
+                !string.IsNullOrWhiteSpace(settings.VkBotToken) &&
+                !string.IsNullOrWhiteSpace(settings.VkChatId))
+            {
+                tasks.Add(vkService.SendMessageAsync(
+                    settings.VkBotToken,
+                    settings.VkChatId,
+                    message,
+                    cancellationToken));
+            }
+
+            if (tasks.Count > 0)
+                await Task.WhenAll(tasks);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Не удалось разослать уведомления по заявке #{LeadId}.", lead.Id);
+        }
+    }
+
+    private static string BuildMessage(LeadRequest lead, SiteSettings settings)
+    {
+        var sb = new StringBuilder();
+        var brand = $"{settings.BrandName} {settings.BrandAccent}".Trim();
+        sb.AppendLine($"🔔 Новая заявка #{lead.Id} ({brand})");
+        sb.AppendLine($"👤 Имя: {lead.Name}");
+        sb.AppendLine($"📞 Телефон: {lead.Phone}");
+
+        if (!string.IsNullOrWhiteSpace(lead.Service))
+            sb.AppendLine($"🛠 Услуга: {lead.Service}");
+
+        if (!string.IsNullOrWhiteSpace(lead.ExtraInfo))
+        {
+            var extraLabel = string.IsNullOrWhiteSpace(settings.ExtraFieldLabel)
+                ? "Доп. информация"
+                : settings.ExtraFieldLabel;
+            sb.AppendLine($"📋 {extraLabel}: {lead.ExtraInfo}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(lead.Comment))
+            sb.AppendLine($"💬 Комментарий: {lead.Comment}");
+
+        sb.Append($"🕒 Время: {lead.CreatedAtUtc.ToLocalTime():dd.MM.yyyy HH:mm}");
+        return sb.ToString();
+    }
+}
