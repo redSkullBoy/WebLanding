@@ -24,6 +24,8 @@ public static class DbInitializer
         await SeedAdvantagesAsync(context);
         await SeedFaqsAsync(context);
         await SeedReviewsAsync(context);
+        await EnsureSocialLinksTableAsync(context);
+        await SeedSocialLinksAsync(context);
     }
 
     private static async Task SeedAdminUserAsync(AppDbContext context, IConfiguration configuration)
@@ -314,6 +316,49 @@ public static class DbInitializer
                 Text = "Обратилась сюда по рекомендации, и осталась очень довольна качеством работы. Мастер Данияр быстро провел диагностику и четко обозначил все проблемы. Профессионализм сотрудников впечатляет, все работы выполняются качественно. Цены адекватные, всё согласовывается заранее, без скрытых платежей. Используются качественные запчасти с гарантией. Рекомендую этот автосервис всем автовладельцам!",
                 SortOrder = 4
             }
+        );
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task EnsureSocialLinksTableAsync(AppDbContext context)
+    {
+        if (context.Database.IsSqlite())
+        {
+            await context.Database.ExecuteSqlRawAsync("""
+                CREATE TABLE IF NOT EXISTS "SocialLinks" (
+                    "Id" INTEGER NOT NULL CONSTRAINT "PK_SocialLinks" PRIMARY KEY AUTOINCREMENT,
+                    "NetworkKey" TEXT NOT NULL,
+                    "Title" TEXT NOT NULL,
+                    "Url" TEXT NOT NULL,
+                    "IsActive" INTEGER NOT NULL,
+                    "SortOrder" INTEGER NOT NULL
+                );
+                """);
+        }
+        else if (context.Database.IsNpgsql())
+        {
+            await context.Database.ExecuteSqlRawAsync("""
+                CREATE TABLE IF NOT EXISTS "SocialLinks" (
+                    "Id" SERIAL PRIMARY KEY,
+                    "NetworkKey" TEXT NOT NULL,
+                    "Title" TEXT NOT NULL,
+                    "Url" TEXT NOT NULL,
+                    "IsActive" BOOLEAN NOT NULL,
+                    "SortOrder" INTEGER NOT NULL
+                );
+                """);
+        }
+    }
+
+    private static async Task SeedSocialLinksAsync(AppDbContext context)
+    {
+        if (await context.SocialLinks.AnyAsync())
+            return;
+
+        context.SocialLinks.AddRange(
+            new SocialLink { NetworkKey = "telegram", Title = "Telegram", Url = "", IsActive = false, SortOrder = 1 },
+            new SocialLink { NetworkKey = "vk", Title = "ВКонтакте", Url = "", IsActive = false, SortOrder = 2 },
+            new SocialLink { NetworkKey = "max", Title = "MAX", Url = "", IsActive = false, SortOrder = 3 }
         );
         await context.SaveChangesAsync();
     }

@@ -1,0 +1,79 @@
+@model WebLanding.Models.SiteSettings
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Настройки и боты";
+}
+
+<div class="page-head">
+  <div>
+    <h1>Настройки уведомлений</h1>
+    <p>Управляйте отправкой уведомлений владельцу о новых заявках в Telegram и ВКонтакте.</p>
+  </div>
+</div>
+
+@if (TempData["AdminMessage"] is string msg)
+{
+  <div class="alert alert-success">@msg</div>
+}
+@if (TempData["AdminError"] is string err)
+{
+  <div class="alert alert-danger">@err</div>
+}
+
+<form id="testTelegramForm" asp-action="TestTelegram" method="post" style="display:none;">@Html.AntiForgeryToken()</form>
+<form id="testVkForm" asp-action="TestVk" method="post" style="display:none;">@Html.AntiForgeryToken()</form>
+
+<form asp-action="Settings" method="post">
+  @Html.AntiForgeryToken()
+
+  <div class="section-card">
+    <h2>Уведомления о новых заявках</h2>
+    <p class="section-card-sub">Когда клиент отправляет заявку на сайте, уведомление автоматически уходит владельцу. Если токены не заданы или отправка выключена, заявки всё равно сохраняются в базе.</p>
+
+    <div class="bot-grid">
+      <div class="bot-box">
+        <h3>Telegram Bot</h3>
+        <label class="switch-card">
+          <div>
+            <strong>Отправка в Telegram</strong>
+            <small>Включить уведомления о новых заявках</small>
+          </div>
+          <input asp-for="TelegramEnabled" type="checkbox" />
+        </label>
+        <div class="form-group">
+          <label asp-for="TelegramBotToken">Токен бота (от @@BotFather)</label>
+          <input class="form-control" asp-for="TelegramBotToken" placeholder="123456789:AAH..." autocomplete="off" />
+        </div>
+        <div class="form-group">
+          <label asp-for="TelegramChatId">ID чата или группы</label>
+          <input class="form-control" asp-for="TelegramChatId" placeholder="Например: 123456789 или -100..." />
+        </div>
+        <button class="btn btn-light btn-sm" type="submit" form="testTelegramForm">Отправить тест в Telegram</button>
+      </div>
+
+      <div class="bot-box">
+        <h3>ВКонтакте (бот сообщества)</h3>
+        <label class="switch-card">
+          <div>
+            <strong>Отправка во ВКонтакте</strong>
+            <small>Включить уведомления о новых заявках</small>
+          </div>
+          <input asp-for="VkEnabled" type="checkbox" />
+        </label>
+        <div class="form-group">
+          <label asp-for="VkBotToken">Ключ доступа сообщества (токен)</label>
+          <input class="form-control" asp-for="VkBotToken" placeholder="vk1.a...." autocomplete="off" />
+        </div>
+        <div class="form-group">
+          <label asp-for="VkChatId">ID получателя или беседы (peer_id)</label>
+          <input class="form-control" asp-for="VkChatId" placeholder="Например: 123456789 или 2000000001" />
+        </div>
+        <button class="btn btn-light btn-sm" type="submit" form="testVkForm">Отправить тест во ВКонтакте</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sticky-save-bar">
+    <button class="btn btn-dark" type="submit">Сохранить настройки ботов</button>
+  </div>
+</form>

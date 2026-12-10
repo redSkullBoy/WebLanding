@@ -14,5 +14,6 @@ public class LandingPageViewModel
     public List<AdvantageItemViewModel> Advantages { get; set; } = [];
     public List<FaqItemViewModel> Faqs { get; set; } = [];
     public List<ReviewItemViewModel> Reviews { get; set; } = [];
+    public List<SocialLinkViewModel> SocialLinks { get; set; } = [];
     public BookingFormViewModel BookingForm { get; set; } = new();
 }

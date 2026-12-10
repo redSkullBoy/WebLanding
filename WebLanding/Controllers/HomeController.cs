@@ -103,6 +103,21 @@ public class HomeController(AppDbContext db, INotificationService notifications)
             })
             .ToListAsync();
 
+        var socialLinks = await db.SocialLinks.AsNoTracking()
+            .Where(s => s.IsActive && !string.IsNullOrWhiteSpace(s.Url))
+            .OrderBy(s => s.SortOrder)
+            .ThenBy(s => s.Id)
+            .Select(s => new SocialLinkViewModel
+            {
+                Id = s.Id,
+                NetworkKey = s.NetworkKey,
+                Title = s.Title,
+                Url = s.Url,
+                IsActive = s.IsActive,
+                SortOrder = s.SortOrder
+            })
+            .ToListAsync();
+
         var model = new LandingPageViewModel
         {
             Settings = MapSettings(settings),
@@ -112,7 +127,8 @@ public class HomeController(AppDbContext db, INotificationService notifications)
             Gallery = gallery,
             Advantages = advantages,
             Faqs = faqs,
-            Reviews = reviews
+            Reviews = reviews,
+            SocialLinks = socialLinks
         };
 
         return View(model);

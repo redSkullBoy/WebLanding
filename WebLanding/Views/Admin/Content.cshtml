@@ -1,0 +1,872 @@
+@model WebLanding.ViewModel.AdminContentViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Контент сайта";
+}
+
+<div class="page-head">
+  <div>
+    <h1>Контент сайта</h1>
+    <p>Редактируйте бренд, тексты, контакты, форму записи, услуги, фотографии, преимущества, FAQ, отзывы и показатели.</p>
+  </div>
+</div>
+
+@if (TempData["AdminMessage"] is string msg)
+{
+  <div class="alert alert-success">@msg</div>
+}
+@if (TempData["AdminError"] is string err)
+{
+  <div class="alert alert-danger">@err</div>
+}
+
+<!-- 0. ТЕКСТЫ, БРЕНД, ГЛАВНЫЙ ЭКРАН, О НАС, КОНТАКТЫ -->
+<form asp-action="SaveSiteTexts" method="post" enctype="multipart/form-data">
+  @Html.AntiForgeryToken()
+
+  <div class="section-card accordion-card is-open" data-accordion-id="brand">
+    <button class="accordion-trigger" type="button" aria-expanded="true">
+      <span class="accordion-trigger-text">
+        <h2>Бренд и метаданные</h2>
+        <span class="accordion-sub">Название компании в шапке, заголовок вкладки браузера и подвал.</span>
+      </span>
+      <span class="accordion-chevron" aria-hidden="true">▾</span>
+    </button>
+    <div class="accordion-body">
+    <div class="form-grid">
+      <div class="form-group">
+        <label asp-for="Settings.BrandName">Название бренда (часть 1)</label>
+        <input class="form-control" asp-for="Settings.BrandName" />
+      </div>
+      <div class="form-group">
+        <label asp-for="Settings.BrandAccent">Название бренда (акцентная часть 2)</label>
+        <input class="form-control" asp-for="Settings.BrandAccent" />
+      </div>
+      <div class="form-group">
+        <label asp-for="Settings.BrandShortLetter">Буква в значке</label>
+        <input class="form-control" asp-for="Settings.BrandShortLetter" />
+      </div>
+      <div class="form-group">
+        <label asp-for="Settings.HeaderBookButtonText">Текст кнопки в шапке</label>
+        <input class="form-control" asp-for="Settings.HeaderBookButtonText" />
+      </div>
+      <div class="form-group full">
+        <label asp-for="Settings.PageTitle">Заголовок страницы (title)</label>
+        <input class="form-control" asp-for="Settings.PageTitle" />
+      </div>
+      <div class="form-group full">
+        <label asp-for="Settings.MetaDescription">SEO-описание (meta description)</label>
+        <textarea class="form-control" asp-for="Settings.MetaDescription"></textarea>
+      </div>
+      <div class="form-group full">
+        <label asp-for="Settings.CopyrightText">Копирайт в подвале</label>
+        <input class="form-control" asp-for="Settings.CopyrightText" />
+      </div>
+    </div>
+    <div class="inline-actions" style="margin-top:16px;">
+      <button class="btn btn-dark" type="submit">Сохранить тексты и настройки сайта</button>
+    </div>
+    </div>
+  </div>
+
+  <div class="section-card accordion-card" data-accordion-id="hero">
+    <button class="accordion-trigger" type="button" aria-expanded="false">
+      <span class="accordion-trigger-text">
+        <h2>Главный экран (Hero)</h2>
+        <span class="accordion-sub">Главный заголовок, описание, кнопки записи и главное фото.</span>
+      </span>
+      <span class="accordion-chevron" aria-hidden="true">▾</span>
+    </button>
+    <div class="accordion-body">
+    <div class="form-grid">
+      <div class="form-group">
+        <label asp-for="Settings.HeroEyebrow">Верхняя плашка (тип бизнеса)</label>
+        <input class="form-control" asp-for="Settings.HeroEyebrow" />
+      </div>
+      <div class="form-group">
+        <label asp-for="Settings.HeroEyebrowLocation">Город / локация</label>
+        <input class="form-control" asp-for="Settings.HeroEyebrowLocation" />
+      </div>
+      <div class="form-group">
+        <label asp-for="Settings.HeroTitle">Заголовок (строка 1)</label>
+        <input class="form-control" asp-for="Settings.HeroTitle" />
+      </div>
+      <div class="form-group">
+        <label asp-for="Settings.HeroTitleMuted">Заголовок (строка 2, приглушённая)</label>
+        <input class="form-control" asp-for="Settings.HeroTitleMuted" />
+      </div>
+      <div class="form-group">
+        <label asp-for="Settings.HeroTitleEnding">Заголовок (строка 3)</label>
+        <input class="form-control" asp-for="Settings.HeroTitleEnding" />
+      </div>
+      <div class="form-group">
+        <label asp-for="Settings.HeroPrimaryButtonText">Кнопка записи</label>
+        <input class="form-control" asp-for="Settings.HeroPrimaryButtonText" />
+      </div>
+      <div class="form-group">
+        <label asp-for="Settings.HeroCallButtonText">Кнопка звонка</label>
+        <input class="form-control" asp-for="Settings.HeroCallButtonText" />
+      </div>
+      <div class="form-group">
+        <label asp-for="Settings.HeroNote">Примечание под кнопками</label>
+        <input class="form-control" asp-for="Settings.HeroNote" />
+      </div>
+      <div class="form-group full">
+        <label asp-for="Settings.HeroLead">Основной текст под заголовком</label>
+        <textarea class="form-control" asp-for="Settings.HeroLead"></textarea>
+      </div>
+      <div class="form-group">
+        <label asp-for="Settings.RatingBadgeValue">Плашка рейтинга (значение)</label>
+        <input class="form-control" asp-for="Settings.RatingBadgeValue" />
+      </div>
+      <div class="form-group">
+        <label asp-for="Settings.RatingBadgeLabel">Плашка рейтинга (подпись)</label>
+        <input class="form-control" asp-for="Settings.RatingBadgeLabel" />
+      </div>
+      <div class="form-group">
+        <label asp-for="Settings.HeroSideCaption">Боковая подпись у фото</label>
+        <input class="form-control" asp-for="Settings.HeroSideCaption" />
+      </div>
+      <div class="form-group">
+        <label asp-for="Settings.HeroImageAlt">Alt-текст главного фото</label>
+        <input class="form-control" asp-for="Settings.HeroImageAlt" />
+      </div>
+      <div class="form-group full">
+        <label>Главное фото</label>
+        <div class="inline-actions">
+          @if (!string.IsNullOrWhiteSpace(Model.Settings.HeroImagePath))
+          {
+            <img class="thumb-preview" src="@Model.Settings.HeroImagePath" alt="" />
+          }
+          <input class="form-control" asp-for="Settings.HeroImagePath" style="flex:1;" />
+          <input type="file" name="heroImageFile" accept="image/*" />
+        </div>
+      </div>
+    </div>
+    <div class="inline-actions" style="margin-top:16px;">
+      <button class="btn btn-dark" type="submit">Сохранить тексты и настройки сайта</button>
+    </div>
+    </div>
+  </div>
+
+  <div class="section-card accordion-card" data-accordion-id="about">
+    <button class="accordion-trigger" type="button" aria-expanded="false">
+      <span class="accordion-trigger-text">
+        <h2>Блок «О нас»</h2>
+        <span class="accordion-sub">Тексты о компании, теги/марки и две фотографии блока.</span>
+      </span>
+      <span class="accordion-chevron" aria-hidden="true">▾</span>
+    </button>
+    <div class="accordion-body">
+    <div class="form-grid">
+      <div class="form-group">
+        <label asp-for="Settings.AboutEyebrow">Метка блока</label>
+        <input class="form-control" asp-for="Settings.AboutEyebrow" />
+      </div>
+      <div class="form-group">
+        <label asp-for="Settings.AboutToplineNote">Подпись справа</label>
+        <input class="form-control" asp-for="Settings.AboutToplineNote" />
+      </div>
+      <div class="form-group">
+        <label asp-for="Settings.AboutTitle">Заголовок</label>
+        <input class="form-control" asp-for="Settings.AboutTitle" />
+      </div>
+      <div class="form-group">
+        <label asp-for="Settings.AboutTitleMuted">Заголовок (приглушённая часть)</label>
+        <input class="form-control" asp-for="Settings.AboutTitleMuted" />
+      </div>
+      <div class="form-group full">
+        <label asp-for="Settings.AboutLead">Первый абзац</label>
+        <textarea class="form-control" asp-for="Settings.AboutLead"></textarea>
+      </div>
+      <div class="form-group full">
+        <label asp-for="Settings.AboutDescription">Второй абзац</label>
+        <textarea class="form-control" asp-for="Settings.AboutDescription"></textarea>
+      </div>
+      <div class="form-group">
+        <label asp-for="Settings.AboutStampNumber">Штамп (число)</label>
+        <input class="form-control" asp-for="Settings.AboutStampNumber" />
+      </div>
+      <div class="form-group">
+        <label asp-for="Settings.AboutStampLabel">Штамп (подпись)</label>
+        <input class="form-control" asp-for="Settings.AboutStampLabel" />
+      </div>
+      <div class="form-group full">
+        <label asp-for="Settings.AboutTagsRaw">Теги / марки (через символ |)</label>
+        <input class="form-control" asp-for="Settings.AboutTagsRaw" />
+      </div>
+      <div class="form-group">
+        <label asp-for="Settings.AboutLinkText">Текст ссылки</label>
+        <input class="form-control" asp-for="Settings.AboutLinkText" />
+      </div>
+      <div class="form-group">
+        <label asp-for="Settings.AboutMainImageAlt">Alt основного фото</label>
+        <input class="form-control" asp-for="Settings.AboutMainImageAlt" />
+      </div>
+      <div class="form-group full">
+        <label>Основное фото «О нас»</label>
+        <div class="inline-actions">
+          @if (!string.IsNullOrWhiteSpace(Model.Settings.AboutMainImagePath))
+          {
+            <img class="thumb-preview" src="@Model.Settings.AboutMainImagePath" alt="" />
+          }
+          <input class="form-control" asp-for="Settings.AboutMainImagePath" style="flex:1;" />
+          <input type="file" name="aboutMainImageFile" accept="image/*" />
+        </div>
+      </div>
+      <div class="form-group full">
+        <label>Дополнительное фото «О нас»</label>
+        <div class="inline-actions">
+          @if (!string.IsNullOrWhiteSpace(Model.Settings.AboutSmallImagePath))
+          {
+            <img class="thumb-preview" src="@Model.Settings.AboutSmallImagePath" alt="" />
+          }
+          <input class="form-control" asp-for="Settings.AboutSmallImagePath" style="flex:1;" />
+          <input type="file" name="aboutSmallImageFile" accept="image/*" />
+        </div>
+      </div>
+      <div class="form-group full">
+        <label asp-for="Settings.AboutSmallImageAlt">Alt дополнительного фото</label>
+        <input class="form-control" asp-for="Settings.AboutSmallImageAlt" />
+      </div>
+    </div>
+    <div class="inline-actions" style="margin-top:16px;">
+      <button class="btn btn-dark" type="submit">Сохранить тексты и настройки сайта</button>
+    </div>
+    </div>
+  </div>
+
+  <div class="section-card accordion-card" data-accordion-id="headings">
+    <button class="accordion-trigger" type="button" aria-expanded="false">
+      <span class="accordion-trigger-text">
+        <h2>Заголовки разделов (Услуги, Фото, Почему мы, FAQ, Отзывы)</h2>
+        <span class="accordion-sub">Заголовки, подписи и рейтинг для информационных блоков лендинга.</span>
+      </span>
+      <span class="accordion-chevron" aria-hidden="true">▾</span>
+    </button>
+    <div class="accordion-body">
+    <div class="form-grid">
+      <div class="form-group"><label asp-for="Settings.ServicesEyebrow">Услуги — метка</label><input class="form-control" asp-for="Settings.ServicesEyebrow" /></div>
+      <div class="form-group"><label asp-for="Settings.ServicesToplineNote">Услуги — подпись</label><input class="form-control" asp-for="Settings.ServicesToplineNote" /></div>
+      <div class="form-group"><label asp-for="Settings.ServicesTitle">Услуги — заголовок</label><input class="form-control" asp-for="Settings.ServicesTitle" /></div>
+      <div class="form-group"><label asp-for="Settings.ServicesTitleMuted">Услуги — заголовок (часть 2)</label><input class="form-control" asp-for="Settings.ServicesTitleMuted" /></div>
+      <div class="form-group full"><label asp-for="Settings.ServicesSubtitle">Услуги — описание</label><textarea class="form-control" asp-for="Settings.ServicesSubtitle"></textarea></div>
+
+      <div class="form-group"><label asp-for="Settings.GalleryEyebrow">Галерея — метка</label><input class="form-control" asp-for="Settings.GalleryEyebrow" /></div>
+      <div class="form-group"><label asp-for="Settings.GalleryToplineNote">Галерея — подпись</label><input class="form-control" asp-for="Settings.GalleryToplineNote" /></div>
+      <div class="form-group"><label asp-for="Settings.GalleryTitle">Галерея — заголовок</label><input class="form-control" asp-for="Settings.GalleryTitle" /></div>
+      <div class="form-group"><label asp-for="Settings.GalleryTitleMuted">Галерея — заголовок (часть 2)</label><input class="form-control" asp-for="Settings.GalleryTitleMuted" /></div>
+      <div class="form-group full"><label asp-for="Settings.GallerySubtitle">Галерея — описание</label><input class="form-control" asp-for="Settings.GallerySubtitle" /></div>
+
+      <div class="form-group"><label asp-for="Settings.WhyEyebrow">Почему мы — метка</label><input class="form-control" asp-for="Settings.WhyEyebrow" /></div>
+      <div class="form-group"><label asp-for="Settings.WhyToplineNote">Почему мы — подпись</label><input class="form-control" asp-for="Settings.WhyToplineNote" /></div>
+      <div class="form-group"><label asp-for="Settings.WhyTitle">Почему мы — заголовок</label><input class="form-control" asp-for="Settings.WhyTitle" /></div>
+      <div class="form-group"><label asp-for="Settings.WhyTitleAccent">Почему мы — заголовок (акцент)</label><input class="form-control" asp-for="Settings.WhyTitleAccent" /></div>
+      <div class="form-group full"><label asp-for="Settings.WhySubtitle">Почему мы — описание</label><input class="form-control" asp-for="Settings.WhySubtitle" /></div>
+
+      <div class="form-group"><label asp-for="Settings.FaqEyebrow">FAQ — метка</label><input class="form-control" asp-for="Settings.FaqEyebrow" /></div>
+      <div class="form-group"><label asp-for="Settings.FaqButtonText">FAQ — кнопка звонка</label><input class="form-control" asp-for="Settings.FaqButtonText" /></div>
+      <div class="form-group"><label asp-for="Settings.FaqTitle">FAQ — заголовок</label><input class="form-control" asp-for="Settings.FaqTitle" /></div>
+      <div class="form-group"><label asp-for="Settings.FaqTitleMuted">FAQ — заголовок (часть 2)</label><input class="form-control" asp-for="Settings.FaqTitleMuted" /></div>
+      <div class="form-group full"><label asp-for="Settings.FaqSubtitle">FAQ — описание</label><input class="form-control" asp-for="Settings.FaqSubtitle" /></div>
+
+      <div class="form-group"><label asp-for="Settings.ReviewsEyebrow">Отзывы — метка</label><input class="form-control" asp-for="Settings.ReviewsEyebrow" /></div>
+      <div class="form-group"><label asp-for="Settings.ReviewsToplineNote">Отзывы — подпись</label><input class="form-control" asp-for="Settings.ReviewsToplineNote" /></div>
+      <div class="form-group"><label asp-for="Settings.ReviewsTitle">Отзывы — заголовок</label><input class="form-control" asp-for="Settings.ReviewsTitle" /></div>
+      <div class="form-group"><label asp-for="Settings.ReviewsTitleMuted">Отзывы — заголовок (часть 2)</label><input class="form-control" asp-for="Settings.ReviewsTitleMuted" /></div>
+      <div class="form-group full"><label asp-for="Settings.ReviewsSubtitle">Отзывы — описание</label><input class="form-control" asp-for="Settings.ReviewsSubtitle" /></div>
+      <div class="form-group"><label asp-for="Settings.RatingScore">Рейтинг (число)</label><input class="form-control" asp-for="Settings.RatingScore" /></div>
+      <div class="form-group"><label asp-for="Settings.RatingSummaryText">Текст под рейтингом</label><input class="form-control" asp-for="Settings.RatingSummaryText" /></div>
+      <div class="form-group"><label asp-for="Settings.RatingSourceText">Источник рейтинга</label><input class="form-control" asp-for="Settings.RatingSourceText" /></div>
+      <div class="form-group"><label asp-for="Settings.ExternalReviewsUrl">Ссылка на все отзывы</label><input class="form-control" asp-for="Settings.ExternalReviewsUrl" /></div>
+      <div class="form-group"><label asp-for="Settings.ReviewsBottomNote">Нижняя подпись</label><input class="form-control" asp-for="Settings.ReviewsBottomNote" /></div>
+      <div class="form-group"><label asp-for="Settings.ReviewsBottomLinkText">Текст ссылки внизу</label><input class="form-control" asp-for="Settings.ReviewsBottomLinkText" /></div>
+    </div>
+    <div class="inline-actions" style="margin-top:16px;">
+      <button class="btn btn-dark" type="submit">Сохранить тексты и настройки сайта</button>
+    </div>
+    </div>
+  </div>
+
+  <div class="section-card accordion-card" data-accordion-id="contacts">
+    <button class="accordion-trigger" type="button" aria-expanded="false">
+      <span class="accordion-trigger-text">
+        <h2>Контакты, CTA и форма записи</h2>
+        <span class="accordion-sub">Телефон, адрес, график работы, блок призыва к действию и тексты модальной формы.</span>
+      </span>
+      <span class="accordion-chevron" aria-hidden="true">▾</span>
+    </button>
+    <div class="accordion-body">
+    <div class="form-grid">
+      <div class="form-group"><label asp-for="Settings.Phone">Телефон (отображение)</label><input class="form-control" asp-for="Settings.Phone" /></div>
+      <div class="form-group"><label asp-for="Settings.PhoneRaw">Телефон (для tel:, без пробелов)</label><input class="form-control" asp-for="Settings.PhoneRaw" /></div>
+      <div class="form-group"><label asp-for="Settings.Address">Полный адрес</label><input class="form-control" asp-for="Settings.Address" /></div>
+      <div class="form-group"><label asp-for="Settings.AddressShort">Короткий адрес (на фото)</label><input class="form-control" asp-for="Settings.AddressShort" /></div>
+      <div class="form-group"><label asp-for="Settings.WorkingHours">График работы</label><input class="form-control" asp-for="Settings.WorkingHours" /></div>
+      <div class="form-group"><label asp-for="Settings.MapUrl">Ссылка на карту</label><input class="form-control" asp-for="Settings.MapUrl" /></div>
+      <div class="form-group"><label asp-for="Settings.WebsiteText">Сайт (текст)</label><input class="form-control" asp-for="Settings.WebsiteText" /></div>
+      <div class="form-group"><label asp-for="Settings.WebsiteUrl">Сайт (URL)</label><input class="form-control" asp-for="Settings.WebsiteUrl" /></div>
+
+      <div class="form-group"><label asp-for="Settings.CtaEyebrow">CTA — метка</label><input class="form-control" asp-for="Settings.CtaEyebrow" /></div>
+      <div class="form-group"><label asp-for="Settings.CtaTitle">CTA — заголовок</label><input class="form-control" asp-for="Settings.CtaTitle" /></div>
+      <div class="form-group full"><label asp-for="Settings.CtaDescription">CTA — описание</label><textarea class="form-control" asp-for="Settings.CtaDescription"></textarea></div>
+      <div class="form-group"><label asp-for="Settings.CtaButtonText">CTA — кнопка</label><input class="form-control" asp-for="Settings.CtaButtonText" /></div>
+      <div class="form-group"><label asp-for="Settings.CtaOrbitCaption">CTA — подпись орбиты</label><input class="form-control" asp-for="Settings.CtaOrbitCaption" /></div>
+      <div class="form-group"><label asp-for="Settings.ContactBookButtonText">Кнопка «Записаться» в контактах</label><input class="form-control" asp-for="Settings.ContactBookButtonText" /></div>
+
+      <div class="form-group"><label asp-for="Settings.ModalKicker">Модалка — метка</label><input class="form-control" asp-for="Settings.ModalKicker" /></div>
+      <div class="form-group"><label asp-for="Settings.ModalTitle">Модалка — заголовок</label><input class="form-control" asp-for="Settings.ModalTitle" /></div>
+      <div class="form-group"><label asp-for="Settings.ModalTitleMuted">Модалка — заголовок (часть 2)</label><input class="form-control" asp-for="Settings.ModalTitleMuted" /></div>
+      <div class="form-group"><label asp-for="Settings.ExtraFieldLabel">Доп. поле (название)</label><input class="form-control" asp-for="Settings.ExtraFieldLabel" /></div>
+      <div class="form-group"><label asp-for="Settings.ExtraFieldPlaceholder">Доп. поле (подсказка)</label><input class="form-control" asp-for="Settings.ExtraFieldPlaceholder" /></div>
+      <div class="form-group full"><label asp-for="Settings.ModalDescription">Модалка — описание</label><textarea class="form-control" asp-for="Settings.ModalDescription"></textarea></div>
+      <div class="form-group"><label asp-for="Settings.ModalSuccessTitle">Успех — заголовок</label><input class="form-control" asp-for="Settings.ModalSuccessTitle" /></div>
+      <div class="form-group"><label asp-for="Settings.ModalSuccessMessage">Успех — сообщение</label><input class="form-control" asp-for="Settings.ModalSuccessMessage" /></div>
+    </div>
+
+    <div class="inline-actions" style="margin-top:16px;">
+      <button class="btn btn-dark" type="submit">Сохранить тексты и настройки сайта</button>
+    </div>
+    </div>
+  </div>
+</form>
+
+<!-- 1. УСЛУГИ -->
+<div class="section-card accordion-card" data-accordion-id="services">
+  <button class="accordion-trigger" type="button" aria-expanded="false">
+    <span class="accordion-trigger-text">
+      <h2>Услуги</h2>
+      <span class="accordion-sub">Услуга с галочкой «Приоритетная» отображается как крупная карточка, остальные — как плитки.</span>
+    </span>
+    <span class="accordion-chevron" aria-hidden="true">▾</span>
+  </button>
+  <div class="accordion-body">
+
+  @foreach (var item in Model.Services)
+  {
+    <div class="content-item">
+      <form asp-action="SaveService" method="post" enctype="multipart/form-data">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="Id" value="@item.Id" />
+        <input type="hidden" name="ImagePath" value="@item.ImagePath" />
+
+        <div class="content-item-head">
+          <strong>#@item.Id — @item.Title</strong>
+          <div class="inline-actions">
+            <label style="font-size:12px; font-weight:600; display:flex; align-items:center; gap:6px;">
+              <input type="checkbox" name="IsFeatured" value="true" checked="@(item.IsFeatured ? "checked" : null)" /> Приоритетная
+            </label>
+            <button class="btn btn-dark btn-sm" type="submit">Сохранить</button>
+            <button class="btn btn-danger btn-sm" type="submit" form="del-service-@item.Id">Удалить</button>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Название</label>
+            <input class="form-control" name="Title" value="@item.Title" required />
+          </div>
+          <div class="form-group">
+            <label>Порядок</label>
+            <input class="form-control" name="SortOrder" type="number" value="@item.SortOrder" />
+          </div>
+          <div class="form-group full">
+            <label>Описание</label>
+            <textarea class="form-control" name="Description" required>@item.Description</textarea>
+          </div>
+
+          @if (item.IsFeatured)
+          {
+            <div class="form-group"><label>Метка (Kicker)</label><input class="form-control" name="Kicker" value="@item.Kicker" /></div>
+            <div class="form-group"><label>Текст ссылки записи</label><input class="form-control" name="ActionText" value="@item.ActionText" /></div>
+            <div class="form-group"><label>Подпись на фото</label><input class="form-control" name="ImageCaption" value="@item.ImageCaption" /></div>
+            <div class="form-group"><label>Alt фото</label><input class="form-control" name="ImageAlt" value="@item.ImageAlt" /></div>
+            <div class="form-group"><label>Факт 1 (значение)</label><input class="form-control" name="Fact1Value" value="@item.Fact1Value" /></div>
+            <div class="form-group"><label>Факт 1 (подпись)</label><input class="form-control" name="Fact1Label" value="@item.Fact1Label" /></div>
+            <div class="form-group"><label>Факт 2 (значение)</label><input class="form-control" name="Fact2Value" value="@item.Fact2Value" /></div>
+            <div class="form-group"><label>Факт 2 (подпись)</label><input class="form-control" name="Fact2Label" value="@item.Fact2Label" /></div>
+            <div class="form-group"><label>Факт 3 (значение)</label><input class="form-control" name="Fact3Value" value="@item.Fact3Value" /></div>
+            <div class="form-group"><label>Факт 3 (подпись)</label><input class="form-control" name="Fact3Label" value="@item.Fact3Label" /></div>
+            <div class="form-group full">
+              <label>Фото приоритетной услуги</label>
+              <div class="inline-actions">
+                @if (!string.IsNullOrWhiteSpace(item.ImagePath))
+                {
+                  <img class="thumb-preview" src="@item.ImagePath" alt="" />
+                }
+                <input type="file" name="imageFile" accept="image/*" />
+              </div>
+            </div>
+          }
+        </div>
+      </form>
+      <form id="del-service-@item.Id" asp-action="DeleteService" method="post" onsubmit="return confirm('Удалить услугу?');" style="display:none;">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="@item.Id" />
+      </form>
+    </div>
+  }
+
+  <div class="content-item">
+    <form asp-action="SaveService" method="post" enctype="multipart/form-data">
+      @Html.AntiForgeryToken()
+      <input type="hidden" name="Id" value="0" />
+      <div class="content-item-head">
+        <strong>+ Добавить новую услугу</strong>
+        <button class="btn btn-dark btn-sm" type="submit">Добавить</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label>Название</label><input class="form-control" name="Title" placeholder="Например: Развал-схождение 3D" required /></div>
+        <div class="form-group"><label>Порядок</label><input class="form-control" name="SortOrder" type="number" value="@(Model.Services.Count + 1)" /></div>
+        <div class="form-group full"><label>Описание</label><textarea class="form-control" name="Description" placeholder="Краткое описание услуги" required></textarea></div>
+      </div>
+    </form>
+  </div>
+  </div>
+</div>
+
+<!-- 2. ФОТО СЕРВИСА -->
+<div class="section-card accordion-card" data-accordion-id="gallery">
+  <button class="accordion-trigger" type="button" aria-expanded="false">
+    <span class="accordion-trigger-text">
+      <h2>Фото сервиса (галерея)</h2>
+      <span class="accordion-sub">Загружайте новые фотографии с компьютера или обновляйте существующие.</span>
+    </span>
+    <span class="accordion-chevron" aria-hidden="true">▾</span>
+  </button>
+  <div class="accordion-body">
+
+  @foreach (var photo in Model.Gallery)
+  {
+    <div class="content-item">
+      <form asp-action="SaveGalleryPhoto" method="post" enctype="multipart/form-data">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="@photo.Id" />
+        <input type="hidden" name="imagePath" value="@photo.ImagePath" />
+
+        <div class="content-item-head">
+          <div class="inline-actions">
+            <img class="thumb-preview" src="@photo.ImagePath" alt="@photo.AltText" />
+            <strong>Фото #@photo.Id</strong>
+          </div>
+          <div class="inline-actions">
+            <label style="font-size:12px; font-weight:600; display:flex; align-items:center; gap:6px;">
+              <input type="checkbox" name="isLarge" value="true" checked="@(photo.IsLarge ? "checked" : null)" /> Крупное
+            </label>
+            <button class="btn btn-dark btn-sm" type="submit">Сохранить</button>
+            <button class="btn btn-danger btn-sm" type="submit" form="del-photo-@photo.Id">Удалить</button>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group"><label>Описание (alt)</label><input class="form-control" name="altText" value="@photo.AltText" /></div>
+          <div class="form-group"><label>Порядок</label><input class="form-control" name="sortOrder" type="number" value="@photo.SortOrder" /></div>
+          <div class="form-group full"><label>Заменить файл (опционально)</label><input type="file" name="imageFile" accept="image/*" /></div>
+        </div>
+      </form>
+      <form id="del-photo-@photo.Id" asp-action="DeleteGalleryPhoto" method="post" onsubmit="return confirm('Удалить фото?');" style="display:none;">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="@photo.Id" />
+      </form>
+    </div>
+  }
+
+  <div class="content-item">
+    <form asp-action="SaveGalleryPhoto" method="post" enctype="multipart/form-data">
+      @Html.AntiForgeryToken()
+      <input type="hidden" name="id" value="0" />
+      <div class="content-item-head">
+        <strong>+ Загрузить новое фото</strong>
+        <button class="btn btn-dark btn-sm" type="submit">Загрузить</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label>Файл изображения</label><input type="file" name="imageFile" accept="image/*" required /></div>
+        <div class="form-group"><label>Порядок</label><input class="form-control" name="sortOrder" type="number" value="@(Model.Gallery.Count + 1)" /></div>
+        <div class="form-group full"><label>Описание (alt)</label><input class="form-control" name="altText" placeholder="Описание фотографии" /></div>
+      </div>
+    </form>
+  </div>
+  </div>
+</div>
+
+<!-- 3. ПОЧЕМУ МЫ -->
+<div class="section-card accordion-card" data-accordion-id="advantages">
+  <button class="accordion-trigger" type="button" aria-expanded="false">
+    <span class="accordion-trigger-text">
+      <h2>Почему мы (преимущества)</h2>
+      <span class="accordion-sub">Карточки преимуществ и гарантий компании.</span>
+    </span>
+    <span class="accordion-chevron" aria-hidden="true">▾</span>
+  </button>
+  <div class="accordion-body">
+  @foreach (var adv in Model.Advantages)
+  {
+    <div class="content-item">
+      <form asp-action="SaveAdvantage" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="Id" value="@adv.Id" />
+        <div class="content-item-head">
+          <strong>#@adv.Id — @adv.Title</strong>
+          <div class="inline-actions">
+            <button class="btn btn-dark btn-sm" type="submit">Сохранить</button>
+            <button class="btn btn-danger btn-sm" type="submit" form="del-adv-@adv.Id">Удалить</button>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group"><label>Заголовок</label><input class="form-control" name="Title" value="@adv.Title" required /></div>
+          <div class="form-group"><label>Порядок</label><input class="form-control" name="SortOrder" type="number" value="@adv.SortOrder" /></div>
+          <div class="form-group full"><label>Описание</label><textarea class="form-control" name="Description" required>@adv.Description</textarea></div>
+        </div>
+      </form>
+      <form id="del-adv-@adv.Id" asp-action="DeleteAdvantage" method="post" onsubmit="return confirm('Удалить пункт?');" style="display:none;">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="@adv.Id" />
+      </form>
+    </div>
+  }
+
+  <div class="content-item">
+    <form asp-action="SaveAdvantage" method="post">
+      @Html.AntiForgeryToken()
+      <input type="hidden" name="Id" value="0" />
+      <div class="content-item-head">
+        <strong>+ Добавить преимущество</strong>
+        <button class="btn btn-dark btn-sm" type="submit">Добавить</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label>Заголовок</label><input class="form-control" name="Title" required /></div>
+        <div class="form-group"><label>Порядок</label><input class="form-control" name="SortOrder" type="number" value="@(Model.Advantages.Count + 1)" /></div>
+        <div class="form-group full"><label>Описание</label><textarea class="form-control" name="Description" required></textarea></div>
+      </div>
+    </form>
+  </div>
+  </div>
+</div>
+
+<!-- 4. ЧАСТЫЕ ВОПРОСЫ (FAQ) -->
+<div class="section-card accordion-card" data-accordion-id="faq">
+  <button class="accordion-trigger" type="button" aria-expanded="false">
+    <span class="accordion-trigger-text">
+      <h2>Частые вопросы (FAQ)</h2>
+      <span class="accordion-sub">Вопросы клиентов и ответы на них.</span>
+    </span>
+    <span class="accordion-chevron" aria-hidden="true">▾</span>
+  </button>
+  <div class="accordion-body">
+  @foreach (var faq in Model.Faqs)
+  {
+    <div class="content-item">
+      <form asp-action="SaveFaq" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="Id" value="@faq.Id" />
+        <div class="content-item-head">
+          <strong>#@faq.Id — @faq.Question</strong>
+          <div class="inline-actions">
+            <label style="font-size:12px; font-weight:600; display:flex; align-items:center; gap:6px;">
+              <input type="checkbox" name="IsOpenByDefault" value="true" checked="@(faq.IsOpenByDefault ? "checked" : null)" /> Открыт сразу
+            </label>
+            <button class="btn btn-dark btn-sm" type="submit">Сохранить</button>
+            <button class="btn btn-danger btn-sm" type="submit" form="del-faq-@faq.Id">Удалить</button>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group"><label>Вопрос</label><input class="form-control" name="Question" value="@faq.Question" required /></div>
+          <div class="form-group"><label>Порядок</label><input class="form-control" name="SortOrder" type="number" value="@faq.SortOrder" /></div>
+          <div class="form-group full"><label>Ответ</label><textarea class="form-control" name="Answer" required>@faq.Answer</textarea></div>
+        </div>
+      </form>
+      <form id="del-faq-@faq.Id" asp-action="DeleteFaq" method="post" onsubmit="return confirm('Удалить вопрос?');" style="display:none;">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="@faq.Id" />
+      </form>
+    </div>
+  }
+
+  <div class="content-item">
+    <form asp-action="SaveFaq" method="post">
+      @Html.AntiForgeryToken()
+      <input type="hidden" name="Id" value="0" />
+      <div class="content-item-head">
+        <strong>+ Добавить вопрос FAQ</strong>
+        <button class="btn btn-dark btn-sm" type="submit">Добавить</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label>Вопрос</label><input class="form-control" name="Question" required /></div>
+        <div class="form-group"><label>Порядок</label><input class="form-control" name="SortOrder" type="number" value="@(Model.Faqs.Count + 1)" /></div>
+        <div class="form-group full"><label>Ответ</label><textarea class="form-control" name="Answer" required></textarea></div>
+      </div>
+    </form>
+  </div>
+  </div>
+</div>
+
+<!-- 5. ОТЗЫВЫ -->
+<div class="section-card accordion-card" data-accordion-id="reviews">
+  <button class="accordion-trigger" type="button" aria-expanded="false">
+    <span class="accordion-trigger-text">
+      <h2>Отзывы клиентов</h2>
+      <span class="accordion-sub">Имена, оценки и тексты отзывов на лендинге.</span>
+    </span>
+    <span class="accordion-chevron" aria-hidden="true">▾</span>
+  </button>
+  <div class="accordion-body">
+  @foreach (var review in Model.Reviews)
+  {
+    <div class="content-item">
+      <form asp-action="SaveReview" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="Id" value="@review.Id" />
+        <div class="content-item-head">
+          <strong>#@review.Id — @review.AuthorName</strong>
+          <div class="inline-actions">
+            <button class="btn btn-dark btn-sm" type="submit">Сохранить</button>
+            <button class="btn btn-danger btn-sm" type="submit" form="del-rev-@review.Id">Удалить</button>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group"><label>Имя автора</label><input class="form-control" name="AuthorName" value="@review.AuthorName" required /></div>
+          <div class="form-group"><label>Инициалы</label><input class="form-control" name="AuthorInitials" value="@review.AuthorInitials" /></div>
+          <div class="form-group"><label>Дата / авто</label><input class="form-control" name="DateText" value="@review.DateText" /></div>
+          <div class="form-group"><label>Оценка (1–5)</label><input class="form-control" name="Rating" type="number" min="1" max="5" value="@review.Rating" /></div>
+          <div class="form-group"><label>Цвет аватара (класс)</label><input class="form-control" name="AvatarColorClass" value="@review.AvatarColorClass" placeholder="avatar-peach / avatar-blue / avatar-green" /></div>
+          <div class="form-group"><label>Порядок</label><input class="form-control" name="SortOrder" type="number" value="@review.SortOrder" /></div>
+          <div class="form-group full"><label>Текст отзыва</label><textarea class="form-control" name="Text" required>@review.Text</textarea></div>
+        </div>
+      </form>
+      <form id="del-rev-@review.Id" asp-action="DeleteReview" method="post" onsubmit="return confirm('Удалить отзыв?');" style="display:none;">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="@review.Id" />
+      </form>
+    </div>
+  }
+
+  <div class="content-item">
+    <form asp-action="SaveReview" method="post">
+      @Html.AntiForgeryToken()
+      <input type="hidden" name="Id" value="0" />
+      <div class="content-item-head">
+        <strong>+ Добавить отзыв</strong>
+        <button class="btn btn-dark btn-sm" type="submit">Добавить</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label>Имя автора</label><input class="form-control" name="AuthorName" required /></div>
+        <div class="form-group"><label>Инициалы</label><input class="form-control" name="AuthorInitials" placeholder="ИП" /></div>
+        <div class="form-group"><label>Дата / авто</label><input class="form-control" name="DateText" placeholder="12 октября" /></div>
+        <div class="form-group"><label>Оценка (1–5)</label><input class="form-control" name="Rating" type="number" min="1" max="5" value="5" /></div>
+        <div class="form-group"><label>Цвет аватара</label><input class="form-control" name="AvatarColorClass" placeholder="avatar-blue" /></div>
+        <div class="form-group"><label>Порядок</label><input class="form-control" name="SortOrder" type="number" value="@(Model.Reviews.Count + 1)" /></div>
+        <div class="form-group full"><label>Текст отзыва</label><textarea class="form-control" name="Text" required></textarea></div>
+      </div>
+    </form>
+  </div>
+  </div>
+</div>
+
+<!-- 6. СТАТИСТИКА -->
+<div class="section-card accordion-card" data-accordion-id="stats">
+  <button class="accordion-trigger" type="button" aria-expanded="false">
+    <span class="accordion-trigger-text">
+      <h2>Полоса статистики (под Hero)</h2>
+      <span class="accordion-sub">Ключевые цифры и показатели компании.</span>
+    </span>
+    <span class="accordion-chevron" aria-hidden="true">▾</span>
+  </button>
+  <div class="accordion-body">
+  @foreach (var stat in Model.Stats)
+  {
+    <div class="content-item">
+      <form asp-action="SaveStat" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="Id" value="@stat.Id" />
+        <div class="content-item-head">
+          <strong>@stat.Value @stat.ValueSuffix — @stat.Label</strong>
+          <div class="inline-actions">
+            <button class="btn btn-dark btn-sm" type="submit">Сохранить</button>
+            <button class="btn btn-danger btn-sm" type="submit" form="del-stat-@stat.Id">Удалить</button>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group"><label>Значение</label><input class="form-control" name="Value" value="@stat.Value" required /></div>
+          <div class="form-group"><label>Суффикс (★, лет и т. п.)</label><input class="form-control" name="ValueSuffix" value="@stat.ValueSuffix" /></div>
+          <div class="form-group"><label>Подпись</label><input class="form-control" name="Label" value="@stat.Label" required /></div>
+          <div class="form-group"><label>Порядок</label><input class="form-control" name="SortOrder" type="number" value="@stat.SortOrder" /></div>
+        </div>
+      </form>
+      <form id="del-stat-@stat.Id" asp-action="DeleteStat" method="post" onsubmit="return confirm('Удалить показатель?');" style="display:none;">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="@stat.Id" />
+      </form>
+    </div>
+  }
+
+  <div class="content-item">
+    <form asp-action="SaveStat" method="post">
+      @Html.AntiForgeryToken()
+      <input type="hidden" name="Id" value="0" />
+      <div class="content-item-head">
+        <strong>+ Добавить показатель</strong>
+        <button class="btn btn-dark btn-sm" type="submit">Добавить</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label>Значение</label><input class="form-control" name="Value" required /></div>
+        <div class="form-group"><label>Суффикс</label><input class="form-control" name="ValueSuffix" /></div>
+        <div class="form-group"><label>Подпись</label><input class="form-control" name="Label" required /></div>
+        <div class="form-group"><label>Порядок</label><input class="form-control" name="SortOrder" type="number" value="@(Model.Stats.Count + 1)" /></div>
+      </div>
+    </form>
+  </div>
+  </div>
+</div>
+
+<!-- 7. МЕССЕНДЖЕРЫ И СОЦСЕТИ -->
+<div class="section-card accordion-card" data-accordion-id="socials">
+  <button class="accordion-trigger" type="button" aria-expanded="false">
+    <span class="accordion-trigger-text">
+      <h2>Мессенджеры и соцсети</h2>
+      <span class="accordion-sub">Ссылки и переключатели активности: активные значки (Telegram, VK, MAX и др.) появляются внизу страницы.</span>
+    </span>
+    <span class="accordion-chevron" aria-hidden="true">▾</span>
+  </button>
+  <div class="accordion-body">
+  @foreach (var social in Model.SocialLinks)
+  {
+    <div class="content-item">
+      <form asp-action="SaveSocialLink" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="Id" value="@social.Id" />
+        <div class="content-item-head">
+          <strong>
+            @social.Title
+            @if (social.IsActive && !string.IsNullOrWhiteSpace(social.Url))
+            {
+              <span class="status-badge status-completed" style="margin-left:8px;">Активна</span>
+            }
+            else
+            {
+              <span class="status-badge status-cancelled" style="margin-left:8px;">Неактивна</span>
+            }
+          </strong>
+          <div class="inline-actions">
+            <label style="font-size:12px; font-weight:600; display:flex; align-items:center; gap:6px; cursor:pointer;">
+              <input type="checkbox" name="IsActive" value="true" checked="@(social.IsActive ? "checked" : null)" /> Активна
+            </label>
+            <button class="btn btn-dark btn-sm" type="submit">Сохранить</button>
+            <button class="btn btn-danger btn-sm" type="submit" form="del-social-@social.Id">Удалить</button>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Платформа (значок)</label>
+            <select class="form-control" name="NetworkKey">
+              <option value="telegram" selected="@(social.NetworkKey == "telegram" ? "selected" : null)">Telegram</option>
+              <option value="vk" selected="@(social.NetworkKey == "vk" ? "selected" : null)">ВКонтакте (VK)</option>
+              <option value="max" selected="@(social.NetworkKey == "max" ? "selected" : null)">MAX</option>
+              <option value="whatsapp" selected="@(social.NetworkKey == "whatsapp" ? "selected" : null)">WhatsApp</option>
+              <option value="youtube" selected="@(social.NetworkKey == "youtube" ? "selected" : null)">YouTube</option>
+              <option value="instagram" selected="@(social.NetworkKey == "instagram" ? "selected" : null)">Instagram</option>
+              <option value="ok" selected="@(social.NetworkKey == "ok" ? "selected" : null)">Одноклассники</option>
+              <option value="custom" selected="@(social.NetworkKey == "custom" ? "selected" : null)">Другая ссылка</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Название (подсказка)</label>
+            <input class="form-control" name="Title" value="@social.Title" placeholder="Например: Telegram" />
+          </div>
+          <div class="form-group">
+            <label>Ссылка (URL)</label>
+            <input class="form-control" name="Url" value="@social.Url" placeholder="https://t.me/..." />
+          </div>
+          <div class="form-group">
+            <label>Порядок</label>
+            <input class="form-control" name="SortOrder" type="number" value="@social.SortOrder" />
+          </div>
+        </div>
+      </form>
+      <form id="del-social-@social.Id" asp-action="DeleteSocialLink" method="post" onsubmit="return confirm('Удалить ссылку?');" style="display:none;">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="@social.Id" />
+      </form>
+    </div>
+  }
+
+  <div class="content-item">
+    <form asp-action="SaveSocialLink" method="post">
+      @Html.AntiForgeryToken()
+      <input type="hidden" name="Id" value="0" />
+      <div class="content-item-head">
+        <strong>+ Добавить мессенджер или соцсеть</strong>
+        <div class="inline-actions">
+          <label style="font-size:12px; font-weight:600; display:flex; align-items:center; gap:6px; cursor:pointer;">
+            <input type="checkbox" name="IsActive" value="true" checked="checked" /> Активна
+          </label>
+          <button class="btn btn-dark btn-sm" type="submit">Добавить</button>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Платформа (значок)</label>
+          <select class="form-control" name="NetworkKey">
+            <option value="telegram">Telegram</option>
+            <option value="vk">ВКонтакте (VK)</option>
+            <option value="max">MAX</option>
+            <option value="whatsapp">WhatsApp</option>
+            <option value="youtube">YouTube</option>
+            <option value="instagram">Instagram</option>
+            <option value="ok">Одноклассники</option>
+            <option value="custom">Другая ссылка</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Название (подсказка)</label>
+          <input class="form-control" name="Title" placeholder="Если пусто — подставится по платформе" />
+        </div>
+        <div class="form-group">
+          <label>Ссылка (URL)</label>
+          <input class="form-control" name="Url" placeholder="https://t.me/... или https://vk.com/..." required />
+        </div>
+        <div class="form-group">
+          <label>Порядок</label>
+          <input class="form-control" name="SortOrder" type="number" value="@(Model.SocialLinks.Count + 1)" />
+        </div>
+      </div>
+    </form>
+  </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const STORAGE_KEY = 'weblanding.admin.content.accordion';
+    const cards = Array.from(document.querySelectorAll('.accordion-card'));
+    if (!cards.length) return;
+
+    function openCard(targetCard) {
+      cards.forEach(function (card) {
+        const isTarget = card === targetCard;
+        card.classList.toggle('is-open', isTarget);
+        const btn = card.querySelector('.accordion-trigger');
+        if (btn) btn.setAttribute('aria-expanded', isTarget ? 'true' : 'false');
+      });
+      if (targetCard && targetCard.dataset.accordionId) {
+        sessionStorage.setItem(STORAGE_KEY, targetCard.dataset.accordionId);
+      } else {
+        sessionStorage.removeItem(STORAGE_KEY);
+      }
+    }
+
+    const savedId = sessionStorage.getItem(STORAGE_KEY);
+    if (savedId) {
+      const savedCard = cards.find(function (c) { return c.dataset.accordionId === savedId; });
+      if (savedCard) openCard(savedCard);
+    }
+
+    cards.forEach(function (card) {
+      const trigger = card.querySelector('.accordion-trigger');
+      if (!trigger) return;
+      trigger.addEventListener('click', function () {
+        const wasOpen = card.classList.contains('is-open');
+        openCard(wasOpen ? null : card);
+      });
+    });
+  })();
+</script>

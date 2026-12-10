@@ -17,6 +17,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ReviewItem> Reviews => Set<ReviewItem>();
     public DbSet<LeadRequest> LeadRequests => Set<LeadRequest>();
     public DbSet<AdminUser> AdminUsers => Set<AdminUser>();
+    public DbSet<SocialLink> SocialLinks => Set<SocialLink>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

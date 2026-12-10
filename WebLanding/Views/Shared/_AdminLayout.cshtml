@@ -10,6 +10,9 @@
   <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true">
 </head>
 <body>
+  @{
+      var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+  }
   <header class="admin-header">
     <div class="admin-container admin-header-inner">
       <a class="admin-brand" asp-controller="Admin" asp-action="Index">
@@ -18,9 +21,9 @@
       </a>
 
       <nav class="admin-nav" aria-label="Разделы админки">
-        <a class="admin-nav-link is-active" asp-controller="Admin" asp-action="Index">Заявки</a>
-        <span class="admin-nav-link is-disabled" title="Будет добавлено на следующем этапе">Настройки и боты</span>
-        <span class="admin-nav-link is-disabled" title="Будет добавлено на следующем этапе">Контент сайта</span>
+        <a class="admin-nav-link @(currentAction == "Index" ? "is-active" : "")" asp-controller="Admin" asp-action="Index">Заявки</a>
+        <a class="admin-nav-link @(currentAction == "Settings" ? "is-active" : "")" asp-controller="Admin" asp-action="Settings">Настройки и боты</a>
+        <a class="admin-nav-link @(currentAction == "Content" ? "is-active" : "")" asp-controller="Admin" asp-action="Content">Контент сайта</a>
       </nav>
 
       <div class="admin-header-actions">
