@@ -1,13 +1,38 @@
+using Microsoft.EntityFrameworkCore;
+using WebLanding.Data;
+
 internal class Program
 {
-    private static void Main(string[] args)
+    private static async Task Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
 
         // Add services to the container.
         builder.Services.AddControllersWithViews();
 
+        var databaseProvider = builder.Configuration["DatabaseProvider"] ?? "Sqlite";
+        builder.Services.AddDbContext<AppDbContext>(options =>
+        {
+            if (string.Equals(databaseProvider, "PostgreSQL", StringComparison.OrdinalIgnoreCase))
+            {
+                var pgConnection = builder.Configuration.GetConnectionString("PostgreSQL")
+                    ?? throw new InvalidOperationException("Строка подключения 'PostgreSQL' не задана.");
+                options.UseNpgsql(pgConnection);
+            }
+            else
+            {
+                var sqliteConnection = builder.Configuration.GetConnectionString("Sqlite")
+                    ?? "Data Source=weblanding.db";
+                options.UseSqlite(sqliteConnection);
+            }
+        });
+
         var app = builder.Build();
+
+        using (var scope = app.Services.CreateScope())
+        {
+            await DbInitializer.InitializeAsync(scope.ServiceProvider);
+        }
 
         // Configure the HTTP request pipeline.
         if (!app.Environment.IsDevelopment())
@@ -29,7 +54,6 @@ internal class Program
             pattern: "{controller=Home}/{action=Index}/{id?}")
             .WithStaticAssets();
 
-
-        app.Run();
+        await app.RunAsync();
     }
 }

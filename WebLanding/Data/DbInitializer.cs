@@ -1,0 +1,320 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using WebLanding.Models;
+
+namespace WebLanding.Data;
+
+/// <summary>
+/// Первичная инициализация базы данных и наполнение стартовыми демо-данными автосервиса.
+/// </summary>
+public static class DbInitializer
+{
+    public static async Task InitializeAsync(IServiceProvider serviceProvider)
+    {
+        var context = serviceProvider.GetRequiredService<AppDbContext>();
+        var configuration = serviceProvider.GetRequiredService<IConfiguration>();
+
+        await context.Database.EnsureCreatedAsync();
+
+        await SeedAdminUserAsync(context, configuration);
+        await SeedSiteSettingsAsync(context);
+        await SeedStatsAsync(context);
+        await SeedServicesAsync(context);
+        await SeedGalleryAsync(context);
+        await SeedAdvantagesAsync(context);
+        await SeedFaqsAsync(context);
+        await SeedReviewsAsync(context);
+    }
+
+    private static async Task SeedAdminUserAsync(AppDbContext context, IConfiguration configuration)
+    {
+        if (await context.AdminUsers.AnyAsync())
+            return;
+
+        var username = configuration["AdminDefaults:Username"] ?? "admin";
+        var password = configuration["AdminDefaults:Password"] ?? "Admin123!";
+
+        var hasher = new PasswordHasher<AdminUser>();
+        var admin = new AdminUser
+        {
+            Username = username,
+            CreatedAtUtc = DateTime.UtcNow
+        };
+        admin.PasswordHash = hasher.HashPassword(admin, password);
+
+        context.AdminUsers.Add(admin);
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task SeedSiteSettingsAsync(AppDbContext context)
+    {
+        if (await context.SiteSettings.AnyAsync())
+            return;
+
+        context.SiteSettings.Add(new SiteSettings
+        {
+            PageTitle = "АВГ Сервис — автотехцентр в Казани, ул. Родины, 4к1",
+            MetaDescription = "АВГ Сервис в Казани — диагностика и ремонт автомобилей: подвеска, ТО, АКПП и МКПП, двигатель, сход-развал. Честные цены без скрытых услуг, качественные запчасти, гарантия до 2 лет.",
+            BrandName = "АВГ",
+            BrandAccent = "СЕРВИС",
+            BrandShortLetter = "А",
+            HeaderBookButtonText = "Записаться",
+            CopyrightText = "© 2026 АВГ Сервис",
+
+            HeroEyebrow = "АВТОТЕХЦЕНТР",
+            HeroEyebrowLocation = "КАЗАНЬ",
+            HeroTitle = "Ремонт автомобилей",
+            HeroTitleMuted = "по честной цене",
+            HeroTitleEnding = "без наценок",
+            HeroLead = "Диагностируем на оборудовании дилерского уровня, согласуем каждую работу до начала ремонта и даём гарантию до 2 лет. Оригинальные запчасти в наличии — без скрытых услуг и наценок.",
+            HeroPrimaryButtonText = "Записаться на диагностику",
+            HeroCallButtonText = "Позвонить",
+            HeroNote = "Бесплатно проверим подвеску и все технические жидкости",
+            HeroImagePath = "/img/hero.jpg",
+            HeroImageAlt = "Автомобили на подъёмниках в ремонтном цехе автосервиса",
+            HeroSideCaption = "СЕРВИС, КОТОРОМУ МОЖНО ДОВЕРЯТЬ — 01 / 06",
+            RatingBadgeValue = "4,9 ★",
+            RatingBadgeLabel = "рейтинг клиентов",
+
+            ServicesEyebrow = "01 / УСЛУГИ",
+            ServicesToplineNote = "ТЕХНИЧЕСКОЕ ОБСЛУЖИВАНИЕ И РЕМОНТ",
+            ServicesTitle = "Всё для вашей машины —",
+            ServicesTitleMuted = "под одной крышей.",
+            ServicesSubtitle = "Диагностика, ТО, подвеска, двигатель, АКПП и МКПП, тормоза, охлаждение, кондиционер, рулевое управление и выхлоп. Нажмите на услугу, чтобы записаться.",
+
+            AboutEyebrow = "02 / О НАС",
+            AboutToplineNote = "ЗАБОТА О ВАШЕМ АВТО",
+            AboutTitle = "Знаем, как позаботиться",
+            AboutTitleMuted = "о вашем авто.",
+            AboutLead = "Добро пожаловать в наш автосервис! Профессионально обслуживаем и ремонтируем Mercedes-Benz, Volkswagen, Audi, Porsche, Skoda, Subaru, а также китайские, европейские, японские и корейские автомобили.",
+            AboutDescription = "Используем оборудование дилерского уровня, оригинальные запчасти в наличии и выполняем ремонт разной сложности: двигатель, АКПП и МКПП, подвеска, тормоза, охлаждение и кондиционирование. Заменённые детали возвращаем владельцу.",
+            AboutMainImagePath = "/img/about-main.jpg",
+            AboutMainImageAlt = "Автомобили BMW в ремонтном цехе автосервиса",
+            AboutSmallImagePath = "/img/about-small.jpg",
+            AboutSmallImageAlt = "Проточка тормозного диска",
+            AboutStampNumber = "224",
+            AboutStampLabel = "ФОТО РАБОТ",
+            AboutTagsRaw = "Mercedes-Benz|Volkswagen|Audi|Porsche|Skoda|Subaru|Toyota|Kia|Hyundai|Renault|Nissan|+ китайские авто",
+            AboutLinkText = "Задать вопрос",
+
+            GalleryEyebrow = "03 / ФОТО СЕРВИСА",
+            GalleryToplineNote = "РАБОТАЕМ КАЖДЫЙ ДЕНЬ",
+            GalleryTitle = "Наш цех",
+            GalleryTitleMuted = "в работе.",
+            GallerySubtitle = "Реальные снимки автосервиса: подъёмники, 3D-стенд развал-схождения и работы по ходовой части.",
+
+            WhyEyebrow = "04 / ПОЧЕМУ МЫ",
+            WhyToplineNote = "ЧЕСТНАЯ ЦЕНА — СПОКОЙНЫЙ ВОДИТЕЛЬ",
+            WhyTitle = "Честный ремонт",
+            WhyTitleAccent = "без скрытых услуг.",
+            WhySubtitle = "Объясняем, что происходит с автомобилем, и не начинаем дополнительные работы без согласования. Цена — без наценок.",
+
+            FaqEyebrow = "05 / FAQ",
+            FaqTitle = "Частые вопросы",
+            FaqTitleMuted = "перед визитом.",
+            FaqSubtitle = "Не нашли ответ? Позвоните — расскажем по телефону.",
+            FaqButtonText = "Позвонить в автосервис",
+
+            ReviewsEyebrow = "06 / ОТЗЫВЫ",
+            ReviewsToplineNote = "ОПЫТ НАШИХ КЛИЕНТОВ",
+            ReviewsTitle = "Что говорят",
+            ReviewsTitleMuted = "клиенты.",
+            ReviewsSubtitle = "Реальные отзывы об АВГ Сервисе с Яндекс.Карт.",
+            RatingScore = "4,9",
+            RatingSummaryText = "1 109 оценок · 596 отзывов",
+            RatingSourceText = "на Яндекс.Картах",
+            ExternalReviewsUrl = "https://yandex.ru/maps/org/avg_servis/191671526055/reviews/",
+            ReviewsBottomNote = "ОТЗЫВЫ КЛИЕНТОВ — ЛУЧШАЯ ОЦЕНКА НАШЕЙ РАБОТЫ",
+            ReviewsBottomLinkText = "Все отзывы на Яндекс.Картах",
+
+            CtaEyebrow = "ОСТАЛИСЬ ВОПРОСЫ?",
+            CtaTitle = "Мы поможем",
+            CtaDescription = "Оставьте заявку — специалисты свяжутся с вами, ответят на вопросы и помогут подобрать удобное время. Стоимость работ согласуем после диагностики — без скрытых услуг и наценок.",
+            CtaButtonText = "Оставить заявку",
+            CtaOrbitCaption = "CARE FOR YOUR CAR",
+            Address = "Казань, ул. Родины, 4, корп. 1",
+            AddressShort = "ул. Родины, 4к1",
+            MapUrl = "https://yandex.ru/map-widget/v1/?oid=191671526055&ol=biz&z=17",
+            WorkingHours = "ежедневно 08:00–20:00 без выходных",
+            Phone = "+7 (843) 210-32-90",
+            PhoneRaw = "+78432103290",
+            WebsiteText = "авгсервис.рф",
+            WebsiteUrl = "https://авгсервис.рф/",
+            ContactBookButtonText = "Записаться",
+
+            ModalKicker = "ЗАПИСЬ В АВТОСЕРВИС",
+            ModalTitle = "Запишитесь",
+            ModalTitleMuted = "на обслуживание.",
+            ModalDescription = "Оставьте контакты — специалист свяжется с вами и поможет выбрать удобное время. Стоимость работ согласуем после диагностики.",
+            ExtraFieldLabel = "Марка и модель",
+            ExtraFieldPlaceholder = "Например, Audi Q5",
+            ModalSuccessTitle = "Спасибо!",
+            ModalSuccessMessage = "Заявка принята! Специалист свяжется с вами в ближайшее время.",
+
+            TelegramEnabled = false,
+            VkEnabled = false
+        });
+
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task SeedStatsAsync(AppDbContext context)
+    {
+        if (await context.StatItems.AnyAsync())
+            return;
+
+        context.StatItems.AddRange(
+            new StatItem { Value = "4,9", ValueSuffix = "★", Label = "рейтинг на Яндекс.Картах", SortOrder = 1 },
+            new StatItem { Value = "1 109", ValueSuffix = "", Label = "оценок клиентов", SortOrder = 2 },
+            new StatItem { Value = "596", ValueSuffix = "", Label = "отзывов клиентов", SortOrder = 3 },
+            new StatItem { Value = "до 2", ValueSuffix = "лет", Label = "гарантия на работы", SortOrder = 4 }
+        );
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task SeedServicesAsync(AppDbContext context)
+    {
+        if (await context.Services.AnyAsync())
+            return;
+
+        context.Services.AddRange(
+            new ServiceItem
+            {
+                Title = "Диагностика и ремонт подвески",
+                Description = "Выполняем диагностику и ремонт подвески автомобилей различных марок: амортизаторы, шаровые опоры, сайлентблоки, ступичные подшипники, рычаги, ШРУСы и другие элементы. Бесплатно проверим подвеску и технические жидкости, а заменённые детали вернём владельцу.",
+                IsFeatured = true,
+                Kicker = "ПРИОРИТЕТНОЕ НАПРАВЛЕНИЕ",
+                ImagePath = "/img/feature.jpg",
+                ImageAlt = "BMW на подъёмнике в ремонтном цехе",
+                ImageCaption = "РЕМОНТ ХОДОВОЙ",
+                Fact1Value = "от 30 мин",
+                Fact1Label = "ремонт",
+                Fact2Value = "224",
+                Fact2Label = "фото работ",
+                Fact3Value = "до 2 лет",
+                Fact3Label = "гарантия на работы",
+                ActionText = "Записаться на диагностику",
+                SortOrder = 1
+            },
+            new ServiceItem
+            {
+                Title = "Комплексное ТО",
+                Description = "Замена масла и фильтров, свечей, проверка технических жидкостей, тормозной системы и подвески.",
+                IsFeatured = false,
+                SortOrder = 2
+            },
+            new ServiceItem
+            {
+                Title = "Ремонт АКПП и МКПП",
+                Description = "Диагностика и ремонт автоматических и механических коробок, замена масла, обслуживание сцепления.",
+                IsFeatured = false,
+                SortOrder = 3
+            },
+            new ServiceItem
+            {
+                Title = "Диагностика и ремонт двигателя",
+                Description = "Компьютерная диагностика, замер компрессии, поиск течей, ремонт ГРМ и генератора.",
+                IsFeatured = false,
+                SortOrder = 4
+            }
+        );
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task SeedGalleryAsync(AppDbContext context)
+    {
+        if (await context.GalleryPhotos.AnyAsync())
+            return;
+
+        context.GalleryPhotos.AddRange(
+            new GalleryPhoto { ImagePath = "/img/gallery-1.jpg", AltText = "Ремонтный цех автосервиса с автомобилями на подъёмниках", IsLarge = true, SortOrder = 1 },
+            new GalleryPhoto { ImagePath = "/img/gallery-2.jpg", AltText = "Автомобили Volkswagen в ремонтном цехе", IsLarge = false, SortOrder = 2 },
+            new GalleryPhoto { ImagePath = "/img/gallery-3.jpg", AltText = "Mercedes-AMG на подъёмнике", IsLarge = false, SortOrder = 3 },
+            new GalleryPhoto { ImagePath = "/img/gallery-4.jpg", AltText = "Ремонт двигателя автомобиля", IsLarge = false, SortOrder = 4 }
+        );
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task SeedAdvantagesAsync(AppDbContext context)
+    {
+        if (await context.Advantages.AnyAsync())
+            return;
+
+        context.Advantages.AddRange(
+            new AdvantageItem { Title = "Диагностика", Description = "Ищем причину неисправности, а не меняем детали наугад. Бесплатно проверяем подвеску и технические жидкости.", SortOrder = 1 },
+            new AdvantageItem { Title = "Согласование", Description = "Дополнительные работы и замены — только после вашего согласия. Стоимость фиксируем до начала ремонта.", SortOrder = 2 },
+            new AdvantageItem { Title = "Запчасти", Description = "Держим оригинальные запчасти в наличии и возвращаем заменённые детали владельцу.", SortOrder = 3 },
+            new AdvantageItem { Title = "Гарантия", Description = "На выполненные работы даём гарантию до 2 лет. Простые работы — от 30 минут.", SortOrder = 4 }
+        );
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task SeedFaqsAsync(AppDbContext context)
+    {
+        if (await context.Faqs.AnyAsync())
+            return;
+
+        context.Faqs.AddRange(
+            new FaqItem { Question = "Какие автомобили обслуживает автосервис?", Answer = "Mercedes-Benz, Volkswagen, Audi, Porsche, Skoda, Subaru, Toyota, Kia, Hyundai, Renault, Nissan, а также другие европейские, японские, корейские и китайские автомобили.", IsOpenByDefault = true, SortOrder = 1 },
+            new FaqItem { Question = "Нужно ли записываться заранее?", Answer = "Да, рекомендуем предварительно записаться на удобное время. Это помогает спланировать работы и сократить ожидание.", SortOrder = 2 },
+            new FaqItem { Question = "Можно ли приехать со своей запчастью?", Answer = "Возможность установки самостоятельно приобретённых запчастей лучше заранее согласовать с мастером-приёмщиком.", SortOrder = 3 },
+            new FaqItem { Question = "Как часто нужно проходить ТО?", Answer = "Периодичность зависит от марки, модели, пробега и условий эксплуатации. Ориентируйтесь на регламент производителя и фактическое состояние автомобиля.", SortOrder = 4 },
+            new FaqItem { Question = "Что входит в комплексное ТО?", Answer = "Замена масла и масляного фильтра, воздушного и салонного фильтров, проверка уровня технических жидкостей, диагностика тормозной системы, подвески, рулевого управления, освещения и давления в шинах. Точный перечень зависит от регламента и состояния автомобиля.", SortOrder = 5 },
+            new FaqItem { Question = "Нужно ли менять масло в автоматической коробке?", Answer = "Трансмиссионное масло со временем теряет свойства. Обслуживаем АКПП, вариаторы и роботизированные трансмиссии DSG: выполняем частичную и полную замену масла, диагностику и ремонт. Периодичность зависит от типа коробки и условий эксплуатации.", SortOrder = 6 },
+            new FaqItem { Question = "Как понять, что двигателю требуется ремонт?", Answer = "Поводом для диагностики могут быть повышенный расход масла, снижение мощности, посторонние звуки, нестабильная работа, повышенный расход топлива или дым из выхлопа. Точную причину покажет диагностика.", SortOrder = 7 },
+            new FaqItem { Question = "Сколько времени занимает ремонт?", Answer = "Простые работы выполняем от 30 минут. Срок сложного ремонта зависит от неисправности и наличия запчастей — после диагностики согласуем точные сроки.", SortOrder = 8 },
+            new FaqItem { Question = "Можно ли определить стоимость до начала работ?", Answer = "Да, после диагностики. Если при разборке обнаружим дополнительные неисправности, согласуем работы и стоимость с вами. Без скрытых услуг и наценок.", SortOrder = 9 }
+        );
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task SeedReviewsAsync(AppDbContext context)
+    {
+        if (await context.Reviews.AnyAsync())
+            return;
+
+        context.Reviews.AddRange(
+            new ReviewItem
+            {
+                AuthorName = "Данил Гаврилов",
+                AuthorInitials = "ДГ",
+                AvatarColorClass = "",
+                DateText = "21 сентября",
+                Rating = 5,
+                Text = "Обращался в сервис с проблемой по автомобилю. Провели диагностику, всё подробно объяснили и сразу озвучили, что нужно заменить. Работу сделали аккуратно и достаточно быстро. Отдельно понравилось хорошее отношение к клиенту и адекватные цены. После ремонта машина работает отлично. Спасибо, буду обращаться ещё! 👍",
+                SortOrder = 1
+            },
+            new ReviewItem
+            {
+                AuthorName = "Лиза Куторкина",
+                AuthorInitials = "ЛК",
+                AvatarColorClass = "avatar-peach",
+                DateText = "29 июня · Kia Ceed",
+                Rating = 5,
+                Text = "Очень понравился этот автосервис. Приехала сюда по совету друзей. Проблема была в том, что при холодном запуске сильно скакали обороты. Здесь сделали полную диагностику, выявили причину — заменили свечи. Персонал вежливый, чувствуется, что все работники — профессионалы своего дела. Время ожидания прошло незаметно в комфортной зоне ожидания.",
+                SortOrder = 2
+            },
+            new ReviewItem
+            {
+                AuthorName = "Рома Бе",
+                AuthorInitials = "РБ",
+                AvatarColorClass = "avatar-blue",
+                DateText = "25 июня",
+                Rating = 5,
+                Text = "У меня провалилась педаль тормоза: под передним колесом были подтёки, порвался тормозной шланг. Благо, был рядом. Сразу приняли машину в работу, оперативно провели диагностику, доставили необходимые материалы — и через час я уже уезжал на полностью исправном автомобиле! Благодарю автомеханика Дмитрия за оперативный ремонт и качество!",
+                SortOrder = 3
+            },
+            new ReviewItem
+            {
+                AuthorName = "Лилия Р.",
+                AuthorInitials = "ЛР",
+                AvatarColorClass = "avatar-green",
+                DateText = "8 февраля",
+                Rating = 5,
+                Text = "Обратилась сюда по рекомендации, и осталась очень довольна качеством работы. Мастер Данияр быстро провел диагностику и четко обозначил все проблемы. Профессионализм сотрудников впечатляет, все работы выполняются качественно. Цены адекватные, всё согласовывается заранее, без скрытых платежей. Используются качественные запчасти с гарантией. Рекомендую этот автосервис всем автовладельцам!",
+                SortOrder = 4
+            }
+        );
+        await context.SaveChangesAsync();
+    }
+}

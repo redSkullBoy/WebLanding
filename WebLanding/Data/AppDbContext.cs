@@ -1,0 +1,33 @@
+using Microsoft.EntityFrameworkCore;
+using WebLanding.Models;
+
+namespace WebLanding.Data;
+
+/// <summary>
+/// Контекст базы данных приложения (поддерживает SQLite и PostgreSQL).
+/// </summary>
+public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+{
+    public DbSet<SiteSettings> SiteSettings => Set<SiteSettings>();
+    public DbSet<StatItem> StatItems => Set<StatItem>();
+    public DbSet<ServiceItem> Services => Set<ServiceItem>();
+    public DbSet<GalleryPhoto> GalleryPhotos => Set<GalleryPhoto>();
+    public DbSet<AdvantageItem> Advantages => Set<AdvantageItem>();
+    public DbSet<FaqItem> Faqs => Set<FaqItem>();
+    public DbSet<ReviewItem> Reviews => Set<ReviewItem>();
+    public DbSet<LeadRequest> LeadRequests => Set<LeadRequest>();
+    public DbSet<AdminUser> AdminUsers => Set<AdminUser>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<AdminUser>()
+            .HasIndex(u => u.Username)
+            .IsUnique();
+
+        modelBuilder.Entity<LeadRequest>()
+            .Property(l => l.Status)
+            .HasConversion<int>();
+    }
+}

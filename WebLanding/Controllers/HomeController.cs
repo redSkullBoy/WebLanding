@@ -1,14 +1,120 @@
-using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using WebLanding.Data;
 using WebLanding.Models;
+using WebLanding.ViewModel;
 
 namespace WebLanding.Controllers;
 
-public class HomeController : Controller
+public class HomeController(AppDbContext db) : Controller
 {
-    public IActionResult Index()
+    public async Task<IActionResult> Index()
     {
-        return View();
+        var settings = await db.SiteSettings.AsNoTracking().FirstOrDefaultAsync()
+            ?? new SiteSettings();
+
+        var stats = await db.StatItems.AsNoTracking()
+            .OrderBy(s => s.SortOrder)
+            .Select(s => new StatItemViewModel
+            {
+                Id = s.Id,
+                Value = s.Value,
+                ValueSuffix = s.ValueSuffix,
+                Label = s.Label,
+                SortOrder = s.SortOrder
+            })
+            .ToListAsync();
+
+        var allServices = await db.Services.AsNoTracking()
+            .OrderBy(s => s.SortOrder)
+            .Select(s => new ServiceItemViewModel
+            {
+                Id = s.Id,
+                Title = s.Title,
+                Description = s.Description,
+                IsFeatured = s.IsFeatured,
+                Kicker = s.Kicker,
+                ImagePath = s.ImagePath,
+                ImageAlt = s.ImageAlt,
+                ImageCaption = s.ImageCaption,
+                Fact1Value = s.Fact1Value,
+                Fact1Label = s.Fact1Label,
+                Fact2Value = s.Fact2Value,
+                Fact2Label = s.Fact2Label,
+                Fact3Value = s.Fact3Value,
+                Fact3Label = s.Fact3Label,
+                ActionText = s.ActionText,
+                SortOrder = s.SortOrder
+            })
+            .ToListAsync();
+
+        var featuredService = allServices.FirstOrDefault(s => s.IsFeatured);
+        var tileServices = allServices.Where(s => !s.IsFeatured).ToList();
+
+        var gallery = await db.GalleryPhotos.AsNoTracking()
+            .OrderBy(g => g.SortOrder)
+            .Select(g => new GalleryPhotoViewModel
+            {
+                Id = g.Id,
+                ImagePath = g.ImagePath,
+                AltText = g.AltText,
+                IsLarge = g.IsLarge,
+                SortOrder = g.SortOrder
+            })
+            .ToListAsync();
+
+        var advantages = await db.Advantages.AsNoTracking()
+            .OrderBy(a => a.SortOrder)
+            .Select(a => new AdvantageItemViewModel
+            {
+                Id = a.Id,
+                Title = a.Title,
+                Description = a.Description,
+                SortOrder = a.SortOrder
+            })
+            .ToListAsync();
+
+        var faqs = await db.Faqs.AsNoTracking()
+            .OrderBy(f => f.SortOrder)
+            .Select(f => new FaqItemViewModel
+            {
+                Id = f.Id,
+                Question = f.Question,
+                Answer = f.Answer,
+                IsOpenByDefault = f.IsOpenByDefault,
+                SortOrder = f.SortOrder
+            })
+            .ToListAsync();
+
+        var reviews = await db.Reviews.AsNoTracking()
+            .OrderBy(r => r.SortOrder)
+            .Select(r => new ReviewItemViewModel
+            {
+                Id = r.Id,
+                AuthorName = r.AuthorName,
+                AuthorInitials = r.AuthorInitials,
+                AvatarColorClass = r.AvatarColorClass,
+                DateText = r.DateText,
+                Rating = r.Rating,
+                Text = r.Text,
+                SortOrder = r.SortOrder
+            })
+            .ToListAsync();
+
+        var model = new LandingPageViewModel
+        {
+            Settings = MapSettings(settings),
+            Stats = stats,
+            FeaturedService = featuredService,
+            Services = tileServices,
+            Gallery = gallery,
+            Advantages = advantages,
+            Faqs = faqs,
+            Reviews = reviews
+        };
+
+        return View(model);
     }
 
     public IActionResult Privacy()
@@ -20,5 +126,115 @@ public class HomeController : Controller
     public IActionResult Error()
     {
         return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+    }
+
+    private static SiteSettingsViewModel MapSettings(SiteSettings s)
+    {
+        var tags = string.IsNullOrWhiteSpace(s.AboutTagsRaw)
+            ? []
+            : s.AboutTagsRaw
+                .Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .ToList();
+
+        return new SiteSettingsViewModel
+        {
+            PageTitle = s.PageTitle,
+            MetaDescription = s.MetaDescription,
+            BrandName = s.BrandName,
+            BrandAccent = s.BrandAccent,
+            BrandShortLetter = s.BrandShortLetter,
+            HeaderBookButtonText = s.HeaderBookButtonText,
+            CopyrightText = s.CopyrightText,
+
+            HeroEyebrow = s.HeroEyebrow,
+            HeroEyebrowLocation = s.HeroEyebrowLocation,
+            HeroTitle = s.HeroTitle,
+            HeroTitleMuted = s.HeroTitleMuted,
+            HeroTitleEnding = s.HeroTitleEnding,
+            HeroLead = s.HeroLead,
+            HeroPrimaryButtonText = s.HeroPrimaryButtonText,
+            HeroCallButtonText = s.HeroCallButtonText,
+            HeroNote = s.HeroNote,
+            HeroImagePath = s.HeroImagePath,
+            HeroImageAlt = s.HeroImageAlt,
+            HeroSideCaption = s.HeroSideCaption,
+            RatingBadgeValue = s.RatingBadgeValue,
+            RatingBadgeLabel = s.RatingBadgeLabel,
+
+            ServicesEyebrow = s.ServicesEyebrow,
+            ServicesToplineNote = s.ServicesToplineNote,
+            ServicesTitle = s.ServicesTitle,
+            ServicesTitleMuted = s.ServicesTitleMuted,
+            ServicesSubtitle = s.ServicesSubtitle,
+
+            AboutEyebrow = s.AboutEyebrow,
+            AboutToplineNote = s.AboutToplineNote,
+            AboutTitle = s.AboutTitle,
+            AboutTitleMuted = s.AboutTitleMuted,
+            AboutLead = s.AboutLead,
+            AboutDescription = s.AboutDescription,
+            AboutMainImagePath = s.AboutMainImagePath,
+            AboutMainImageAlt = s.AboutMainImageAlt,
+            AboutSmallImagePath = s.AboutSmallImagePath,
+            AboutSmallImageAlt = s.AboutSmallImageAlt,
+            AboutStampNumber = s.AboutStampNumber,
+            AboutStampLabel = s.AboutStampLabel,
+            AboutTags = tags,
+            AboutLinkText = s.AboutLinkText,
+
+            GalleryEyebrow = s.GalleryEyebrow,
+            GalleryToplineNote = s.GalleryToplineNote,
+            GalleryTitle = s.GalleryTitle,
+            GalleryTitleMuted = s.GalleryTitleMuted,
+            GallerySubtitle = s.GallerySubtitle,
+
+            WhyEyebrow = s.WhyEyebrow,
+            WhyToplineNote = s.WhyToplineNote,
+            WhyTitle = s.WhyTitle,
+            WhyTitleAccent = s.WhyTitleAccent,
+            WhySubtitle = s.WhySubtitle,
+
+            FaqEyebrow = s.FaqEyebrow,
+            FaqTitle = s.FaqTitle,
+            FaqTitleMuted = s.FaqTitleMuted,
+            FaqSubtitle = s.FaqSubtitle,
+            FaqButtonText = s.FaqButtonText,
+
+            ReviewsEyebrow = s.ReviewsEyebrow,
+            ReviewsToplineNote = s.ReviewsToplineNote,
+            ReviewsTitle = s.ReviewsTitle,
+            ReviewsTitleMuted = s.ReviewsTitleMuted,
+            ReviewsSubtitle = s.ReviewsSubtitle,
+            RatingScore = s.RatingScore,
+            RatingSummaryText = s.RatingSummaryText,
+            RatingSourceText = s.RatingSourceText,
+            ExternalReviewsUrl = s.ExternalReviewsUrl,
+            ReviewsBottomNote = s.ReviewsBottomNote,
+            ReviewsBottomLinkText = s.ReviewsBottomLinkText,
+
+            CtaEyebrow = s.CtaEyebrow,
+            CtaTitle = s.CtaTitle,
+            CtaDescription = s.CtaDescription,
+            CtaButtonText = s.CtaButtonText,
+            CtaOrbitCaption = s.CtaOrbitCaption,
+            Address = s.Address,
+            AddressShort = s.AddressShort,
+            MapUrl = s.MapUrl,
+            WorkingHours = s.WorkingHours,
+            Phone = s.Phone,
+            PhoneRaw = s.PhoneRaw,
+            WebsiteText = s.WebsiteText,
+            WebsiteUrl = s.WebsiteUrl,
+            ContactBookButtonText = s.ContactBookButtonText,
+
+            ModalKicker = s.ModalKicker,
+            ModalTitle = s.ModalTitle,
+            ModalTitleMuted = s.ModalTitleMuted,
+            ModalDescription = s.ModalDescription,
+            ExtraFieldLabel = s.ExtraFieldLabel,
+            ExtraFieldPlaceholder = s.ExtraFieldPlaceholder,
+            ModalSuccessTitle = s.ModalSuccessTitle,
+            ModalSuccessMessage = s.ModalSuccessMessage
+        };
     }
 }
