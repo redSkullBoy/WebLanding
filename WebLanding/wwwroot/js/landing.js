@@ -152,8 +152,8 @@
       }
 
       form.reset();
-      form.hidden = true;
-      if (success) success.hidden = false;
+      closeModal();
+      showToast('✓ Заявка успешно отправлена! Мы свяжемся с вами в ближайшее время.', 'success');
       reachGoal('form_submit');
     } catch {
       showToast('Ошибка соединения с сервером. Попробуйте позже.');
@@ -245,11 +245,13 @@
     }
   });
 
-  function showToast(message) {
+  function showToast(message, variant = '') {
     if (!toast) return;
     toast.textContent = message;
+    toast.classList.remove('is-success');
+    if (variant === 'success') toast.classList.add('is-success');
     toast.classList.add('is-visible');
     window.clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(() => toast.classList.remove('is-visible'), 3600);
+    toastTimer = window.setTimeout(() => toast.classList.remove('is-visible', 'is-success'), 4500);
   }
 })();

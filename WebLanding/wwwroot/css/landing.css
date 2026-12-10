@@ -273,7 +273,7 @@ h2 { margin: 0; font-size: clamp(39px, 4.7vw, 58px); line-height: 1.08; font-wei
 .modal-description { max-width: 410px; margin: 14px 0 24px; color: #7c8580; font-size: 12px; line-height: 1.7; }
 .booking-form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; }
 .booking-form > label { display: flex; flex-direction: column; gap: 6px; color: #69716c; font-size: 10px; font-weight: 700; }
-.booking-form > label:nth-child(3), .booking-form > label:nth-child(5), .booking-form .consent, .form-submit, .form-hint { grid-column: 1 / -1; }
+.booking-form > label.field-full, .booking-form .consent, .form-submit, .form-hint { grid-column: 1 / -1; }
 .booking-form input:not([type="checkbox"]), .booking-form select, .booking-form textarea { width: 100%; min-height: 45px; padding: 11px 13px; outline: none; border: 1px solid #dfe3dd; border-radius: 9px; background: #fff; color: var(--ink); font-size: 12px; font-weight: 500; transition: border-color .2s ease, box-shadow .2s ease; }
 .booking-form textarea { min-height: 80px; resize: vertical; }
 .booking-form input:focus, .booking-form select:focus, .booking-form textarea:focus { border-color: #a8cb43; box-shadow: 0 0 0 3px rgba(183,223,52,.16); }
@@ -294,8 +294,9 @@ h2 { margin: 0; font-size: clamp(39px, 4.7vw, 58px); line-height: 1.08; font-wei
 .lightbox img { max-width: min(100%, 1100px); max-height: 78vh; object-fit: contain; border-radius: 8px; box-shadow: 0 24px 90px rgba(0,0,0,.3); }
 .lightbox-close { top: 25px; right: 28px; border-color: rgba(255,255,255,.25); background: rgba(255,255,255,.1); color: #fff; }
 .lightbox-caption { margin: 0; color: rgba(255,255,255,.7); font-size: 11px; }
-.toast { position: fixed; z-index: 150; right: 22px; bottom: 22px; max-width: min(380px, calc(100% - 44px)); padding: 13px 18px; border-radius: 11px; background: var(--dark); color: #fff; font-size: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.2); opacity: 0; visibility: hidden; transform: translateY(10px); transition: .2s ease; }
+.toast { position: fixed; z-index: 150; right: 22px; bottom: 22px; max-width: min(380px, calc(100% - 44px)); padding: 14px 20px; border-radius: 12px; background: var(--dark); color: #fff; font-size: 13px; font-weight: 600; box-shadow: 0 12px 40px rgba(0,0,0,.22); opacity: 0; visibility: hidden; transform: translateY(10px); transition: .2s ease; }
 .toast.is-visible { opacity: 1; visibility: visible; transform: translateY(0); }
+.toast.is-success { background: #18231a; border: 1px solid rgba(183,223,52,.45); }
 
 @media (max-width: 1050px) {
   .container { width: min(var(--container), calc(100% - 48px)); }
@@ -451,7 +452,7 @@ h2 { margin: 0; font-size: clamp(39px, 4.7vw, 58px); line-height: 1.08; font-wei
   .modal-dialog { max-height: 94vh; padding: 38px 22px 25px; border-radius: 18px; }
   .modal-dialog h2 { font-size: 34px; }
   .booking-form { grid-template-columns: 1fr; }
-  .booking-form > label, .booking-form > label:nth-child(3), .booking-form > label:nth-child(5), .booking-form .consent, .form-submit, .form-hint { grid-column: 1; }
+  .booking-form > label, .booking-form > label.field-full, .booking-form .consent, .form-submit, .form-hint { grid-column: 1; }
   .lightbox { padding: 55px 14px 25px; }
   .lightbox img { max-height: 72vh; }
 }
