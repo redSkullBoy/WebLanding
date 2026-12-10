@@ -1,8 +1,260 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    Layout = null;
 }
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f7f5">
+  <meta name="description" content="АВГ Сервис в Казани — диагностика и ремонт автомобилей: подвеска, ТО, АКПП и МКПП, двигатель, сход-развал. Честные цены без скрытых услуг, качественные запчасти, гарантия до 2 лет.">
+  <title>АВГ Сервис — автотехцентр в Казани, ул. Родины, 4к1</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="~/css/landing.css" asp-append-version="true">
+</head>
+<body>
+  <a class="skip-link" href="#main">Перейти к содержимому</a>
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="АВГ Сервис — на главную">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span class="brand-text">АВГ<span>СЕРВИС</span></span>
+      </a>
+
+      <nav class="main-nav" id="mainNav" aria-label="Основная навигация">
+        <a href="#services">Услуги</a>
+        <a href="#about">О нас</a>
+        <a href="#faq">FAQ</a>
+        <a href="#reviews">Отзывы</a>
+        <a href="#contacts">Контакты</a>
+      </nav>
+
+      <div class="header-actions">
+        <a class="header-phone" href="tel:+78432103290">+7 (843) 210-32-90</a>
+        <button class="button button-dark button-small js-open-modal" type="button">Записаться <span aria-hidden="true">↗</span></button>
+      </div>
+
+      <button class="menu-toggle" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="mainNav">
+        <span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero section-pad">
+      <div class="container">
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <div class="eyebrow"><span class="eyebrow-dot"></span> АВТОТЕХЦЕНТР <span class="eyebrow-divider">/</span> КАЗАНЬ</div>
+            <h1>Ремонт автомобилей<br><span class="muted-heading">по честной цене</span><br>без наценок<span class="accent-dot">.</span></h1>
+            <p class="hero-lead">Диагностируем на оборудовании дилерского уровня, согласуем каждую работу до начала ремонта и даём гарантию до 2 лет. Оригинальные запчасти в наличии — без скрытых услуг и наценок.</p>
+            <div class="hero-buttons">
+              <button class="button button-dark" type="button" data-open-modal>Записаться на диагностику <span aria-hidden="true">↗</span></button>
+              <a class="button button-light" href="tel:+78432103290"><span class="phone-icon" aria-hidden="true">↗</span> Позвонить</a>
+            </div>
+            <div class="hero-note"><span class="check-icon" aria-hidden="true">✓</span> Бесплатно проверим подвеску и все технические жидкости</div>
+          </div>
+
+          <div class="hero-visual">
+            <div class="hero-image-wrap">
+              <img src="/img/hero.jpg" alt="Автомобили на подъёмниках в ремонтном цехе автосервиса" fetchpriority="high">
+              <div class="image-label"><span class="image-label-mark">A</span><span><b>АВГ СЕРВИС</b><small>ул. Родины, 4к1</small></span><span class="label-arrow">↗</span></div>
+            </div>
+            <div class="floating-tag"><span class="tag-icon">✳</span><span><b>4,9 ★</b><small>рейтинг клиентов</small></span></div>
+            <div class="hero-side-caption">СЕРВИС, КОТОРОМУ МОЖНО ДОВЕРЯТЬ <span>— 01 / 06</span></div>
+          </div>
+        </div>
+
+        <div class="stats-strip" aria-label="Показатели автосервиса">
+          <div class="stat-item"><strong>4,9 <small>★</small></strong><span>рейтинг<br>на Яндекс.Картах</span></div>
+          <div class="stat-item"><strong>1 109</strong><span>оценок<br>клиентов</span></div>
+          <div class="stat-item"><strong>596</strong><span>отзывов<br>клиентов</span></div>
+          <div class="stat-item"><strong>до 2 <small>лет</small></strong><span>гарантия<br>на работы</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="services section-pad" id="services">
+      <div class="container">
+        <div class="section-topline"><span class="eyebrow">01 / УСЛУГИ</span><span class="topline-note">ТЕХНИЧЕСКОЕ ОБСЛУЖИВАНИЕ И РЕМОНТ</span></div>
+        <div class="section-heading-row">
+          <h2>Всё для вашей машины —<br><span class="muted-heading">под одной крышей.</span></h2>
+          <p>Диагностика, ТО, подвеска, двигатель, АКПП и МКПП, тормоза, охлаждение, кондиционер, рулевое управление и выхлоп. Нажмите на услугу, чтобы записаться.</p>
+        </div>
+
+        <article class="featured-service">
+          <div class="featured-service-copy">
+            <div class="service-kicker"><span class="live-dot"></span> ПРИОРИТЕТНОЕ НАПРАВЛЕНИЕ</div>
+            <h3>Ремонт подвески<br>и ходовой части</h3>
+            <p>Выполняем диагностику и ремонт подвески автомобилей различных марок: амортизаторы, шаровые опоры, сайлентблоки, ступичные подшипники, рычаги, ШРУСы и другие элементы. Бесплатно проверим подвеску и технические жидкости, а заменённые детали вернём владельцу.</p>
+            <div class="service-facts">
+              <div><strong>от 30 мин</strong><span>ремонт</span></div>
+              <div><strong>224</strong><span>фото работ</span></div>
+              <div><strong>до 2 лет</strong><span>гарантия на работы</span></div>
+            </div>
+            <button class="text-link js-open-modal" type="button" data-service="Диагностика и ремонт подвески">Записаться на диагностику <span>↗</span></button>
+          </div>
+          <div class="featured-service-image">
+            <img src="/img/feature.jpg" alt="BMW на подъёмнике в ремонтном цехе" loading="lazy">
+            <div class="image-index">01 <span> / 04</span></div>
+            <div class="image-caption">РЕМОНТ<br>ХОДОВОЙ</div>
+          </div>
+        </article>
+
+        <div class="service-tiles" aria-label="Другие направления обслуживания">
+          <div class="service-tile" data-service="Комплексное ТО" role="button" tabindex="0" aria-label="Записаться на комплексное ТО"><span class="tile-number">02</span><div><h4>Комплексное ТО</h4><p>Замена масла и фильтров, свечей, проверка технических жидкостей, тормозной системы и подвески.</p></div><span class="tile-arrow">↗</span></div>
+          <div class="service-tile" data-service="Ремонт АКПП и МКПП" role="button" tabindex="0" aria-label="Записаться на ремонт АКПП и МКПП"><span class="tile-number">03</span><div><h4>Ремонт АКПП и МКПП</h4><p>Диагностика и ремонт автоматических и механических коробок, замена масла, обслуживание сцепления.</p></div><span class="tile-arrow">↗</span></div>
+          <div class="service-tile" data-service="Диагностика двигателя" role="button" tabindex="0" aria-label="Записаться на диагностику двигателя"><span class="tile-number">04</span><div><h4>Диагностика и ремонт двигателя</h4><p>Компьютерная диагностика, замер компрессии, поиск течей, ремонт ГРМ и генератора.</p></div><span class="tile-arrow">↗</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="about section-pad" id="about">
+      <div class="container about-grid">
+        <div class="about-image-column">
+          <div class="about-image-main"><img src="/img/about-main.jpg" alt="Автомобили BMW в ремонтном цехе автосервиса" loading="lazy"></div>
+          <div class="about-image-small"><img src="/img/about-small.jpg" alt="Проточка тормозного диска" loading="lazy"></div>
+          <div class="experience-stamp"><strong>224</strong><span>ФОТО<br>РАБОТ</span></div>
+        </div>
+        <div class="about-copy">
+          <div class="section-topline"><span class="eyebrow">02 / О НАС</span><span class="topline-note">ЗАБОТА О ВАШЕМ АВТО</span></div>
+          <h2>Знаем, как<br>позаботиться<br><span class="muted-heading">о вашем авто.</span></h2>
+          <p class="about-lead">Добро пожаловать в наш автосервис! Профессионально обслуживаем и ремонтируем Mercedes-Benz, Volkswagen, Audi, Porsche, Skoda, Subaru, а также китайские, европейские, японские и корейские автомобили.</p>
+          <p>Используем оборудование дилерского уровня, оригинальные запчасти в наличии и выполняем ремонт разной сложности: двигатель, АКПП и МКПП, подвеска, тормоза, охлаждение и кондиционирование. Заменённые детали возвращаем владельцу.</p>
+          <div class="brand-list" aria-label="Марки автомобилей"><span>Mercedes-Benz</span><span>Volkswagen</span><span>Audi</span><span>Porsche</span><span>Skoda</span><span>Subaru</span><span>Toyota</span><span>Kia</span><span>Hyundai</span><span>Renault</span><span>Nissan</span><span class="brand-more">+ китайские авто</span></div>
+          <a class="text-link" href="#contacts">Задать вопрос <span>↗</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="gallery section-pad">
+      <div class="container">
+        <div class="section-topline"><span class="eyebrow">03 / ФОТО СЕРВИСА</span><span class="topline-note">РАБОТАЕМ КАЖДЫЙ ДЕНЬ</span></div>
+        <div class="section-heading-row gallery-heading">
+          <h2>Наш цех<br><span class="muted-heading">в работе.</span></h2>
+          <p>Реальные снимки автосервиса: подъёмники, 3D-стенд развал-схождения и работы по ходовой части.</p>
+        </div>
+        <div class="gallery-grid">
+          <button class="gallery-item gallery-large" type="button" data-image="/img/gallery-1.jpg" data-alt="Ремонтный цех автосервиса с автомобилями на подъёмниках" aria-label="Открыть фото ремонтного цеха"><img src="/img/gallery-1.jpg" alt="Ремонтный цех автосервиса с автомобилями на подъёмниках" loading="lazy"><span class="gallery-plus">↗</span></button>
+          <button class="gallery-item" type="button" data-image="/img/gallery-2.jpg" data-alt="Автомобили Volkswagen в ремонтном цехе" aria-label="Открыть фото автомобилей Volkswagen в цехе"><img src="/img/gallery-2.jpg" alt="Автомобили Volkswagen в ремонтном цехе" loading="lazy"><span class="gallery-plus">↗</span></button>
+          <button class="gallery-item" type="button" data-image="/img/gallery-3.jpg" data-alt="Mercedes-AMG на подъёмнике" aria-label="Открыть фото Mercedes-AMG на подъёмнике"><img src="/img/gallery-3.jpg" alt="Mercedes-AMG на подъёмнике" loading="lazy"><span class="gallery-plus">↗</span></button>
+          <button class="gallery-item" type="button" data-image="/img/gallery-4.jpg" data-alt="Ремонт двигателя автомобиля" aria-label="Открыть фото ремонта двигателя"><img src="/img/gallery-4.jpg" alt="Ремонт двигателя автомобиля" loading="lazy"><span class="gallery-plus">↗</span></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="why section-pad">
+      <div class="container">
+        <div class="why-panel">
+          <div class="why-head">
+            <div class="section-topline"><span class="eyebrow">04 / ПОЧЕМУ МЫ</span><span class="topline-note">ЧЕСТНАЯ ЦЕНА — СПОКОЙНЫЙ ВОДИТЕЛЬ</span></div>
+            <h2>Честный ремонт<br><span>без скрытых услуг.</span></h2>
+            <p>Объясняем, что происходит с автомобилем, и не начинаем дополнительные работы без согласования. Цена — без наценок.</p>
+          </div>
+          <div class="why-steps">
+            <div class="why-step"><span class="step-number">01</span><div><h3>Диагностика</h3><p>Ищем причину неисправности, а не меняем детали наугад. Бесплатно проверяем подвеску и технические жидкости.</p></div><span class="step-check">↗</span></div>
+            <div class="why-step"><span class="step-number">02</span><div><h3>Согласование</h3><p>Дополнительные работы и замены — только после вашего согласия. Стоимость фиксируем до начала ремонта.</p></div><span class="step-check">↗</span></div>
+            <div class="why-step"><span class="step-number">03</span><div><h3>Запчасти</h3><p>Держим оригинальные запчасти в наличии и возвращаем заменённые детали владельцу.</p></div><span class="step-check">↗</span></div>
+            <div class="why-step"><span class="step-number">04</span><div><h3>Гарантия</h3><p>На выполненные работы даём гарантию до 2 лет. Простые работы — от 30 минут.</p></div><span class="step-check">↗</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="faq section-pad" id="faq">
+      <div class="container faq-grid">
+        <div class="faq-intro">
+          <div class="section-topline"><span class="eyebrow">05 / FAQ</span></div>
+          <h2>Частые вопросы<br><span class="muted-heading">перед визитом.</span></h2>
+          <p>Не нашли ответ? Позвоните — расскажем по телефону.</p>
+          <a class="button button-light" href="tel:+78432103290">Позвонить в автосервис <span>↗</span></a>
+        </div>
+        <div class="accordion" data-accordion>
+          <details class="accordion-item" open><summary>Какие автомобили обслуживает автосервис?<span></span></summary><div class="accordion-answer">Mercedes-Benz, Volkswagen, Audi, Porsche, Skoda, Subaru, Toyota, Kia, Hyundai, Renault, Nissan, а также другие европейские, японские, корейские и китайские автомобили.</div></details>
+          <details class="accordion-item"><summary>Нужно ли записываться заранее?<span></span></summary><div class="accordion-answer">Да, рекомендуем предварительно записаться на удобное время. Это помогает спланировать работы и сократить ожидание.</div></details>
+          <details class="accordion-item"><summary>Можно ли приехать со своей запчастью?<span></span></summary><div class="accordion-answer">Возможность установки самостоятельно приобретённых запчастей лучше заранее согласовать с мастером-приёмщиком.</div></details>
+          <details class="accordion-item"><summary>Как часто нужно проходить ТО?<span></span></summary><div class="accordion-answer">Периодичность зависит от марки, модели, пробега и условий эксплуатации. Ориентируйтесь на регламент производителя и фактическое состояние автомобиля.</div></details>
+          <details class="accordion-item"><summary>Что входит в комплексное ТО?<span></span></summary><div class="accordion-answer">Замена масла и масляного фильтра, воздушного и салонного фильтров, проверка уровня технических жидкостей, диагностика тормозной системы, подвески, рулевого управления, освещения и давления в шинах. Точный перечень зависит от регламента и состояния автомобиля.</div></details>
+          <details class="accordion-item"><summary>Нужно ли менять масло в автоматической коробке?<span></span></summary><div class="accordion-answer">Трансмиссионное масло со временем теряет свойства. Обслуживаем АКПП, вариаторы и роботизированные трансмиссии DSG: выполняем частичную и полную замену масла, диагностику и ремонт. Периодичность зависит от типа коробки и условий эксплуатации.</div></details>
+          <details class="accordion-item"><summary>Как понять, что двигателю требуется ремонт?<span></span></summary><div class="accordion-answer">Поводом для диагностики могут быть повышенный расход масла, снижение мощности, посторонние звуки, нестабильная работа, повышенный расход топлива или дым из выхлопа. Точную причину покажет диагностика.</div></details>
+          <details class="accordion-item"><summary>Сколько времени занимает ремонт?<span></span></summary><div class="accordion-answer">Простые работы выполняем от 30 минут. Срок сложного ремонта зависит от неисправности и наличия запчастей — после диагностики согласуем точные сроки.</div></details>
+          <details class="accordion-item"><summary>Можно ли определить стоимость до начала работ?<span></span></summary><div class="accordion-answer">Да, после диагностики. Если при разборке обнаружим дополнительные неисправности, согласуем работы и стоимость с вами. Без скрытых услуг и наценок.</div></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="reviews section-pad" id="reviews">
+      <div class="container">
+        <div class="section-topline"><span class="eyebrow">06 / ОТЗЫВЫ</span><span class="topline-note">ОПЫТ НАШИХ КЛИЕНТОВ</span></div>
+        <div class="reviews-heading">
+          <div><h2>Что говорят<br><span class="muted-heading">клиенты.</span></h2><p>Реальные отзывы об АВГ Сервисе с Яндекс.Карт.</p></div>
+          <a class="rating-card" href="https://yandex.ru/maps/org/avg_servis/191671526055/reviews/" target="_blank" rel="noopener"><strong>4,9 <span>★</span></strong><span class="rating-stars" aria-label="5 звёзд">★★★★★</span><small>1 109 оценок · 596 отзывов<br>на Яндекс.Картах ↗</small></a>
+        </div>
+        <div class="review-grid">
+          <article class="review-card"><div class="review-card-top"><div class="review-avatar">ДГ</div><div><strong>Данил Гаврилов</strong><span>21 сентября</span></div><span class="review-stars">★★★★★</span></div><p>Обращался в сервис с проблемой по автомобилю. Провели диагностику, всё подробно объяснили и сразу озвучили, что нужно заменить. Работу сделали аккуратно и достаточно быстро. Отдельно понравилось хорошее отношение к клиенту и адекватные цены. После ремонта машина работает отлично. Спасибо, буду обращаться ещё! 👍</p></article>
+          <article class="review-card"><div class="review-card-top"><div class="review-avatar avatar-peach">ЛК</div><div><strong>Лиза Куторкина</strong><span>29 июня · Kia Ceed</span></div><span class="review-stars">★★★★★</span></div><p>Очень понравился этот автосервис. Приехала сюда по совету друзей. Проблема была в том, что при холодном запуске сильно скакали обороты. Здесь сделали полную диагностику, выявили причину — заменили свечи. Персонал вежливый, чувствуется, что все работники — профессионалы своего дела. Время ожидания прошло незаметно в комфортной зоне ожидания.</p></article>
+          <article class="review-card"><div class="review-card-top"><div class="review-avatar avatar-blue">РБ</div><div><strong>Рома Бе</strong><span>25 июня</span></div><span class="review-stars">★★★★★</span></div><p>У меня провалилась педаль тормоза: под передним колесом были подтёки, порвался тормозной шланг. Благо, был рядом. Сразу приняли машину в работу, оперативно провели диагностику, доставили необходимые материалы — и через час я уже уезжал на полностью исправном автомобиле! Благодарю автомеханика Дмитрия за оперативный ремонт и качество!</p></article>
+          <article class="review-card"><div class="review-card-top"><div class="review-avatar avatar-green">ЛР</div><div><strong>Лилия Р.</strong><span>8 февраля</span></div><span class="review-stars">★★★★★</span></div><p>Обратилась сюда по рекомендации, и осталась очень довольна качеством работы. Мастер Данияр быстро провел диагностику и четко обозначил все проблемы. Профессионализм сотрудников впечатляет, все работы выполняются качественно. Цены адекватные, всё согласовывается заранее, без скрытых платежей. Используются качественные запчасти с гарантией. Рекомендую этот автосервис всем автовладельцам!</p></article>
+        </div>
+        <div class="reviews-bottom"><span>ОТЗЫВЫ КЛИЕНТОВ — ЛУЧШАЯ ОЦЕНКА НАШЕЙ РАБОТЫ</span><a class="text-link" href="https://yandex.ru/maps/org/avg_servis/191671526055/reviews/" target="_blank" rel="noopener">Все отзывы на Яндекс.Картах <span>↗</span></a></div>
+      </div>
+    </section>
+
+    <section class="contact-cta section-pad" id="contacts">
+      <div class="container">
+        <div class="cta-panel">
+          <div class="cta-copy"><div class="eyebrow"><span class="eyebrow-dot"></span> ОСТАЛИСЬ ВОПРОСЫ?</div><h2>Мы поможем<span class="accent-dot">.</span></h2><p>Оставьте заявку — специалисты свяжутся с вами, ответят на вопросы и помогут подобрать удобное время. Стоимость работ согласуем после диагностики — без скрытых услуг и наценок.</p><button class="button button-white" type="button" data-open-modal>Оставить заявку <span>↗</span></button></div>
+          <div class="cta-decoration" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit-core"><span>А</span></div><span class="orbit-caption">CARE FOR<br>YOUR CAR</span></div>
+        </div>
+        <div class="contact-details">
+          <div class="contact-detail"><span class="detail-label">АДРЕС</span><strong>Казань,<br>ул. Родины, 4, корп. 1</strong><a href="https://yandex.ru/map-widget/v1/?oid=191671526055&ol=biz&z=17" target="_blank" rel="noopener">Открыть на карте ↗</a></div>
+          <div class="contact-detail"><span class="detail-label">ГРАФИК РАБОТЫ</span><strong>ежедневно<br>08:00–20:00<br>без выходных</strong></div>
+          <div class="contact-detail"><span class="detail-label">СВЯЗЬ</span><strong><a class="contact-phone" href="tel:+78432103290">+7 (843) 210-32-90</a></strong><a href="https://авгсервис.рф/" target="_blank" rel="noopener">авгсервис.рф ↗</a></div>
+          <button class="button button-dark contact-booking js-open-modal" type="button">Записаться <span>↗</span></button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <a class="brand footer-brand" href="#top"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span><span class="brand-text">АВГ<span>СЕРВИС</span></span></a>
+      <nav class="footer-nav" aria-label="Навигация в подвале"><a href="#services">Услуги</a><a href="#about">О нас</a><a href="#faq">FAQ</a><a href="#reviews">Отзывы</a><a href="#contacts">Контакты</a></nav>
+      <div class="footer-meta"><span>© 2026 АВГ Сервис</span><a href="#" class="privacy-placeholder" data-privacy>Политика конфиденциальности</a><a class="credit" href="https://vk.ru/domitoritexnik" target="_blank" rel="noopener noreferrer">Сайт сделал Дмитрий Техник ↗</a></div>
+    </div>
+  </footer>
+
+  <div class="modal" id="bookingModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-dialog">
+      <button class="modal-close" type="button" aria-label="Закрыть окно" data-close-modal>×</button>
+      <div class="modal-kicker"><span class="eyebrow-dot"></span> ЗАПИСЬ В АВТОСЕРВИС</div>
+      <h2 id="modalTitle">Запишитесь<br><span class="muted-heading">на обслуживание.</span></h2>
+      <p class="modal-description">Оставьте контакты — специалист свяжется с вами и поможет выбрать удобное время. Стоимость работ согласуем после диагностики.</p>
+      <form class="booking-form" id="bookingForm">
+        <label>Имя<input name="name" type="text" placeholder="Ваше имя" autocomplete="name" required></label>
+        <label>Телефон<input name="phone" type="tel" placeholder="+7 (___) ___-__-__" autocomplete="tel" inputmode="tel" required></label>
+        <label>Услуга<select name="service"><option value="">Выберите услугу</option><option value="Диагностика и ремонт подвески">Диагностика и ремонт подвески</option><option value="Комплексное ТО">Комплексное ТО</option><option value="Ремонт АКПП и МКПП">Ремонт АКПП и МКПП</option><option value="Диагностика двигателя">Диагностика двигателя</option><option value="Развал-схождение">Развал-схождение</option><option value="Ремонт тормозной системы">Ремонт тормозной системы</option><option value="Кондиционер и охлаждение">Кондиционер и охлаждение</option><option value="Другое">Другое</option></select></label>
+        <label>Марка и модель<input name="car" type="text" placeholder="Например, Audi Q5"></label>
+        <label>Комментарий<textarea name="comment" rows="3" placeholder="Опишите задачу (необязательно)"></textarea></label>
+        <label class="consent"><input type="checkbox" name="consent" required><span>Согласен на обработку персональных данных в соответствии с <a href="#" data-privacy>Политикой конфиденциальности</a></span></label>
+        <button class="button button-dark form-submit" type="submit">Отправить заявку <span>↗</span></button>
+        <p class="form-hint">Демонстрационная форма: подключите отправку на ваш сервер или CRM в файле <code>script.js</code>.</p>
+      </form>
+      <div class="form-success" id="formSuccess" hidden><div class="success-icon">✓</div><h3>Спасибо!</h3><p>Заявка заполнена. Для реального приёма заявок подключите обработчик формы к серверу.</p><button class="button button-dark" type="button" data-close-modal>Закрыть</button></div>
+    </div>
+  </div>
+
+  <div class="lightbox" id="lightbox" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Просмотр фотографии">
+    <button class="lightbox-close" type="button" aria-label="Закрыть фото">×</button>
+    <img alt="">
+    <p class="lightbox-caption"></p>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="~/js/landing.js" asp-append-version="true" defer></script>
+</body>
+</html>
