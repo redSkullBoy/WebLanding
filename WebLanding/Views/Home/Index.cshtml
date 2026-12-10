@@ -347,7 +347,8 @@
       <div class="modal-kicker"><span class="eyebrow-dot"></span> @s.ModalKicker</div>
       <h2 id="modalTitle">@s.ModalTitle<br><span class="muted-heading">@s.ModalTitleMuted</span></h2>
       <p class="modal-description">@s.ModalDescription</p>
-      <form class="booking-form" id="bookingForm">
+      <form class="booking-form" id="bookingForm" method="post" action="/api/booking">
+        @Html.AntiForgeryToken()
         <label>Имя<input name="name" type="text" placeholder="Ваше имя" autocomplete="name" required></label>
         <label>Телефон<input name="phone" type="tel" placeholder="+7 (___) ___-__-__" autocomplete="tel" inputmode="tel" required></label>
         <label>Услуга

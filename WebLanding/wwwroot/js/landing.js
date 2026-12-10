@@ -18,6 +18,10 @@
 
   const openModal = () => {
     if (!modal) return;
+    if (form && success) {
+      form.hidden = false;
+      success.hidden = true;
+    }
     lastFocusedElement = document.activeElement;
     modal.classList.add('is-open');
     modal.setAttribute('aria-hidden', 'false');
@@ -113,8 +117,8 @@
     );
   });
 
-  // Demo form handler. Replace this section with fetch('/api/booking', ...) or CRM integration.
-  form?.addEventListener('submit', (event) => {
+  // Submit booking form to ASP.NET Core MVC backend
+  form?.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (phoneInput) {
       phoneInput.setCustomValidity(
@@ -122,9 +126,43 @@
       );
     }
     if (!form.reportValidity()) return;
-    form.hidden = true;
-    success.hidden = false;
-    reachGoal('form_submit');
+
+    const submitButton = form.querySelector('.form-submit');
+    const originalHtml = submitButton ? submitButton.innerHTML : '';
+    if (submitButton) {
+      submitButton.disabled = true;
+      submitButton.textContent = 'Отправка...';
+    }
+
+    try {
+      const formData = new FormData(form);
+      // Checkbox sends "on" when checked; ASP.NET Core model binder expects "true"/"false"
+      const consentCheckbox = form.querySelector('input[name="consent"]');
+      formData.set('consent', consentCheckbox?.checked ? 'true' : 'false');
+
+      const response = await fetch(form.action || '/api/booking', {
+        method: 'POST',
+        body: formData
+      });
+
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data?.success) {
+        showToast(data?.message || 'Не удалось отправить заявку. Попробуйте ещё раз.');
+        return;
+      }
+
+      form.reset();
+      form.hidden = true;
+      if (success) success.hidden = false;
+      reachGoal('form_submit');
+    } catch {
+      showToast('Ошибка соединения с сервером. Попробуйте позже.');
+    } finally {
+      if (submitButton) {
+        submitButton.disabled = false;
+        submitButton.innerHTML = originalHtml;
+      }
+    }
   });
 
   // FAQ: only one answer stays expanded at a time.

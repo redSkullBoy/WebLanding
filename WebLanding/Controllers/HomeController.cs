@@ -117,6 +117,38 @@ public class HomeController(AppDbContext db) : Controller
         return View(model);
     }
 
+    [HttpPost("/api/booking")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SubmitBooking([FromForm] BookingFormViewModel form)
+    {
+        if (!ModelState.IsValid)
+        {
+            var firstError = ModelState.Values
+                .SelectMany(v => v.Errors)
+                .Select(e => e.ErrorMessage)
+                .FirstOrDefault(m => !string.IsNullOrWhiteSpace(m))
+                ?? "Проверьте правильность заполнения формы.";
+
+            return BadRequest(new { success = false, message = firstError });
+        }
+
+        var lead = new LeadRequest
+        {
+            Name = form.Name.Trim(),
+            Phone = form.Phone.Trim(),
+            Service = string.IsNullOrWhiteSpace(form.Service) ? null : form.Service.Trim(),
+            ExtraInfo = string.IsNullOrWhiteSpace(form.ExtraInfo) ? null : form.ExtraInfo.Trim(),
+            Comment = string.IsNullOrWhiteSpace(form.Comment) ? null : form.Comment.Trim(),
+            Status = LeadStatus.New,
+            CreatedAtUtc = DateTime.UtcNow
+        };
+
+        db.LeadRequests.Add(lead);
+        await db.SaveChangesAsync();
+
+        return Ok(new { success = true, id = lead.Id });
+    }
+
     public IActionResult Privacy()
     {
         return View();

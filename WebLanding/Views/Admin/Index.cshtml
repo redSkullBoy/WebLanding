@@ -1,0 +1,125 @@
+@using WebLanding.Models
+@model WebLanding.ViewModel.AdminLeadsViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Заявки с сайта";
+
+    static string StatusTitle(LeadStatus status) => status switch
+    {
+        LeadStatus.New => "Новая",
+        LeadStatus.InProgress => "В работе",
+        LeadStatus.Completed => "Выполнена",
+        LeadStatus.Cancelled => "Отменена",
+        _ => status.ToString()
+    };
+
+    static string StatusClass(LeadStatus status) => status switch
+    {
+        LeadStatus.New => "status-new",
+        LeadStatus.InProgress => "status-inprogress",
+        LeadStatus.Completed => "status-completed",
+        LeadStatus.Cancelled => "status-cancelled",
+        _ => ""
+    };
+}
+
+<div class="page-head">
+  <div>
+    <h1>Заявки с сайта</h1>
+    <p>Все обращения клиентов, отправленные через форму «Записаться».</p>
+  </div>
+</div>
+
+@if (TempData["AdminMessage"] is string msg)
+{
+  <div class="alert alert-success">@msg</div>
+}
+
+<div class="filter-bar">
+  <a class="filter-pill @(Model.SelectedStatus is null ? "is-active" : "")" asp-action="Index">
+    Все <span>@Model.TotalCount</span>
+  </a>
+  <a class="filter-pill @(Model.SelectedStatus == LeadStatus.New ? "is-active" : "")" asp-action="Index" asp-route-status="@LeadStatus.New">
+    Новые <span>@Model.NewCount</span>
+  </a>
+  <a class="filter-pill @(Model.SelectedStatus == LeadStatus.InProgress ? "is-active" : "")" asp-action="Index" asp-route-status="@LeadStatus.InProgress">
+    В работе <span>@Model.InProgressCount</span>
+  </a>
+  <a class="filter-pill @(Model.SelectedStatus == LeadStatus.Completed ? "is-active" : "")" asp-action="Index" asp-route-status="@LeadStatus.Completed">
+    Выполнены <span>@Model.CompletedCount</span>
+  </a>
+  <a class="filter-pill @(Model.SelectedStatus == LeadStatus.Cancelled ? "is-active" : "")" asp-action="Index" asp-route-status="@LeadStatus.Cancelled">
+    Отменены <span>@Model.CancelledCount</span>
+  </a>
+</div>
+
+<div class="panel">
+  @if (Model.Leads.Count == 0)
+  {
+    <div class="empty-state">
+      <h3>Заявок пока нет</h3>
+      <p>Когда клиент заполнит форму записи на лендинге, заявка сразу появится здесь.</p>
+    </div>
+  }
+  else
+  {
+    <div class="table-wrap">
+      <table class="leads-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Дата</th>
+            <th>Клиент</th>
+            <th>Услуга</th>
+            <th>@Model.ExtraFieldLabel</th>
+            <th>Комментарий</th>
+            <th>Статус</th>
+            <th>Действия</th>
+          </tr>
+        </thead>
+        <tbody>
+          @foreach (var lead in Model.Leads)
+          {
+            var localTime = lead.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm");
+            <tr>
+              <td data-label="#">@lead.Id</td>
+              <td data-label="Дата"><span class="lead-date">@localTime</span></td>
+              <td data-label="Клиент">
+                <div class="lead-name">@lead.Name</div>
+                <a class="lead-phone" href="tel:@lead.Phone">@lead.Phone</a>
+              </td>
+              <td data-label="Услуга">@(string.IsNullOrWhiteSpace(lead.Service) ? "—" : lead.Service)</td>
+              <td data-label="@Model.ExtraFieldLabel">@(string.IsNullOrWhiteSpace(lead.ExtraInfo) ? "—" : lead.ExtraInfo)</td>
+              <td data-label="Комментарий"><div class="lead-comment">@(string.IsNullOrWhiteSpace(lead.Comment) ? "—" : lead.Comment)</div></td>
+              <td data-label="Статус">
+                <span class="status-badge @StatusClass(lead.Status)">@StatusTitle(lead.Status)</span>
+              </td>
+              <td data-label="Действия">
+                <div class="lead-actions">
+                  <form class="status-form" asp-action="UpdateLeadStatus" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@lead.Id" />
+                    <input type="hidden" name="filterStatus" value="@Model.SelectedStatus" />
+                    <select class="status-select" name="status" aria-label="Статус заявки">
+                      @foreach (LeadStatus st in Enum.GetValues(typeof(LeadStatus)))
+                      {
+                        <option value="@st" selected="@(st == lead.Status ? "selected" : null)">@StatusTitle(st)</option>
+                      }
+                    </select>
+                    <button class="btn btn-light btn-sm" type="submit">Сохранить</button>
+                  </form>
+                  <form asp-action="DeleteLead" method="post" onsubmit="return confirm('Удалить заявку #@lead.Id?');" style="margin:0;">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@lead.Id" />
+                    <input type="hidden" name="filterStatus" value="@Model.SelectedStatus" />
+                    <button class="btn btn-danger btn-sm" type="submit">Удалить</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
