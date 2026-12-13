@@ -1,6 +1,101 @@
-﻿@{
-    ViewData["Title"] = "Privacy Policy";
+﻿@model WebLanding.ViewModel.SiteSettingsViewModel
+@{
+    Layout = null;
+    var brandFull = $"{Model.BrandName} {Model.BrandAccent}".Trim();
+    if (string.IsNullOrWhiteSpace(brandFull))
+    {
+        brandFull = "WebLanding";
+    }
+    var phoneHref = string.IsNullOrWhiteSpace(Model.PhoneRaw) ? "" : $"tel:{Model.PhoneRaw}";
 }
-<h1>@ViewData["Title"]</h1>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Политика конфиденциальности — @brandFull</title>
+  <link rel="stylesheet" href="~/css/landing.css" asp-append-version="true" />
+  <style>
+    .privacy-page { padding: 48px 0 80px; }
+    .privacy-card {
+      background: #fff;
+      border: 1px solid rgba(17, 17, 17, 0.08);
+      border-radius: 24px;
+      padding: 40px;
+      max-width: 860px;
+      margin: 0 auto;
+    }
+    .privacy-back { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 24px; font-weight: 600; text-decoration: none; color: inherit; }
+    .privacy-card h1 { margin-top: 0; margin-bottom: 12px; font-size: clamp(26px, 4vw, 36px); }
+    .privacy-meta { color: #6b6b66; font-size: 14px; margin-bottom: 28px; }
+    .privacy-card h2 { font-size: 20px; margin: 28px 0 10px; }
+    .privacy-card p, .privacy-card li { line-height: 1.65; color: #2b2b28; }
+    .privacy-card ul { padding-left: 20px; margin: 8px 0 16px; }
+    @@media (max-width: 640px) {
+      .privacy-card { padding: 24px 20px; border-radius: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="privacy-page">
+    <div class="container">
+      <div class="privacy-card">
+        <a class="privacy-back" asp-controller="Home" asp-action="Index">← Вернуться на главную</a>
 
-<p>Use this page to detail your site's privacy policy.</p>
+        <h1>Политика конфиденциальности</h1>
+        <p class="privacy-meta">Оператор персональных данных: <strong>@brandFull</strong></p>
+
+        <p>
+          Настоящая Политика конфиденциальности определяет порядок обработки и защиты персональных данных пользователей сайта
+          <strong>@brandFull</strong> в соответствии с требованиями Федерального закона от 27.07.2006 № 152-ФЗ «О персональных данных».
+        </p>
+
+        <h2>1. Какие данные мы собираем</h2>
+        <p>При заполнении формы записи или обратной связи на сайте пользователь добровольно предоставляет:</p>
+        <ul>
+          <li>Имя;</li>
+          <li>Контактный номер телефона;</li>
+          <li>Выбранную услугу, дополнительную информацию (например, @Model.ExtraFieldLabel.ToLowerInvariant()) и комментарий к заявке.</li>
+        </ul>
+        <p>
+          Для обеспечения работы панели администратора и защиты от автоматических атак (CSRF, ограничение частоты запросов)
+          сайт использует технические cookie-файлы.
+        </p>
+
+        <h2>2. Цели обработки персональных данных</h2>
+        <ul>
+          <li>Обработка заявок и обращений клиентов;</li>
+          <li>Связь с пользователем по телефону или в мессенджерах для согласования времени и деталей оказания услуги;</li>
+          <li>Улучшение качества обслуживания и работы сервиса.</li>
+        </ul>
+
+        <h2>3. Хранение и защита данных</h2>
+        <p>
+          Персональные данные хранятся в защищённой базе данных сайта и не передаются третьим лицам, за исключением случаев,
+          предусмотренных законодательством Российской Федерации, а также использования защищённых каналов уведомления администратора сайта.
+        </p>
+
+        <h2>4. Права пользователя и контакты</h2>
+        <p>
+          Пользователь вправе запросить уточнение, блокирование или удаление своих персональных данных, а также отозвать согласие на их обработку,
+          обратившись к оператору:
+        </p>
+        <ul>
+          @if (!string.IsNullOrWhiteSpace(Model.Address))
+          {
+            <li>Адрес: @Model.Address</li>
+          }
+          @if (!string.IsNullOrWhiteSpace(Model.Phone))
+          {
+            <li>Телефон: @if (!string.IsNullOrWhiteSpace(phoneHref)) { <a href="@phoneHref">@Model.Phone</a> } else { @Model.Phone }</li>
+          }
+          @if (!string.IsNullOrWhiteSpace(Model.WorkingHours))
+          {
+            <li>График работы: @Model.WorkingHours</li>
+          }
+        </ul>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

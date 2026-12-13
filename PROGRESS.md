@@ -42,6 +42,10 @@
   - уведомления о заявках переведены в фоновую очередь (`NotificationBackgroundQueue` + `NotificationBackgroundService`), благодаря чему форма записи отвечает мгновенно, не дожидаясь Telegram/VK API;
   - главная страница кешируется в `IMemoryCache` (`LandingCacheService`) со сбросом кеша при любом `POST`-изменении в `AdminController`;
   - в `/Admin/Settings` добавлен счётчик файлов и кнопка безопасной очистки неиспользуемых изображений из `wwwroot/uploads` (`CleanupUnusedUploads`).
+- [x] **Архитектура, чистота и Политика конфиденциальности (аудит, шаг 4):**
+  - работа с изображениями (`ValidateImageAsync`, `SaveUploadedImageAsync`, `GetUploadsStats`, `CleanupUnusedUploadsAsync`) вынесена из `AdminController` в `IImageStorageService` / `ImageStorageService`;
+  - оформлена полноценная страница `/Home/Privacy` (`Views/Home/Privacy.cshtml`) с подстановкой данных компании из БД, подключена в подвале и в модальном окне записи (`Index.cshtml`);
+  - из `landing.js` удалены заглушка `[data-privacy]` и захардкоженный ID Яндекс.Метрики (`114982206`).
 
 ---
 

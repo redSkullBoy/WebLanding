@@ -1,9 +1,10 @@
 (() => {
   'use strict';
 
-  // Yandex.Metrika goals. If the counter is blocked or not loaded, nothing happens.
+  // Yandex.Metrika goals (triggered only if window.ym and body[data-metrika-id] are configured).
+  const metrikaId = Number(document.body?.dataset?.metrikaId || 0);
   const reachGoal = (goal) => {
-    if (typeof window.ym === 'function') window.ym(114982206, 'reachGoal', goal);
+    if (metrikaId && typeof window.ym === 'function') window.ym(metrikaId, 'reachGoal', goal);
   };
 
   const modal = document.getElementById('bookingModal');
@@ -221,14 +222,6 @@
         event.preventDefault(); first.focus();
       }
     }
-  });
-
-  // Privacy policy placeholder: link the real policy page before publishing.
-  document.querySelectorAll('[data-privacy]').forEach((link) => {
-    link.addEventListener('click', (event) => {
-      event.preventDefault();
-      showToast('Добавьте ссылку на опубликованную политику конфиденциальности.');
-    });
   });
 
   // Track phone calls and outbound visits to the main site as Metrika goals.

@@ -177,9 +177,10 @@ public class HomeController(
         return Ok(new { success = true, id = lead.Id });
     }
 
-    public IActionResult Privacy()
+    public async Task<IActionResult> Privacy()
     {
-        return View();
+        var model = await landingCache.GetOrCreateAsync(BuildLandingModelAsync);
+        return View(model.Settings);
     }
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]

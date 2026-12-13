@@ -13,7 +13,7 @@ namespace WebLanding.Controllers;
 [Authorize]
 public class AdminController(
     AppDbContext db,
-    IWebHostEnvironment env,
+    IImageStorageService imageStorage,
     ITelegramNotificationService telegramService,
     IVkNotificationService vkService,
     ILandingCacheService landingCache) : Controller
@@ -25,10 +25,6 @@ public class AdminController(
 
         base.OnActionExecuted(context);
     }
-    private static readonly HashSet<string> AllowedImageExtensions = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ".jpg", ".jpeg", ".png", ".webp", ".gif"
-    };
 
     [HttpGet]
     public async Task<IActionResult> Index(LeadStatus? status = null)
@@ -100,18 +96,9 @@ public class AdminController(
         var settings = await db.SiteSettings.AsNoTracking().FirstOrDefaultAsync()
             ?? new SiteSettings();
 
-        var uploadsDir = Path.Combine(env.WebRootPath, "uploads");
-        if (Directory.Exists(uploadsDir))
-        {
-            var files = new DirectoryInfo(uploadsDir).GetFiles();
-            ViewBag.UploadsCount = files.Length;
-            ViewBag.UploadsSizeMb = Math.Round(files.Sum(f => f.Length) / (1024.0 * 1024.0), 2);
-        }
-        else
-        {
-            ViewBag.UploadsCount = 0;
-            ViewBag.UploadsSizeMb = 0.0;
-        }
+        var stats = imageStorage.GetUploadsStats();
+        ViewBag.UploadsCount = stats.Count;
+        ViewBag.UploadsSizeMb = stats.SizeMb;
 
         return View(settings);
     }
@@ -226,57 +213,18 @@ public class AdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CleanupUnusedUploads()
     {
-        var uploadsDir = Path.Combine(env.WebRootPath, "uploads");
-        if (!Directory.Exists(uploadsDir))
+        var result = await imageStorage.CleanupUnusedUploadsAsync();
+        if (!result.DirectoryExists)
         {
             TempData["AdminMessage"] = "Папка загрузок пуста.";
             return RedirectToAction(nameof(Settings));
         }
 
-        var usedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var settings = await db.SiteSettings.AsNoTracking().FirstOrDefaultAsync();
-        if (settings is not null)
-        {
-            AddIfUploadPath(usedPaths, settings.HeroImagePath);
-            AddIfUploadPath(usedPaths, settings.AboutMainImagePath);
-            AddIfUploadPath(usedPaths, settings.AboutSmallImagePath);
-        }
-
-        foreach (var path in await db.Services.AsNoTracking().Where(s => s.ImagePath != null).Select(s => s.ImagePath!).ToListAsync())
-            AddIfUploadPath(usedPaths, path);
-
-        foreach (var path in await db.GalleryPhotos.AsNoTracking().Select(g => g.ImagePath).ToListAsync())
-            AddIfUploadPath(usedPaths, path);
-
-        var deletedCount = 0;
-        long freedBytes = 0;
-        foreach (var file in new DirectoryInfo(uploadsDir).GetFiles())
-        {
-            if (usedPaths.Contains(file.Name))
-                continue;
-
-            var size = file.Length;
-            file.Delete();
-            deletedCount++;
-            freedBytes += size;
-        }
-
-        var freedMb = Math.Round(freedBytes / (1024.0 * 1024.0), 2);
-        TempData["AdminMessage"] = deletedCount > 0
-            ? $"Удалено неиспользуемых файлов: {deletedCount} (освобождено {freedMb} МБ)."
+        TempData["AdminMessage"] = result.DeletedCount > 0
+            ? $"Удалено неиспользуемых файлов: {result.DeletedCount} (освобождено {result.FreedMb} МБ)."
             : "Неиспользуемых файлов не найдено.";
 
         return RedirectToAction(nameof(Settings));
-    }
-
-    private static void AddIfUploadPath(HashSet<string> usedFileNames, string? webPath)
-    {
-        if (string.IsNullOrWhiteSpace(webPath))
-            return;
-
-        const string prefix = "/uploads/";
-        if (webPath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-            usedFileNames.Add(Path.GetFileName(webPath));
     }
 
     // =========================================================================
@@ -1068,7 +1016,7 @@ public class AdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UploadImage(string target, int id, IFormFile? file, string? altText, int sortOrder)
     {
-        var error = await ValidateImageAsync(file);
+        var error = await imageStorage.ValidateImageAsync(file);
         if (error is not null)
             return BadRequest(new { ok = false, message = error });
 
@@ -1080,7 +1028,7 @@ public class AdminController(
             case "aboutMain":
             case "aboutSmall":
             {
-                var newPath = await SaveUploadedImageAsync(file);
+                var newPath = await imageStorage.SaveUploadedImageAsync(file);
                 if (newPath is null)
                     return BadRequest(new { ok = false, message = "Не удалось сохранить файл." });
 
@@ -1107,7 +1055,7 @@ public class AdminController(
                 if (service is null)
                     return NotFound(new { ok = false, message = "Услуга не найдена." });
 
-                var newPath = await SaveUploadedImageAsync(file);
+                var newPath = await imageStorage.SaveUploadedImageAsync(file);
                 if (newPath is null)
                     return BadRequest(new { ok = false, message = "Не удалось сохранить файл." });
 
@@ -1119,7 +1067,7 @@ public class AdminController(
             {
                 if (id == 0)
                 {
-                    var newPath = await SaveUploadedImageAsync(file);
+                    var newPath = await imageStorage.SaveUploadedImageAsync(file);
                     if (newPath is null)
                         return BadRequest(new { ok = false, message = "Не удалось сохранить файл." });
 
@@ -1139,7 +1087,7 @@ public class AdminController(
                 if (photo is null)
                     return NotFound(new { ok = false, message = "Фото не найдено." });
 
-                var updatedPath = await SaveUploadedImageAsync(file);
+                var updatedPath = await imageStorage.SaveUploadedImageAsync(file);
                 if (updatedPath is null)
                     return BadRequest(new { ok = false, message = "Не удалось сохранить файл." });
 
@@ -1159,71 +1107,5 @@ public class AdminController(
             .Select(e => e.ErrorMessage)
             .FirstOrDefault(m => !string.IsNullOrWhiteSpace(m));
         TempData["AdminError"] = firstError ?? fallback;
-    }
-
-    private static async Task<string?> ValidateImageAsync(IFormFile? file)
-    {
-        if (file is null || file.Length == 0)
-            return "Сначала выберите файл.";
-        if (file.Length > 10 * 1024 * 1024)
-            return "Файл слишком большой (максимум 10 МБ).";
-        var ext = Path.GetExtension(file.FileName);
-        if (string.IsNullOrWhiteSpace(ext) || !AllowedImageExtensions.Contains(ext))
-            return "Допустимы только JPG, PNG, WEBP и GIF.";
-        if (!await HasValidImageSignatureAsync(file))
-            return "Файл не является корректным изображением (поддерживаются JPG, PNG, WEBP, GIF).";
-        return null;
-    }
-
-    private static async Task<bool> HasValidImageSignatureAsync(IFormFile file)
-    {
-        var header = new byte[12];
-        await using var stream = file.OpenReadStream();
-        var read = await stream.ReadAsync(header.AsMemory(0, header.Length));
-        if (read < 4)
-            return false;
-
-        // JPEG: FF D8 FF
-        if (header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF)
-            return true;
-
-        // PNG: 89 50 4E 47 0D 0A 1A 0A
-        if (read >= 8 &&
-            header[0] == 0x89 && header[1] == 0x50 && header[2] == 0x4E && header[3] == 0x47 &&
-            header[4] == 0x0D && header[5] == 0x0A && header[6] == 0x1A && header[7] == 0x0A)
-            return true;
-
-        // GIF: GIF8
-        if (header[0] == 0x47 && header[1] == 0x49 && header[2] == 0x46 && header[3] == 0x38)
-            return true;
-
-        // WEBP: RIFF....WEBP
-        if (read >= 12 &&
-            header[0] == 0x52 && header[1] == 0x49 && header[2] == 0x46 && header[3] == 0x46 &&
-            header[8] == 0x57 && header[9] == 0x45 && header[10] == 0x42 && header[11] == 0x50)
-            return true;
-
-        return false;
-    }
-
-    private async Task<string?> SaveUploadedImageAsync(IFormFile? file)
-    {
-        if (file is null || file.Length == 0 || file.Length > 10 * 1024 * 1024)
-            return null;
-
-        var ext = Path.GetExtension(file.FileName);
-        if (string.IsNullOrWhiteSpace(ext) || !AllowedImageExtensions.Contains(ext))
-            return null;
-
-        var uploadsDir = Path.Combine(env.WebRootPath, "uploads");
-        Directory.CreateDirectory(uploadsDir);
-
-        var fileName = $"{Guid.NewGuid():N}{ext.ToLowerInvariant()}";
-        var fullPath = Path.Combine(uploadsDir, fileName);
-
-        await using var stream = System.IO.File.Create(fullPath);
-        await file.CopyToAsync(stream);
-
-        return $"/uploads/{fileName}";
     }
 }

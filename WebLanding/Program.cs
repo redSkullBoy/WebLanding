@@ -17,6 +17,7 @@ internal class Program
         builder.Services.AddSingleton<ILandingCacheService, LandingCacheService>();
         builder.Services.AddSingleton<NotificationBackgroundQueue>();
         builder.Services.AddHostedService<NotificationBackgroundService>();
+        builder.Services.AddScoped<IImageStorageService, ImageStorageService>();
         builder.Services.AddHttpClient("TelegramBot", c => c.Timeout = TimeSpan.FromSeconds(10));
         builder.Services.AddHttpClient("VkBot", c => c.Timeout = TimeSpan.FromSeconds(10));
         builder.Services.AddScoped<ITelegramNotificationService, TelegramNotificationService>();

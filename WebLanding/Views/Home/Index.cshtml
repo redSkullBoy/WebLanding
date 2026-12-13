@@ -370,7 +370,7 @@
       <div class="footer-meta">
         <span>@s.CopyrightText</span>
         <div class="footer-meta-links">
-          <a href="#" class="privacy-placeholder" data-privacy>Политика конфиденциальности</a>
+          <a asp-controller="Home" asp-action="Privacy" class="privacy-placeholder">Политика конфиденциальности</a>
           <a href="/Admin" class="footer-admin">Админка ↗</a>
         </div>
         <a class="credit" href="https://vk.ru/domitoritexnik" target="_blank" rel="noopener noreferrer">Сайт сделал Дмитрий Техник ↗</a>
@@ -405,7 +405,7 @@
         </label>
         <label>@s.ExtraFieldLabel<input name="extraInfo" type="text" placeholder="@s.ExtraFieldPlaceholder"></label>
         <label class="field-full">Комментарий<textarea name="comment" rows="3" placeholder="Опишите задачу (необязательно)"></textarea></label>
-        <label class="consent"><input type="checkbox" name="consent" required><span>Согласен на обработку персональных данных в соответствии с <a href="#" data-privacy>Политикой конфиденциальности</a></span></label>
+        <label class="consent"><input type="checkbox" name="consent" required><span>Согласен на обработку персональных данных в соответствии с <a asp-controller="Home" asp-action="Privacy" target="_blank" rel="noopener">Политикой конфиденциальности</a></span></label>
         <button class="button button-dark form-submit" type="submit">Отправить заявку <span>↗</span></button>
       </form>
       <div class="form-success" id="formSuccess" hidden>
