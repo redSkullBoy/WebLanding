@@ -57,6 +57,8 @@
   - форма записи: добавлено скрытое honeypot-поле (`Website`) и серверная проверка номера телефона (10–15 цифр), а в `landing.js` выводится настраиваемый в админке текст успеха (`data-success-message`);
   - производительность и данные: защита от Cache Stampede (`SemaphoreSlim` в `LandingCacheService`), отключение лишнего сброса кеша в `AdminLeadsController`, SQL-группировка счётчиков и пагинация по 25 заявок с индексами `LeadRequests` (`CreatedAtUtc`, `Status`), удалена неиспользуемая папка `wwwroot/lib/`;
   - надёжность: настраиваемый часовой пояс `TimeZoneId` (`AppTimeService`), ограниченная очередь уведомлений (500) с повторной попыткой (`NotificationBackgroundService`), а также переключение SQLite в `DbInitializer` на автоматическое применение EF Core миграций (`MigrateAsync`, миграция `20261213154619_InitialCreate`) и расширение авто-миграций схемы для PostgreSQL.
+- [x] **Мобильная вёрстка выпадающего меню админки:**
+  - в `wwwroot/css/admin.css` исправлено позиционирование `.admin-dropdown-menu` на экранах `<= 760px`: вместо `right: 0` (из-за чего список уходил за левый край) меню открывается прямо под кнопкой «Контент сайта» по её левому краю (`left: 0; right: auto; max-width: calc(100vw - 32px)`), как на десктопе.
 
 ---
 
