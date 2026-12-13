@@ -29,6 +29,13 @@
     if (!btn) return;
     var input = btn.parentElement && btn.parentElement.querySelector('input');
     if (!input) return;
+
+    if (input.hasAttribute('data-token-input')) {
+      var isMasked = input.classList.toggle('is-masked');
+      btn.textContent = isMasked ? 'Показать' : 'Скрыть';
+      return;
+    }
+
     var isHidden = input.type === 'password';
     input.type = isHidden ? 'text' : 'password';
     btn.textContent = isHidden ? 'Скрыть' : 'Показать';

@@ -43,13 +43,13 @@
         <div class="form-group">
           <label asp-for="TelegramBotToken">Токен бота (от @@BotFather)</label>
           <div class="inline-actions">
-            <input class="form-control" asp-for="TelegramBotToken" type="password" value="@Model.TelegramBotToken" placeholder="123456789:AAH..." autocomplete="off" />
+            <input class="form-control is-masked" asp-for="TelegramBotToken" type="text" value="@Model.TelegramBotToken" placeholder="123456789:AAH..." autocomplete="off" spellcheck="false" data-token-input />
             <button class="btn btn-light btn-sm" type="button" data-toggle-password>Показать</button>
           </div>
         </div>
         <div class="form-group">
           <label asp-for="TelegramChatId">ID чата или группы</label>
-          <input class="form-control" asp-for="TelegramChatId" placeholder="Например: 123456789 или -100..." />
+          <input class="form-control" asp-for="TelegramChatId" placeholder="Например: 123456789 или -100..." autocomplete="off" />
         </div>
         <button class="btn btn-light btn-sm" type="submit" form="testTelegramForm">Отправить тест в Telegram</button>
       </div>
@@ -66,13 +66,13 @@
         <div class="form-group">
           <label asp-for="VkBotToken">Ключ доступа сообщества (токен)</label>
           <div class="inline-actions">
-            <input class="form-control" asp-for="VkBotToken" type="password" value="@Model.VkBotToken" placeholder="vk1.a...." autocomplete="off" />
+            <input class="form-control is-masked" asp-for="VkBotToken" type="text" value="@Model.VkBotToken" placeholder="vk1.a...." autocomplete="off" spellcheck="false" data-token-input />
             <button class="btn btn-light btn-sm" type="button" data-toggle-password>Показать</button>
           </div>
         </div>
         <div class="form-group">
           <label asp-for="VkChatId">ID получателя или беседы (peer_id)</label>
-          <input class="form-control" asp-for="VkChatId" placeholder="Например: 123456789 или 2000000001" />
+          <input class="form-control" asp-for="VkChatId" placeholder="Например: 123456789 или 2000000001" autocomplete="off" />
         </div>
         <button class="btn btn-light btn-sm" type="submit" form="testVkForm">Отправить тест во ВКонтакте</button>
       </div>

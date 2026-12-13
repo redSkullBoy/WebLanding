@@ -576,6 +576,11 @@ a { color: inherit; text-decoration: none; }
 .upload-status.is-ok { color: var(--done-ink); font-weight: 600; }
 .upload-status.is-error { color: var(--cancel-ink); font-weight: 600; }
 
+/* CSS-маскировка полей токенов (без type="password", чтобы браузер не подставлял логин/пароль входа) */
+.form-control.is-masked {
+  -webkit-text-security: disc;
+}
+
 /* Header dropdown */
 .admin-dropdown {
   position: relative;
