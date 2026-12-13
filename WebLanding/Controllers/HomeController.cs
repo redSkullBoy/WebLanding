@@ -200,8 +200,6 @@ public class HomeController(AppDbContext db, INotificationService notifications)
             HeroEyebrow = s.HeroEyebrow,
             HeroEyebrowLocation = s.HeroEyebrowLocation,
             HeroTitle = s.HeroTitle,
-            HeroTitleMuted = s.HeroTitleMuted,
-            HeroTitleEnding = s.HeroTitleEnding,
             HeroLead = s.HeroLead,
             HeroPrimaryButtonText = s.HeroPrimaryButtonText,
             HeroCallButtonText = s.HeroCallButtonText,

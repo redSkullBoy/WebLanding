@@ -38,14 +38,8 @@ public class SiteSettings
     [MaxLength(100)]
     public string HeroEyebrowLocation { get; set; } = string.Empty;
 
-    [MaxLength(200)]
+    [MaxLength(300)]
     public string HeroTitle { get; set; } = string.Empty;
-
-    [MaxLength(200)]
-    public string HeroTitleMuted { get; set; } = string.Empty;
-
-    [MaxLength(200)]
-    public string HeroTitleEnding { get; set; } = string.Empty;
 
     [MaxLength(1000)]
     public string HeroLead { get; set; } = string.Empty;

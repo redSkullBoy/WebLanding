@@ -19,8 +19,6 @@ public class SiteSettingsViewModel
     public string HeroEyebrow { get; set; } = string.Empty;
     public string HeroEyebrowLocation { get; set; } = string.Empty;
     public string HeroTitle { get; set; } = string.Empty;
-    public string HeroTitleMuted { get; set; } = string.Empty;
-    public string HeroTitleEnding { get; set; } = string.Empty;
     public string HeroLead { get; set; } = string.Empty;
     public string HeroPrimaryButtonText { get; set; } = string.Empty;
     public string HeroCallButtonText { get; set; } = "Позвонить";

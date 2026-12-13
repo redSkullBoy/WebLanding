@@ -16,6 +16,7 @@ public static class DbInitializer
 
         await context.Database.EnsureCreatedAsync();
 
+        await MergeHeroTitleColumnsAsync(context);
         await SeedAdminUserAsync(context, configuration);
         await SeedSiteSettingsAsync(context);
         await SeedStatsAsync(context);
@@ -65,9 +66,7 @@ public static class DbInitializer
 
             HeroEyebrow = "АВТОТЕХЦЕНТР",
             HeroEyebrowLocation = "КАЗАНЬ",
-            HeroTitle = "Ремонт автомобилей",
-            HeroTitleMuted = "по честной цене",
-            HeroTitleEnding = "без наценок",
+            HeroTitle = "Ремонт автомобилей по честной цене без наценок",
             HeroLead = "Диагностируем на оборудовании дилерского уровня, согласуем каждую работу до начала ремонта и даём гарантию до 2 лет. Оригинальные запчасти в наличии — без скрытых услуг и наценок.",
             HeroPrimaryButtonText = "Записаться на диагностику",
             HeroCallButtonText = "Позвонить",
@@ -138,8 +137,8 @@ public static class DbInitializer
             AddressShort = "ул. Родины, 4к1",
             MapUrl = "https://yandex.ru/map-widget/v1/?oid=191671526055&ol=biz&z=17",
             WorkingHours = "ежедневно 08:00–20:00 без выходных",
-            Phone = "+7 (843) 210-32-90",
-            PhoneRaw = "+78432103290",
+            Phone = "+7 (953) 899-49-96",
+            PhoneRaw = "+79538994996",
             WebsiteText = "авгсервис.рф",
             WebsiteUrl = "https://авгсервис.рф/",
             ContactBookButtonText = "Записаться",
@@ -361,5 +360,80 @@ public static class DbInitializer
             new SocialLink { NetworkKey = "max", Title = "MAX", Url = "", IsActive = false, SortOrder = 3 }
         );
         await context.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Для уже созданных БД объединяет HeroTitleMuted и HeroTitleEnding в HeroTitle и удаляет лишние колонки.
+    /// </summary>
+    private static async Task MergeHeroTitleColumnsAsync(AppDbContext context)
+    {
+        if (!context.Database.IsSqlite())
+            return;
+
+        var conn = context.Database.GetDbConnection();
+        var shouldClose = conn.State != System.Data.ConnectionState.Open;
+        if (shouldClose)
+            await conn.OpenAsync();
+
+        try
+        {
+            var hasMuted = false;
+            var hasEnding = false;
+            await using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = "PRAGMA table_info('SiteSettings');";
+                await using var reader = await cmd.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    var colName = reader.GetString(1);
+                    if (string.Equals(colName, "HeroTitleMuted", StringComparison.OrdinalIgnoreCase))
+                        hasMuted = true;
+                    else if (string.Equals(colName, "HeroTitleEnding", StringComparison.OrdinalIgnoreCase))
+                        hasEnding = true;
+                }
+            }
+
+            if (!hasMuted && !hasEnding)
+                return;
+
+            if (hasMuted && hasEnding)
+            {
+                await context.Database.ExecuteSqlRawAsync("""
+                    UPDATE "SiteSettings"
+                    SET "HeroTitle" = TRIM(
+                        COALESCE(TRIM("HeroTitle"), '')
+                        || CASE WHEN COALESCE(TRIM("HeroTitleMuted"), '') <> '' THEN ' ' || TRIM("HeroTitleMuted") ELSE '' END
+                        || CASE WHEN COALESCE(TRIM("HeroTitleEnding"), '') <> '' THEN ' ' || TRIM("HeroTitleEnding") ELSE '' END
+                    )
+                    WHERE COALESCE(TRIM("HeroTitleMuted"), '') <> '' OR COALESCE(TRIM("HeroTitleEnding"), '') <> '';
+                    """);
+            }
+            else if (hasMuted)
+            {
+                await context.Database.ExecuteSqlRawAsync("""
+                    UPDATE "SiteSettings"
+                    SET "HeroTitle" = TRIM(COALESCE(TRIM("HeroTitle"), '') || ' ' || TRIM("HeroTitleMuted"))
+                    WHERE COALESCE(TRIM("HeroTitleMuted"), '') <> '';
+                    """);
+            }
+            else if (hasEnding)
+            {
+                await context.Database.ExecuteSqlRawAsync("""
+                    UPDATE "SiteSettings"
+                    SET "HeroTitle" = TRIM(COALESCE(TRIM("HeroTitle"), '') || ' ' || TRIM("HeroTitleEnding"))
+                    WHERE COALESCE(TRIM("HeroTitleEnding"), '') <> '';
+                    """);
+            }
+
+            if (hasMuted)
+                await context.Database.ExecuteSqlRawAsync("""ALTER TABLE "SiteSettings" DROP COLUMN "HeroTitleMuted";""");
+            if (hasEnding)
+                await context.Database.ExecuteSqlRawAsync("""ALTER TABLE "SiteSettings" DROP COLUMN "HeroTitleEnding";""");
+        }
+        finally
+        {
+            if (shouldClose)
+                await conn.CloseAsync();
+        }
     }
 }

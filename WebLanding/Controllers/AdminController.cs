@@ -179,10 +179,7 @@ public class AdminController(
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveSiteTexts(
-        [Bind(Prefix = "Settings")] SiteSettings input,
-        IFormFile? heroImageFile,
-        IFormFile? aboutMainImageFile,
-        IFormFile? aboutSmallImageFile)
+        [Bind(Prefix = "Settings")] SiteSettings input)
     {
         var settings = await db.SiteSettings.FirstOrDefaultAsync();
         if (settings is null)
@@ -190,15 +187,6 @@ public class AdminController(
             settings = new SiteSettings();
             db.SiteSettings.Add(settings);
         }
-
-        var uploadedHero = await SaveUploadedImageAsync(heroImageFile);
-        if (uploadedHero is not null) input.HeroImagePath = uploadedHero;
-
-        var uploadedAboutMain = await SaveUploadedImageAsync(aboutMainImageFile);
-        if (uploadedAboutMain is not null) input.AboutMainImagePath = uploadedAboutMain;
-
-        var uploadedAboutSmall = await SaveUploadedImageAsync(aboutSmallImageFile);
-        if (uploadedAboutSmall is not null) input.AboutSmallImagePath = uploadedAboutSmall;
 
         // Метаданные и бренд
         settings.PageTitle = input.PageTitle;
@@ -213,13 +201,10 @@ public class AdminController(
         settings.HeroEyebrow = input.HeroEyebrow;
         settings.HeroEyebrowLocation = input.HeroEyebrowLocation;
         settings.HeroTitle = input.HeroTitle;
-        settings.HeroTitleMuted = input.HeroTitleMuted;
-        settings.HeroTitleEnding = input.HeroTitleEnding;
         settings.HeroLead = input.HeroLead;
         settings.HeroPrimaryButtonText = input.HeroPrimaryButtonText;
         settings.HeroCallButtonText = input.HeroCallButtonText;
         settings.HeroNote = input.HeroNote;
-        settings.HeroImagePath = input.HeroImagePath;
         settings.HeroImageAlt = input.HeroImageAlt;
         settings.HeroSideCaption = input.HeroSideCaption;
         settings.RatingBadgeValue = input.RatingBadgeValue;
@@ -238,9 +223,7 @@ public class AdminController(
         settings.AboutTitleMuted = input.AboutTitleMuted;
         settings.AboutLead = input.AboutLead;
         settings.AboutDescription = input.AboutDescription;
-        settings.AboutMainImagePath = input.AboutMainImagePath;
         settings.AboutMainImageAlt = input.AboutMainImageAlt;
-        settings.AboutSmallImagePath = input.AboutSmallImagePath;
         settings.AboutSmallImageAlt = input.AboutSmallImageAlt;
         settings.AboutStampNumber = input.AboutStampNumber;
         settings.AboutStampLabel = input.AboutStampLabel;
@@ -304,18 +287,16 @@ public class AdminController(
         settings.ModalSuccessMessage = input.ModalSuccessMessage;
 
         await db.SaveChangesAsync();
-        TempData["AdminMessage"] = "Тексты, контакты и изображения сайта сохранены.";
+        TempData["AdminMessage"] = "Тексты и контакты сайта сохранены.";
         return RedirectToAction(nameof(Content));
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveService(ServiceItem input, IFormFile? imageFile)
+    public async Task<IActionResult> SaveService(ServiceItem input)
     {
-        var uploaded = await SaveUploadedImageAsync(imageFile);
         if (input.Id == 0)
         {
-            if (uploaded is not null) input.ImagePath = uploaded;
             db.Services.Add(input);
             TempData["AdminMessage"] = "Услуга добавлена.";
         }
@@ -328,7 +309,6 @@ public class AdminController(
                 item.Description = input.Description;
                 item.IsFeatured = input.IsFeatured;
                 item.Kicker = input.Kicker;
-                item.ImagePath = uploaded ?? input.ImagePath;
                 item.ImageAlt = input.ImageAlt;
                 item.ImageCaption = input.ImageCaption;
                 item.Fact1Value = input.Fact1Value;
@@ -363,41 +343,17 @@ public class AdminController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveGalleryPhoto(int id, string altText, bool isLarge, int sortOrder, string? imagePath, IFormFile? imageFile)
+    public async Task<IActionResult> SaveGalleryPhoto(int id, string altText, bool isLarge, int sortOrder)
     {
-        var uploaded = await SaveUploadedImageAsync(imageFile);
-        if (id == 0)
+        var item = await db.GalleryPhotos.FindAsync(id);
+        if (item is not null)
         {
-            var finalPath = uploaded ?? imagePath?.Trim();
-            if (string.IsNullOrWhiteSpace(finalPath))
-            {
-                TempData["AdminError"] = "Выберите файл изображения для загрузки.";
-                return RedirectToAction(nameof(Content));
-            }
-            db.GalleryPhotos.Add(new GalleryPhoto
-            {
-                ImagePath = finalPath,
-                AltText = altText ?? string.Empty,
-                IsLarge = isLarge,
-                SortOrder = sortOrder
-            });
-            TempData["AdminMessage"] = "Фотография добавлена в галерею.";
+            item.AltText = altText ?? string.Empty;
+            item.IsLarge = isLarge;
+            item.SortOrder = sortOrder;
+            TempData["AdminMessage"] = "Фотография обновлена.";
+            await db.SaveChangesAsync();
         }
-        else
-        {
-            var item = await db.GalleryPhotos.FindAsync(id);
-            if (item is not null)
-            {
-                if (uploaded is not null) item.ImagePath = uploaded;
-                else if (!string.IsNullOrWhiteSpace(imagePath)) item.ImagePath = imagePath.Trim();
-                item.AltText = altText ?? string.Empty;
-                item.IsLarge = isLarge;
-                item.SortOrder = sortOrder;
-                TempData["AdminMessage"] = "Фотография обновлена.";
-            }
-        }
-
-        await db.SaveChangesAsync();
         return RedirectToAction(nameof(Content));
     }
 
@@ -649,6 +605,110 @@ public class AdminController(
         "ok" => "Одноклассники",
         _ => "Соцсеть"
     };
+
+    /// <summary>
+    /// Загрузка фото по кнопке «Загрузить»: сохраняет файл в wwwroot/uploads и сразу пишет путь в базу.
+    /// target: hero | aboutMain | aboutSmall | service | gallery (gallery с id=0 создаёт новую запись).
+    /// </summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UploadImage(string target, int id, IFormFile? file, string? altText, int sortOrder)
+    {
+        var error = ValidateImage(file);
+        if (error is not null)
+            return BadRequest(new { ok = false, message = error });
+
+        var reload = false;
+
+        switch (target)
+        {
+            case "hero":
+            case "aboutMain":
+            case "aboutSmall":
+            {
+                var newPath = await SaveUploadedImageAsync(file);
+                if (newPath is null)
+                    return BadRequest(new { ok = false, message = "Не удалось сохранить файл." });
+
+                var settings = await db.SiteSettings.FirstOrDefaultAsync();
+                if (settings is null)
+                {
+                    settings = new SiteSettings();
+                    db.SiteSettings.Add(settings);
+                }
+
+                if (target == "hero")
+                    settings.HeroImagePath = newPath;
+                else if (target == "aboutMain")
+                    settings.AboutMainImagePath = newPath;
+                else
+                    settings.AboutSmallImagePath = newPath;
+
+                await db.SaveChangesAsync();
+                return Json(new { ok = true, path = newPath, reload, message = "Фото загружено." });
+            }
+            case "service":
+            {
+                var service = await db.Services.FindAsync(id);
+                if (service is null)
+                    return NotFound(new { ok = false, message = "Услуга не найдена." });
+
+                var newPath = await SaveUploadedImageAsync(file);
+                if (newPath is null)
+                    return BadRequest(new { ok = false, message = "Не удалось сохранить файл." });
+
+                service.ImagePath = newPath;
+                await db.SaveChangesAsync();
+                return Json(new { ok = true, path = newPath, reload, message = "Фото загружено." });
+            }
+            case "gallery":
+            {
+                if (id == 0)
+                {
+                    var newPath = await SaveUploadedImageAsync(file);
+                    if (newPath is null)
+                        return BadRequest(new { ok = false, message = "Не удалось сохранить файл." });
+
+                    db.GalleryPhotos.Add(new GalleryPhoto
+                    {
+                        ImagePath = newPath,
+                        AltText = altText?.Trim() ?? string.Empty,
+                        SortOrder = sortOrder
+                    });
+                    reload = true;
+                    TempData["AdminMessage"] = "Фотография добавлена в галерею.";
+                    await db.SaveChangesAsync();
+                    return Json(new { ok = true, path = newPath, reload, message = "Фото загружено." });
+                }
+
+                var photo = await db.GalleryPhotos.FindAsync(id);
+                if (photo is null)
+                    return NotFound(new { ok = false, message = "Фото не найдено." });
+
+                var updatedPath = await SaveUploadedImageAsync(file);
+                if (updatedPath is null)
+                    return BadRequest(new { ok = false, message = "Не удалось сохранить файл." });
+
+                photo.ImagePath = updatedPath;
+                await db.SaveChangesAsync();
+                return Json(new { ok = true, path = updatedPath, reload, message = "Фото загружено." });
+            }
+            default:
+                return BadRequest(new { ok = false, message = "Неизвестное место загрузки." });
+        }
+    }
+
+    private static string? ValidateImage(IFormFile? file)
+    {
+        if (file is null || file.Length == 0)
+            return "Сначала выберите файл.";
+        if (file.Length > 10 * 1024 * 1024)
+            return "Файл слишком большой (максимум 10 МБ).";
+        var ext = Path.GetExtension(file.FileName);
+        if (string.IsNullOrWhiteSpace(ext) || !AllowedImageExtensions.Contains(ext))
+            return "Допустимы только JPG, PNG, WEBP и GIF.";
+        return null;
+    }
 
     private async Task<string?> SaveUploadedImageAsync(IFormFile? file)
     {

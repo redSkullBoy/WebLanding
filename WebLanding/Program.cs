@@ -64,6 +64,9 @@ internal class Program
         app.UseAuthentication();
         app.UseAuthorization();
 
+        // MapStaticAssets отдаёт только файлы, известные на этапе сборки, поэтому
+        // загруженные через админку фото (wwwroot/uploads) отдаём через UseStaticFiles.
+        app.UseStaticFiles();
         app.MapStaticAssets();
 
         app.MapControllerRoute(

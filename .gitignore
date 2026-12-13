@@ -27,3 +27,6 @@ x86/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Uploaded images (admin)
+WebLanding/wwwroot/uploads/

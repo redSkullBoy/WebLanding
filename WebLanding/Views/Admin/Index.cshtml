@@ -108,7 +108,7 @@
                     </select>
                     <button class="btn btn-light btn-sm" type="submit">Сохранить</button>
                   </form>
-                  <form asp-action="DeleteLead" method="post" onsubmit="return confirm('Удалить заявку #@lead.Id?');" style="margin:0;">
+                  <form asp-action="DeleteLead" method="post" data-confirm="Удалить заявку #@lead.Id?" style="margin:0;">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="id" value="@lead.Id" />
                     <input type="hidden" name="filterStatus" value="@Model.SelectedStatus" />
@@ -123,3 +123,7 @@
     </div>
   }
 </div>
+
+@section Scripts {
+  <script src="~/js/admin-index.js" asp-append-version="true"></script>
+}
