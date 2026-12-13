@@ -109,3 +109,17 @@
     </div>
   </form>
 </div>
+
+<div class="section-card" style="margin-top:24px;">
+  <h2>Хранилище загруженных изображений</h2>
+  <p class="section-card-sub">
+    В папке <code>wwwroot/uploads</code> сейчас файлов: <strong>@(ViewBag.UploadsCount ?? 0)</strong>
+    (общий размер: <strong>@(ViewBag.UploadsSizeMb ?? 0) МБ</strong>).
+    При замене фото старые файлы сохраняются автоматически — вы можете безопасно удалить те, которые больше не используются на сайте.
+  </p>
+
+  <form asp-action="CleanupUnusedUploads" method="post" data-confirm="Удалить все изображения из wwwroot/uploads, на которые нет ссылок на сайте?">
+    @Html.AntiForgeryToken()
+    <button class="btn btn-light" type="submit">Удалить неиспользуемые файлы</button>
+  </form>
+</div>

@@ -38,6 +38,10 @@
   - поля токенов Telegram и ВК в `/Admin/Settings` скрыты (`type="password"` с кнопкой «Показать/Скрыть»);
   - настроен Rate Limiting (`AddRateLimiter` в `Program.cs`) для `POST /api/booking` (5/мин с IP) и `POST /Account/Login` (10/мин с IP);
   - усилена проверка загружаемых фото по сигнатуре файла (magic bytes: JPG, PNG, GIF, WEBP) и добавлена проверка `ModelState.IsValid` в методах сохранения админки.
+- [x] **Производительность и UX (аудит, шаг 3):**
+  - уведомления о заявках переведены в фоновую очередь (`NotificationBackgroundQueue` + `NotificationBackgroundService`), благодаря чему форма записи отвечает мгновенно, не дожидаясь Telegram/VK API;
+  - главная страница кешируется в `IMemoryCache` (`LandingCacheService`) со сбросом кеша при любом `POST`-изменении в `AdminController`;
+  - в `/Admin/Settings` добавлен счётчик файлов и кнопка безопасной очистки неиспользуемых изображений из `wwwroot/uploads` (`CleanupUnusedUploads`).
 
 ---
 

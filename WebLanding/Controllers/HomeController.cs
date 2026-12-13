@@ -9,9 +9,18 @@ using WebLanding.ViewModel;
 
 namespace WebLanding.Controllers;
 
-public class HomeController(AppDbContext db, INotificationService notifications) : Controller
+public class HomeController(
+    AppDbContext db,
+    ILandingCacheService landingCache,
+    NotificationBackgroundQueue notificationQueue) : Controller
 {
     public async Task<IActionResult> Index()
+    {
+        var model = await landingCache.GetOrCreateAsync(BuildLandingModelAsync);
+        return View(model);
+    }
+
+    private async Task<LandingPageViewModel> BuildLandingModelAsync()
     {
         var settings = await db.SiteSettings.AsNoTracking().FirstOrDefaultAsync()
             ?? new SiteSettings();
@@ -119,7 +128,7 @@ public class HomeController(AppDbContext db, INotificationService notifications)
             })
             .ToListAsync();
 
-        var model = new LandingPageViewModel
+        return new LandingPageViewModel
         {
             Settings = MapSettings(settings),
             Stats = stats,
@@ -131,8 +140,6 @@ public class HomeController(AppDbContext db, INotificationService notifications)
             Reviews = reviews,
             SocialLinks = socialLinks
         };
-
-        return View(model);
     }
 
     [HttpPost("/api/booking")]
@@ -165,7 +172,7 @@ public class HomeController(AppDbContext db, INotificationService notifications)
         db.LeadRequests.Add(lead);
         await db.SaveChangesAsync();
 
-        await notifications.NotifyNewLeadAsync(lead);
+        notificationQueue.Enqueue(lead);
 
         return Ok(new { success = true, id = lead.Id });
     }

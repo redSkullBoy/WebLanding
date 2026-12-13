@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.EntityFrameworkCore;
 using WebLanding.Data;
 using WebLanding.Models;
@@ -14,8 +15,16 @@ public class AdminController(
     AppDbContext db,
     IWebHostEnvironment env,
     ITelegramNotificationService telegramService,
-    IVkNotificationService vkService) : Controller
+    IVkNotificationService vkService,
+    ILandingCacheService landingCache) : Controller
 {
+    public override void OnActionExecuted(ActionExecutedContext context)
+    {
+        if (HttpMethods.IsPost(context.HttpContext.Request.Method))
+            landingCache.Invalidate();
+
+        base.OnActionExecuted(context);
+    }
     private static readonly HashSet<string> AllowedImageExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
         ".jpg", ".jpeg", ".png", ".webp", ".gif"
@@ -90,6 +99,20 @@ public class AdminController(
     {
         var settings = await db.SiteSettings.AsNoTracking().FirstOrDefaultAsync()
             ?? new SiteSettings();
+
+        var uploadsDir = Path.Combine(env.WebRootPath, "uploads");
+        if (Directory.Exists(uploadsDir))
+        {
+            var files = new DirectoryInfo(uploadsDir).GetFiles();
+            ViewBag.UploadsCount = files.Length;
+            ViewBag.UploadsSizeMb = Math.Round(files.Sum(f => f.Length) / (1024.0 * 1024.0), 2);
+        }
+        else
+        {
+            ViewBag.UploadsCount = 0;
+            ViewBag.UploadsSizeMb = 0.0;
+        }
+
         return View(settings);
     }
 
@@ -197,6 +220,63 @@ public class AdminController(
         await db.SaveChangesAsync();
         TempData["AdminMessage"] = "Пароль администратора успешно обновлён.";
         return RedirectToAction(nameof(Settings));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CleanupUnusedUploads()
+    {
+        var uploadsDir = Path.Combine(env.WebRootPath, "uploads");
+        if (!Directory.Exists(uploadsDir))
+        {
+            TempData["AdminMessage"] = "Папка загрузок пуста.";
+            return RedirectToAction(nameof(Settings));
+        }
+
+        var usedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var settings = await db.SiteSettings.AsNoTracking().FirstOrDefaultAsync();
+        if (settings is not null)
+        {
+            AddIfUploadPath(usedPaths, settings.HeroImagePath);
+            AddIfUploadPath(usedPaths, settings.AboutMainImagePath);
+            AddIfUploadPath(usedPaths, settings.AboutSmallImagePath);
+        }
+
+        foreach (var path in await db.Services.AsNoTracking().Where(s => s.ImagePath != null).Select(s => s.ImagePath!).ToListAsync())
+            AddIfUploadPath(usedPaths, path);
+
+        foreach (var path in await db.GalleryPhotos.AsNoTracking().Select(g => g.ImagePath).ToListAsync())
+            AddIfUploadPath(usedPaths, path);
+
+        var deletedCount = 0;
+        long freedBytes = 0;
+        foreach (var file in new DirectoryInfo(uploadsDir).GetFiles())
+        {
+            if (usedPaths.Contains(file.Name))
+                continue;
+
+            var size = file.Length;
+            file.Delete();
+            deletedCount++;
+            freedBytes += size;
+        }
+
+        var freedMb = Math.Round(freedBytes / (1024.0 * 1024.0), 2);
+        TempData["AdminMessage"] = deletedCount > 0
+            ? $"Удалено неиспользуемых файлов: {deletedCount} (освобождено {freedMb} МБ)."
+            : "Неиспользуемых файлов не найдено.";
+
+        return RedirectToAction(nameof(Settings));
+    }
+
+    private static void AddIfUploadPath(HashSet<string> usedFileNames, string? webPath)
+    {
+        if (string.IsNullOrWhiteSpace(webPath))
+            return;
+
+        const string prefix = "/uploads/";
+        if (webPath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            usedFileNames.Add(Path.GetFileName(webPath));
     }
 
     // =========================================================================
