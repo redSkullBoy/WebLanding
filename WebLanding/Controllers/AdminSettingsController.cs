@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using WebLanding.Data;
@@ -121,16 +120,19 @@ public class AdminSettingsController(
             return RedirectToAction(nameof(Index));
         }
 
-        var hasher = new PasswordHasher<AdminUser>();
-        if (hasher.VerifyHashedPassword(user, user.PasswordHash, input.CurrentPassword) == PasswordVerificationResult.Failed)
+        if (!string.Equals(user.Password, input.CurrentPassword, StringComparison.Ordinal))
         {
             TempData["AdminError"] = "Текущий пароль указан неверно.";
             return RedirectToAction(nameof(Index));
         }
 
-        user.PasswordHash = hasher.HashPassword(user, input.NewPassword);
+        user.Password = input.NewPassword;
+        user.SecurityStamp = Guid.NewGuid().ToString("N");
         await db.SaveChangesAsync();
-        TempData["AdminMessage"] = "Пароль администратора успешно обновлён.";
+
+        await AdminAuthHelper.SignInAdminAsync(HttpContext, user, isPersistent: false);
+
+        TempData["AdminMessage"] = "Пароль администратора успешно обновлён, все остальные сессии завершены.";
         return RedirectToAction(nameof(Index));
     }
 

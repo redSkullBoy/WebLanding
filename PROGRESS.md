@@ -51,6 +51,12 @@
   - в `AdminController` сохранены редиректы совместимости (`/Admin` → `AdminLeads`, `/Admin/Settings` → `AdminSettings`, `/Admin/Content` → `AdminContent/Brand`);
   - представления перенесены в `Views/AdminLeads/`, `Views/AdminSettings/` и `Views/AdminContent/`;
   - шапка админки (`_AdminLayout.cshtml`, `admin.css`, `content.js`) переведена на 3 пункта: «Заявки», «Настройки и боты» и кнопку «Контент сайта ▾» с выпадающим списком из 10 разделов контента.
+- [x] **Аудит безопасности, производительности и надёжности (выбранные улучшения):**
+  - `Program.cs`: добавлены `UseForwardedHeaders`, HTTP-заголовки безопасности (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`), явные флаги Cookie (`HttpOnly`, `SameSite=Lax`, `SecurePolicy`), редирект с `/Account/Login` при срабатывании rate limit и лимит `booking` = 3/мин;
+  - `AdminUser.SecurityStamp` + `AdminAuthHelper` + проверка штампа в `OnValidatePrincipal`: при смене пароля (минимум 8 символов) все остальные сессии завершаются; по решению пользователя хеширование пароля отключено (`AdminUser.Password` хранится открытой строкой); дефолтный пароль убран из `appsettings.json` (перенесён в `appsettings.Development.json`, для продакшена генерируется временный пароль в лог);
+  - форма записи: добавлено скрытое honeypot-поле (`Website`) и серверная проверка номера телефона (10–15 цифр), а в `landing.js` выводится настраиваемый в админке текст успеха (`data-success-message`);
+  - производительность и данные: защита от Cache Stampede (`SemaphoreSlim` в `LandingCacheService`), отключение лишнего сброса кеша в `AdminLeadsController`, SQL-группировка счётчиков и пагинация по 25 заявок с индексами `LeadRequests` (`CreatedAtUtc`, `Status`), удалена неиспользуемая папка `wwwroot/lib/`;
+  - надёжность: настраиваемый часовой пояс `TimeZoneId` (`AppTimeService`), ограниченная очередь уведомлений (500) с повторной попыткой (`NotificationBackgroundService`), а также переключение SQLite в `DbInitializer` на автоматическое применение EF Core миграций (`MigrateAsync`, миграция `20261213154619_InitialCreate`) и расширение авто-миграций схемы для PostgreSQL.
 
 ---
 

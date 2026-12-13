@@ -30,5 +30,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.Entity<LeadRequest>()
             .Property(l => l.Status)
             .HasConversion<int>();
+
+        modelBuilder.Entity<LeadRequest>()
+            .HasIndex(l => l.CreatedAtUtc);
+
+        modelBuilder.Entity<LeadRequest>()
+            .HasIndex(l => l.Status);
     }
 }

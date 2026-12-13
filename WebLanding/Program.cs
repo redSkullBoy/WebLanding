@@ -1,5 +1,8 @@
+using System.Security.Claims;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using WebLanding.Data;
@@ -14,6 +17,7 @@ internal class Program
         // Add services to the container.
         builder.Services.AddControllersWithViews();
         builder.Services.AddMemoryCache();
+        builder.Services.AddSingleton<IAppTimeService, AppTimeService>();
         builder.Services.AddSingleton<ILandingCacheService, LandingCacheService>();
         builder.Services.AddSingleton<NotificationBackgroundQueue>();
         builder.Services.AddHostedService<NotificationBackgroundService>();
@@ -23,6 +27,14 @@ internal class Program
         builder.Services.AddScoped<ITelegramNotificationService, TelegramNotificationService>();
         builder.Services.AddScoped<IVkNotificationService, VkNotificationService>();
         builder.Services.AddScoped<INotificationService, NotificationService>();
+
+        builder.Services.Configure<ForwardedHeadersOptions>(options =>
+        {
+            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+            options.KnownIPNetworks.Clear();
+            options.KnownProxies.Clear();
+        });
+
         builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
             .AddCookie(options =>
             {
@@ -31,6 +43,35 @@ internal class Program
                 options.AccessDeniedPath = "/Account/Login";
                 options.ExpireTimeSpan = TimeSpan.FromDays(7);
                 options.SlidingExpiration = true;
+                options.Cookie.HttpOnly = true;
+                options.Cookie.SameSite = SameSiteMode.Lax;
+                options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+                options.Events = new CookieAuthenticationEvents
+                {
+                    OnValidatePrincipal = async context =>
+                    {
+                        var userIdRaw = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+                        var stamp = context.Principal?.FindFirstValue("SecurityStamp");
+                        if (!int.TryParse(userIdRaw, out var userId) || string.IsNullOrWhiteSpace(stamp))
+                        {
+                            context.RejectPrincipal();
+                            await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                            return;
+                        }
+
+                        var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                        var currentStamp = await db.AdminUsers.AsNoTracking()
+                            .Where(u => u.Id == userId)
+                            .Select(u => u.SecurityStamp)
+                            .FirstOrDefaultAsync();
+
+                        if (!string.Equals(currentStamp, stamp, StringComparison.Ordinal))
+                        {
+                            context.RejectPrincipal();
+                            await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                        }
+                    }
+                };
             });
 
         builder.Services.AddRateLimiter(options =>
@@ -38,10 +79,24 @@ internal class Program
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.OnRejected = async (context, token) =>
             {
-                context.HttpContext.Response.ContentType = "application/json; charset=utf-8";
-                await context.HttpContext.Response.WriteAsJsonAsync(
-                    new { success = false, message = "Слишком много запросов. Пожалуйста, попробуйте через минуту." },
-                    token);
+                var path = context.HttpContext.Request.Path;
+                if (path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase))
+                {
+                    context.HttpContext.Response.ContentType = "application/json; charset=utf-8";
+                    await context.HttpContext.Response.WriteAsJsonAsync(
+                        new { success = false, message = "Слишком много запросов. Пожалуйста, попробуйте через минуту." },
+                        token);
+                    return;
+                }
+
+                if (path.StartsWithSegments("/Account/Login", StringComparison.OrdinalIgnoreCase))
+                {
+                    context.HttpContext.Response.Redirect("/Account/Login?rateLimited=1");
+                    return;
+                }
+
+                context.HttpContext.Response.ContentType = "text/plain; charset=utf-8";
+                await context.HttpContext.Response.WriteAsync("Слишком много запросов. Попробуйте через минуту.", token);
             };
 
             options.AddPolicy("booking", httpContext =>
@@ -49,7 +104,7 @@ internal class Program
                     partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                     factory: _ => new FixedWindowRateLimiterOptions
                     {
-                        PermitLimit = 1,
+                        PermitLimit = 3,
                         Window = TimeSpan.FromMinutes(1),
                         QueueLimit = 0
                     }));
@@ -84,6 +139,8 @@ internal class Program
 
         var app = builder.Build();
 
+        app.UseForwardedHeaders();
+
         using (var scope = app.Services.CreateScope())
         {
             await DbInitializer.InitializeAsync(scope.ServiceProvider);
@@ -98,6 +155,16 @@ internal class Program
         }
 
         app.UseHttpsRedirection();
+
+        app.Use(async (context, next) =>
+        {
+            context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+            context.Response.Headers["X-Frame-Options"] = "DENY";
+            context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+            context.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+            await next();
+        });
+
         app.UseRouting();
         app.UseRateLimiter();
 

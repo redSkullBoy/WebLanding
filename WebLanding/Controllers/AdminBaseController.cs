@@ -8,9 +8,11 @@ namespace WebLanding.Controllers;
 [Authorize]
 public abstract class AdminBaseController(ILandingCacheService landingCache) : Controller
 {
+    protected virtual bool InvalidateLandingCacheOnPost => true;
+
     public override void OnActionExecuted(ActionExecutedContext context)
     {
-        if (HttpMethods.IsPost(context.HttpContext.Request.Method))
+        if (InvalidateLandingCacheOnPost && HttpMethods.IsPost(context.HttpContext.Request.Method))
             landingCache.Invalidate();
 
         base.OnActionExecuted(context);

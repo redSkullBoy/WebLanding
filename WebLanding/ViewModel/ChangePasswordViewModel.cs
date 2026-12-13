@@ -9,7 +9,7 @@ public class ChangePasswordViewModel
     public string CurrentPassword { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Введите новый пароль.")]
-    [MinLength(6, ErrorMessage = "Новый пароль должен быть не короче 6 символов.")]
+    [MinLength(8, ErrorMessage = "Новый пароль должен быть не короче 8 символов.")]
     [DataType(DataType.Password)]
     public string NewPassword { get; set; } = string.Empty;
 

@@ -1,12 +1,11 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using WebLanding.Data;
 using WebLanding.Models;
+using WebLanding.Services;
 using WebLanding.ViewModel;
 
 namespace WebLanding.Controllers;
@@ -14,10 +13,13 @@ namespace WebLanding.Controllers;
 public class AccountController(AppDbContext db) : Controller
 {
     [HttpGet]
-    public IActionResult Login(string? returnUrl = null)
+    public IActionResult Login(string? returnUrl = null, bool rateLimited = false)
     {
         if (User.Identity?.IsAuthenticated == true)
             return RedirectToAction("Index", "AdminLeads");
+
+        if (rateLimited)
+            ModelState.AddModelError(string.Empty, "Слишком много попыток входа. Пожалуйста, подождите минуту.");
 
         return View(new LoginViewModel { ReturnUrl = returnUrl });
     }
@@ -33,38 +35,13 @@ public class AccountController(AppDbContext db) : Controller
         var username = model.Username.Trim();
         var user = await db.AdminUsers.FirstOrDefaultAsync(u => u.Username == username);
 
-        if (user is null)
+        if (user is null || !string.Equals(user.Password, model.Password, StringComparison.Ordinal))
         {
             ModelState.AddModelError(string.Empty, "Неверный логин или пароль.");
             return View(model);
         }
 
-        var hasher = new PasswordHasher<AdminUser>();
-        var result = hasher.VerifyHashedPassword(user, user.PasswordHash, model.Password);
-        if (result == PasswordVerificationResult.Failed)
-        {
-            ModelState.AddModelError(string.Empty, "Неверный логин или пароль.");
-            return View(model);
-        }
-
-        var claims = new List<Claim>
-        {
-            new(ClaimTypes.NameIdentifier, user.Id.ToString()),
-            new(ClaimTypes.Name, user.Username),
-            new(ClaimTypes.Role, "Admin")
-        };
-
-        var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-        var principal = new ClaimsPrincipal(identity);
-
-        await HttpContext.SignInAsync(
-            CookieAuthenticationDefaults.AuthenticationScheme,
-            principal,
-            new AuthenticationProperties
-            {
-                IsPersistent = model.RememberMe,
-                ExpiresUtc = DateTimeOffset.UtcNow.AddDays(7)
-            });
+        await AdminAuthHelper.SignInAdminAsync(HttpContext, user, model.RememberMe);
 
         if (!string.IsNullOrWhiteSpace(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
             return Redirect(model.ReturnUrl);

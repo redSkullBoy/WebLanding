@@ -1,4 +1,6 @@
 @using WebLanding.Models
+@using WebLanding.Services
+@inject IAppTimeService AppTime
 @model WebLanding.ViewModel.AdminLeadsViewModel
 @{
     Layout = "_AdminLayout";
@@ -80,7 +82,7 @@
         <tbody>
           @foreach (var lead in Model.Leads)
           {
-            var localTime = lead.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm");
+            var localTime = AppTime.ToAppTime(lead.CreatedAtUtc).ToString("dd.MM.yyyy HH:mm");
             <tr>
               <td data-label="#">@lead.Id</td>
               <td data-label="Дата"><span class="lead-date">@localTime</span></td>
@@ -100,6 +102,7 @@
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="id" value="@lead.Id" />
                     <input type="hidden" name="filterStatus" value="@Model.SelectedStatus" />
+                    <input type="hidden" name="page" value="@Model.CurrentPage" />
                     <select class="status-select" name="status" aria-label="Статус заявки">
                       @foreach (LeadStatus st in Enum.GetValues(typeof(LeadStatus)))
                       {
@@ -112,6 +115,7 @@
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="id" value="@lead.Id" />
                     <input type="hidden" name="filterStatus" value="@Model.SelectedStatus" />
+                    <input type="hidden" name="page" value="@Model.CurrentPage" />
                     <button class="btn btn-danger btn-sm" type="submit">Удалить</button>
                   </form>
                 </div>
@@ -121,5 +125,21 @@
         </tbody>
       </table>
     </div>
+    @if (Model.TotalPages > 1)
+    {
+      <div class="pagination-bar" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-top:1px solid var(--line);flex-wrap:wrap;">
+        <span style="font-size:13px;color:var(--muted);">Страница @Model.CurrentPage из @Model.TotalPages (всего: @Model.FilteredCount)</span>
+        <div style="display:flex;gap:8px;">
+          @if (Model.CurrentPage > 1)
+          {
+            <a class="btn btn-light btn-sm" asp-action="Index" asp-route-status="@Model.SelectedStatus" asp-route-page="@(Model.CurrentPage - 1)">← Назад</a>
+          }
+          @if (Model.CurrentPage < Model.TotalPages)
+          {
+            <a class="btn btn-light btn-sm" asp-action="Index" asp-route-status="@Model.SelectedStatus" asp-route-page="@(Model.CurrentPage + 1)">Вперёд →</a>
+          }
+        </div>
+      </div>
+    }
   }
 </div>

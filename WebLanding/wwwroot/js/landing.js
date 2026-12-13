@@ -154,7 +154,9 @@
 
       form.reset();
       closeModal();
-      showToast('✓ Заявка успешно отправлена! Мы свяжемся с вами в ближайшее время.', 'success');
+      const successMessage = form.dataset.successMessage?.trim()
+        || '✓ Заявка успешно отправлена! Мы свяжемся с вами в ближайшее время.';
+      showToast(successMessage, 'success');
       reachGoal('form_submit');
     } catch {
       showToast('Ошибка соединения с сервером. Попробуйте позже.');

@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Identity;
+using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
 using WebLanding.Models;
 
@@ -13,14 +13,20 @@ public static class DbInitializer
     {
         var context = serviceProvider.GetRequiredService<AppDbContext>();
         var configuration = serviceProvider.GetRequiredService<IConfiguration>();
+        var logger = serviceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("DbInitializer");
 
-        await context.Database.EnsureCreatedAsync();
+        if (context.Database.IsSqlite())
+            await context.Database.MigrateAsync();
+        else
+            await context.Database.EnsureCreatedAsync();
 
+        await EnsureSecurityStampAndIndexesAsync(context);
         await MergeHeroTitleColumnsAsync(context);
         await MergeServicesTitleColumnsAsync(context);
         await MergeAboutColumnsAsync(context);
         await MergeGalleryTitleColumnsAsync(context);
-        await SeedAdminUserAsync(context, configuration);
+        await EnsurePostgreSqlMergedColumnsAsync(context);
+        await SeedAdminUserAsync(context, configuration, logger);
         await SeedSiteSettingsAsync(context);
         await SeedStatsAsync(context);
         await SeedServicesAsync(context);
@@ -32,24 +38,37 @@ public static class DbInitializer
         await SeedSocialLinksAsync(context);
     }
 
-    private static async Task SeedAdminUserAsync(AppDbContext context, IConfiguration configuration)
+    private static async Task SeedAdminUserAsync(AppDbContext context, IConfiguration configuration, ILogger logger)
     {
         if (await context.AdminUsers.AnyAsync())
             return;
 
-        var username = configuration["AdminDefaults:Username"] ?? "admin";
-        var password = configuration["AdminDefaults:Password"] ?? "Admin123!";
+        var username = configuration["AdminDefaults:Username"];
+        if (string.IsNullOrWhiteSpace(username))
+            username = "admin";
 
-        var hasher = new PasswordHasher<AdminUser>();
+        var password = configuration["AdminDefaults:Password"];
+        var generated = false;
+        if (string.IsNullOrWhiteSpace(password))
+        {
+            password = Convert.ToBase64String(RandomNumberGenerator.GetBytes(12))
+                .Replace("+", "A").Replace("/", "B").TrimEnd('=');
+            generated = true;
+        }
+
         var admin = new AdminUser
         {
             Username = username,
+            Password = password,
+            SecurityStamp = Guid.NewGuid().ToString("N"),
             CreatedAtUtc = DateTime.UtcNow
         };
-        admin.PasswordHash = hasher.HashPassword(admin, password);
 
         context.AdminUsers.Add(admin);
         await context.SaveChangesAsync();
+
+        if (generated)
+            logger.LogWarning("AdminDefaults:Password не задан. Сгенерирован временный пароль для '{Username}': {Password}", username, password);
     }
 
     private static async Task SeedSiteSettingsAsync(AppDbContext context)
@@ -593,6 +612,155 @@ public static class DbInitializer
         {
             if (shouldClose)
                 await conn.CloseAsync();
+        }
+    }
+
+    private static async Task EnsureSecurityStampAndIndexesAsync(AppDbContext context)
+    {
+        if (context.Database.IsSqlite())
+        {
+            var conn = context.Database.GetDbConnection();
+            var shouldClose = conn.State != System.Data.ConnectionState.Open;
+            if (shouldClose)
+                await conn.OpenAsync();
+            try
+            {
+                var hasStamp = false;
+                await using (var cmd = conn.CreateCommand())
+                {
+                    cmd.CommandText = "PRAGMA table_info('AdminUsers');";
+                    await using var reader = await cmd.ExecuteReaderAsync();
+                    while (await reader.ReadAsync())
+                    {
+                        if (string.Equals(reader.GetString(1), "SecurityStamp", StringComparison.OrdinalIgnoreCase))
+                        {
+                            hasStamp = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (!hasStamp)
+                    await context.Database.ExecuteSqlRawAsync("""ALTER TABLE "AdminUsers" ADD COLUMN "SecurityStamp" TEXT NOT NULL DEFAULT '';""");
+            }
+            finally
+            {
+                if (shouldClose)
+                    await conn.CloseAsync();
+            }
+
+            await context.Database.ExecuteSqlRawAsync("""CREATE INDEX IF NOT EXISTS "IX_LeadRequests_CreatedAtUtc" ON "LeadRequests" ("CreatedAtUtc");""");
+            await context.Database.ExecuteSqlRawAsync("""CREATE INDEX IF NOT EXISTS "IX_LeadRequests_Status" ON "LeadRequests" ("Status");""");
+        }
+        else if (context.Database.IsNpgsql())
+        {
+            await context.Database.ExecuteSqlRawAsync("""ALTER TABLE "AdminUsers" ADD COLUMN IF NOT EXISTS "SecurityStamp" character varying(64) NOT NULL DEFAULT '';""");
+            await context.Database.ExecuteSqlRawAsync("""CREATE INDEX IF NOT EXISTS "IX_LeadRequests_CreatedAtUtc" ON "LeadRequests" ("CreatedAtUtc");""");
+            await context.Database.ExecuteSqlRawAsync("""CREATE INDEX IF NOT EXISTS "IX_LeadRequests_Status" ON "LeadRequests" ("Status");""");
+        }
+
+        var usersWithoutStamp = await context.AdminUsers.Where(u => u.SecurityStamp == "").ToListAsync();
+        if (usersWithoutStamp.Count > 0)
+        {
+            foreach (var u in usersWithoutStamp)
+                u.SecurityStamp = Guid.NewGuid().ToString("N");
+            await context.SaveChangesAsync();
+        }
+    }
+
+    /// <summary>
+    /// Для уже созданных БД PostgreSQL переносит и удаляет объединённые колонки SiteSettings.
+    /// </summary>
+    private static async Task EnsurePostgreSqlMergedColumnsAsync(AppDbContext context)
+    {
+        if (!context.Database.IsNpgsql())
+            return;
+
+        var conn = context.Database.GetDbConnection();
+        var shouldClose = conn.State != System.Data.ConnectionState.Open;
+        if (shouldClose)
+            await conn.OpenAsync();
+
+        var existingCols = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            await using var cmd = conn.CreateCommand();
+            cmd.CommandText = """
+                SELECT column_name
+                FROM information_schema.columns
+                WHERE table_schema = current_schema() AND table_name = 'SiteSettings';
+                """;
+            await using var reader = await cmd.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+                existingCols.Add(reader.GetString(0));
+        }
+        finally
+        {
+            if (shouldClose)
+                await conn.CloseAsync();
+        }
+
+        if (existingCols.Contains("HeroTitleMuted"))
+        {
+            await context.Database.ExecuteSqlRawAsync("""
+                UPDATE "SiteSettings"
+                SET "HeroTitle" = TRIM(COALESCE(TRIM("HeroTitle"), '') || ' ' || TRIM("HeroTitleMuted"))
+                WHERE COALESCE(TRIM("HeroTitleMuted"), '') <> '';
+                ALTER TABLE "SiteSettings" DROP COLUMN "HeroTitleMuted";
+                """);
+        }
+
+        if (existingCols.Contains("HeroTitleEnding"))
+        {
+            await context.Database.ExecuteSqlRawAsync("""
+                UPDATE "SiteSettings"
+                SET "HeroTitle" = TRIM(COALESCE(TRIM("HeroTitle"), '') || ' ' || TRIM("HeroTitleEnding"))
+                WHERE COALESCE(TRIM("HeroTitleEnding"), '') <> '';
+                ALTER TABLE "SiteSettings" DROP COLUMN "HeroTitleEnding";
+                """);
+        }
+
+        if (existingCols.Contains("ServicesTitleMuted"))
+        {
+            await context.Database.ExecuteSqlRawAsync("""
+                UPDATE "SiteSettings"
+                SET "ServicesTitle" = TRIM(COALESCE(TRIM("ServicesTitle"), '') || ' ' || TRIM("ServicesTitleMuted"))
+                WHERE COALESCE(TRIM("ServicesTitleMuted"), '') <> '';
+                ALTER TABLE "SiteSettings" DROP COLUMN "ServicesTitleMuted";
+                """);
+        }
+
+        if (existingCols.Contains("AboutTitleMuted"))
+        {
+            await context.Database.ExecuteSqlRawAsync("""
+                UPDATE "SiteSettings"
+                SET "AboutTitle" = TRIM(COALESCE(TRIM("AboutTitle"), '') || ' ' || TRIM("AboutTitleMuted"))
+                WHERE COALESCE(TRIM("AboutTitleMuted"), '') <> '';
+                ALTER TABLE "SiteSettings" DROP COLUMN "AboutTitleMuted";
+                """);
+        }
+
+        if (existingCols.Contains("AboutLead"))
+        {
+            await context.Database.ExecuteSqlRawAsync("""
+                UPDATE "SiteSettings"
+                SET "AboutDescription" = CASE
+                    WHEN COALESCE(TRIM("AboutDescription"), '') = '' THEN TRIM("AboutLead")
+                    ELSE TRIM("AboutLead") || E'\n\n' || TRIM("AboutDescription")
+                END
+                WHERE COALESCE(TRIM("AboutLead"), '') <> '';
+                ALTER TABLE "SiteSettings" DROP COLUMN "AboutLead";
+                """);
+        }
+
+        if (existingCols.Contains("GalleryTitleMuted"))
+        {
+            await context.Database.ExecuteSqlRawAsync("""
+                UPDATE "SiteSettings"
+                SET "GalleryTitle" = TRIM(COALESCE(TRIM("GalleryTitle"), '') || ' ' || TRIM("GalleryTitleMuted"))
+                WHERE COALESCE(TRIM("GalleryTitleMuted"), '') <> '';
+                ALTER TABLE "SiteSettings" DROP COLUMN "GalleryTitleMuted";
+                """);
         }
     }
 }

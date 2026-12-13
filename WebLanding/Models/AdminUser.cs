@@ -15,7 +15,11 @@ public class AdminUser
 
     [Required]
     [MaxLength(500)]
-    public string PasswordHash { get; set; } = string.Empty;
+    public string Password { get; set; } = string.Empty;
+
+    [Required]
+    [MaxLength(64)]
+    public string SecurityStamp { get; set; } = Guid.NewGuid().ToString("N");
 
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 }

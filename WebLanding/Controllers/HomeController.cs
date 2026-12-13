@@ -147,6 +147,9 @@ public class HomeController(
     [EnableRateLimiting("booking")]
     public async Task<IActionResult> SubmitBooking([FromForm] BookingFormViewModel form)
     {
+        if (!string.IsNullOrWhiteSpace(form.Website))
+            return Ok(new { success = true, id = 0 });
+
         if (!ModelState.IsValid)
         {
             var firstError = ModelState.Values

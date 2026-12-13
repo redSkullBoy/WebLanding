@@ -12,6 +12,7 @@ public class NotificationService(
     AppDbContext db,
     ITelegramNotificationService telegramService,
     IVkNotificationService vkService,
+    IAppTimeService appTime,
     ILogger<NotificationService> logger) : INotificationService
 {
     public async Task NotifyNewLeadAsync(LeadRequest lead, CancellationToken cancellationToken = default)
@@ -22,7 +23,7 @@ public class NotificationService(
             if (settings is null)
                 return;
 
-            var message = BuildMessage(lead, settings);
+            var message = BuildMessage(lead, settings, appTime);
             var tasks = new List<Task>();
 
             if (settings.TelegramEnabled &&
@@ -56,7 +57,7 @@ public class NotificationService(
         }
     }
 
-    private static string BuildMessage(LeadRequest lead, SiteSettings settings)
+    private static string BuildMessage(LeadRequest lead, SiteSettings settings, IAppTimeService appTime)
     {
         var sb = new StringBuilder();
         var brand = $"{settings.BrandName} {settings.BrandAccent}".Trim();
@@ -78,7 +79,7 @@ public class NotificationService(
         if (!string.IsNullOrWhiteSpace(lead.Comment))
             sb.AppendLine($"💬 Комментарий: {lead.Comment}");
 
-        sb.Append($"🕒 Время: {lead.CreatedAtUtc.ToLocalTime():dd.MM.yyyy HH:mm}");
+        sb.Append($"🕒 Время: {appTime.ToAppTime(lead.CreatedAtUtc):dd.MM.yyyy HH:mm}");
         return sb.ToString();
     }
 }

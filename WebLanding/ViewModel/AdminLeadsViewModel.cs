@@ -11,5 +11,8 @@ public class AdminLeadsViewModel
     public int InProgressCount { get; set; }
     public int CompletedCount { get; set; }
     public int CancelledCount { get; set; }
+    public int CurrentPage { get; set; } = 1;
+    public int TotalPages { get; set; } = 1;
+    public int FilteredCount { get; set; }
     public string ExtraFieldLabel { get; set; } = "Доп. информация";
 }
