@@ -42,7 +42,10 @@
         </label>
         <div class="form-group">
           <label asp-for="TelegramBotToken">Токен бота (от @@BotFather)</label>
-          <input class="form-control" asp-for="TelegramBotToken" placeholder="123456789:AAH..." autocomplete="off" />
+          <div class="inline-actions">
+            <input class="form-control" asp-for="TelegramBotToken" type="password" value="@Model.TelegramBotToken" placeholder="123456789:AAH..." autocomplete="off" />
+            <button class="btn btn-light btn-sm" type="button" data-toggle-password>Показать</button>
+          </div>
         </div>
         <div class="form-group">
           <label asp-for="TelegramChatId">ID чата или группы</label>
@@ -62,7 +65,10 @@
         </label>
         <div class="form-group">
           <label asp-for="VkBotToken">Ключ доступа сообщества (токен)</label>
-          <input class="form-control" asp-for="VkBotToken" placeholder="vk1.a...." autocomplete="off" />
+          <div class="inline-actions">
+            <input class="form-control" asp-for="VkBotToken" type="password" value="@Model.VkBotToken" placeholder="vk1.a...." autocomplete="off" />
+            <button class="btn btn-light btn-sm" type="button" data-toggle-password>Показать</button>
+          </div>
         </div>
         <div class="form-group">
           <label asp-for="VkChatId">ID получателя или беседы (peer_id)</label>
@@ -77,3 +83,29 @@
     <button class="btn btn-dark" type="submit">Сохранить настройки ботов</button>
   </div>
 </form>
+
+<div class="section-card" style="margin-top:24px;">
+  <h2>Безопасность: смена пароля администратора</h2>
+  <p class="section-card-sub">Рекомендуется сменить пароль по умолчанию перед публикацией сайта на хостинг.</p>
+
+  <form asp-action="ChangePassword" method="post">
+    @Html.AntiForgeryToken()
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="CurrentPassword">Текущий пароль</label>
+        <input class="form-control" id="CurrentPassword" name="CurrentPassword" type="password" autocomplete="current-password" required />
+      </div>
+      <div class="form-group">
+        <label for="NewPassword">Новый пароль (минимум 6 символов)</label>
+        <input class="form-control" id="NewPassword" name="NewPassword" type="password" minlength="6" autocomplete="new-password" required />
+      </div>
+      <div class="form-group">
+        <label for="ConfirmPassword">Подтверждение нового пароля</label>
+        <input class="form-control" id="ConfirmPassword" name="ConfirmPassword" type="password" minlength="6" autocomplete="new-password" required />
+      </div>
+    </div>
+    <div class="inline-actions" style="margin-top:16px;">
+      <button class="btn btn-dark" type="submit">Обновить пароль</button>
+    </div>
+  </form>
+</div>

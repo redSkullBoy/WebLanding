@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using WebLanding.Data;
 using WebLanding.Models;
@@ -136,6 +137,7 @@ public class HomeController(AppDbContext db, INotificationService notifications)
 
     [HttpPost("/api/booking")]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting("booking")]
     public async Task<IActionResult> SubmitBooking([FromForm] BookingFormViewModel form)
     {
         if (!ModelState.IsValid)

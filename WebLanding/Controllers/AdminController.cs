@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using WebLanding.Data;
@@ -155,11 +156,46 @@ public class AdminController(
             settings.VkChatId,
             $"Тестовое уведомление от сайта {settings.BrandName} {settings.BrandAccent} ({DateTime.Now:dd.MM.yyyy HH:mm}).");
 
-        if (result.Success)
-            TempData["AdminMessage"] = "Тестовое сообщение отправлено во ВКонтакте.";
-        else
+        TempData["AdminMessage"] = result.Success
+            ? "Тестовое сообщение отправлено во ВКонтакте."
+            : null;
+        if (!result.Success)
             TempData["AdminError"] = $"Не удалось отправить во ВКонтакте: {result.Error}";
 
+        return RedirectToAction(nameof(Settings));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ChangePassword(ChangePasswordViewModel input)
+    {
+        if (!ModelState.IsValid)
+        {
+            SetFirstModelError("Проверьте корректность введённых паролей.");
+            return RedirectToAction(nameof(Settings));
+        }
+
+        var username = User.Identity?.Name;
+        var user = string.IsNullOrWhiteSpace(username)
+            ? null
+            : await db.AdminUsers.FirstOrDefaultAsync(u => u.Username == username);
+
+        if (user is null)
+        {
+            TempData["AdminError"] = "Учётная запись администратора не найдена.";
+            return RedirectToAction(nameof(Settings));
+        }
+
+        var hasher = new PasswordHasher<AdminUser>();
+        if (hasher.VerifyHashedPassword(user, user.PasswordHash, input.CurrentPassword) == PasswordVerificationResult.Failed)
+        {
+            TempData["AdminError"] = "Текущий пароль указан неверно.";
+            return RedirectToAction(nameof(Settings));
+        }
+
+        user.PasswordHash = hasher.HashPassword(user, input.NewPassword);
+        await db.SaveChangesAsync();
+        TempData["AdminMessage"] = "Пароль администратора успешно обновлён.";
         return RedirectToAction(nameof(Settings));
     }
 
@@ -594,6 +630,12 @@ public class AdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveService(ServiceItem input)
     {
+        if (!ModelState.IsValid)
+        {
+            SetFirstModelError("Проверьте поля услуги.");
+            return RedirectToAction(nameof(Services));
+        }
+
         if (input.IsFeatured)
         {
             var others = await db.Services
@@ -683,6 +725,12 @@ public class AdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveAdvantage(AdvantageItem input)
     {
+        if (!ModelState.IsValid)
+        {
+            SetFirstModelError("Проверьте поля преимущества.");
+            return RedirectToAction(nameof(Why));
+        }
+
         if (input.Id == 0)
         {
             db.Advantages.Add(input);
@@ -722,6 +770,12 @@ public class AdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveFaq(FaqItem input)
     {
+        if (!ModelState.IsValid)
+        {
+            SetFirstModelError("Проверьте поля вопроса FAQ.");
+            return RedirectToAction(nameof(Faq));
+        }
+
         if (input.Id == 0)
         {
             db.Faqs.Add(input);
@@ -762,6 +816,12 @@ public class AdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveReview(ReviewItem input)
     {
+        if (!ModelState.IsValid)
+        {
+            SetFirstModelError("Проверьте поля отзыва.");
+            return RedirectToAction(nameof(Reviews));
+        }
+
         if (input.Id == 0)
         {
             db.Reviews.Add(input);
@@ -805,6 +865,12 @@ public class AdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveStat(StatItem input)
     {
+        if (!ModelState.IsValid)
+        {
+            SetFirstModelError("Проверьте поля показателя статистики.");
+            return RedirectToAction(nameof(Hero));
+        }
+
         if (input.Id == 0)
         {
             db.StatItems.Add(input);
@@ -922,7 +988,7 @@ public class AdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UploadImage(string target, int id, IFormFile? file, string? altText, int sortOrder)
     {
-        var error = ValidateImage(file);
+        var error = await ValidateImageAsync(file);
         if (error is not null)
             return BadRequest(new { ok = false, message = error });
 
@@ -1006,7 +1072,16 @@ public class AdminController(
         }
     }
 
-    private static string? ValidateImage(IFormFile? file)
+    private void SetFirstModelError(string fallback)
+    {
+        var firstError = ModelState.Values
+            .SelectMany(v => v.Errors)
+            .Select(e => e.ErrorMessage)
+            .FirstOrDefault(m => !string.IsNullOrWhiteSpace(m));
+        TempData["AdminError"] = firstError ?? fallback;
+    }
+
+    private static async Task<string?> ValidateImageAsync(IFormFile? file)
     {
         if (file is null || file.Length == 0)
             return "Сначала выберите файл.";
@@ -1015,7 +1090,40 @@ public class AdminController(
         var ext = Path.GetExtension(file.FileName);
         if (string.IsNullOrWhiteSpace(ext) || !AllowedImageExtensions.Contains(ext))
             return "Допустимы только JPG, PNG, WEBP и GIF.";
+        if (!await HasValidImageSignatureAsync(file))
+            return "Файл не является корректным изображением (поддерживаются JPG, PNG, WEBP, GIF).";
         return null;
+    }
+
+    private static async Task<bool> HasValidImageSignatureAsync(IFormFile file)
+    {
+        var header = new byte[12];
+        await using var stream = file.OpenReadStream();
+        var read = await stream.ReadAsync(header.AsMemory(0, header.Length));
+        if (read < 4)
+            return false;
+
+        // JPEG: FF D8 FF
+        if (header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF)
+            return true;
+
+        // PNG: 89 50 4E 47 0D 0A 1A 0A
+        if (read >= 8 &&
+            header[0] == 0x89 && header[1] == 0x50 && header[2] == 0x4E && header[3] == 0x47 &&
+            header[4] == 0x0D && header[5] == 0x0A && header[6] == 0x1A && header[7] == 0x0A)
+            return true;
+
+        // GIF: GIF8
+        if (header[0] == 0x47 && header[1] == 0x49 && header[2] == 0x46 && header[3] == 0x38)
+            return true;
+
+        // WEBP: RIFF....WEBP
+        if (read >= 12 &&
+            header[0] == 0x52 && header[1] == 0x49 && header[2] == 0x46 && header[3] == 0x46 &&
+            header[8] == 0x57 && header[9] == 0x45 && header[10] == 0x42 && header[11] == 0x50)
+            return true;
+
+        return false;
     }
 
     private async Task<string?> SaveUploadedImageAsync(IFormFile? file)

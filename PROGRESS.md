@@ -33,6 +33,11 @@
   - `content.js` очищен от мёртвого кода аккордеона и подключён глобально в `_AdminLayout.cshtml` (подтверждение удаления `data-confirm` теперь работает на всех 12 вкладках, лишний `admin-index.js` удалён);
   - в `AdminController.SaveService` при выборе «Приоритетная» автоматически снимается флаг с других услуг, чтобы ни одна услуга не пропадала с лендинга;
   - `TelegramNotificationService` и `VkNotificationService` возвращают `NotificationResult`, а кнопки «Отправить тест» в `/Admin/Settings` показывают реальный успех или текст ошибки API.
+- [x] **Безопасность и надёжность (аудит, шаг 2):**
+  - добавлена смена пароля администратора в `/Admin/Settings` (`AdminController.ChangePassword` + `ChangePasswordViewModel`);
+  - поля токенов Telegram и ВК в `/Admin/Settings` скрыты (`type="password"` с кнопкой «Показать/Скрыть»);
+  - настроен Rate Limiting (`AddRateLimiter` в `Program.cs`) для `POST /api/booking` (5/мин с IP) и `POST /Account/Login` (10/мин с IP);
+  - усилена проверка загружаемых фото по сигнатуре файла (magic bytes: JPG, PNG, GIF, WEBP) и добавлена проверка `ModelState.IsValid` в методах сохранения админки.
 
 ---
 

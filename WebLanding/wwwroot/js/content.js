@@ -23,6 +23,17 @@
     }
   });
 
+  // Показ/скрытие паролей и токенов в настройках по кнопке [data-toggle-password].
+  document.addEventListener('click', function (event) {
+    var btn = event.target && event.target.closest ? event.target.closest('[data-toggle-password]') : null;
+    if (!btn) return;
+    var input = btn.parentElement && btn.parentElement.querySelector('input');
+    if (!input) return;
+    var isHidden = input.type === 'password';
+    input.type = isHidden ? 'text' : 'password';
+    btn.textContent = isHidden ? 'Скрыть' : 'Показать';
+  });
+
   // Загрузка фото по кнопке «Загрузить»: файл сохраняется в wwwroot/uploads
   // и путь сразу пишется в базу (см. AdminController.UploadImage).
   (function initUploads() {
