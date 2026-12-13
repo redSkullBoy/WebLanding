@@ -1,13 +1,10 @@
-// Скрипты страницы «Контент сайта» (Views/Admin/Content.cshtml).
-// Подключается через @section Scripts; адрес загрузки передаётся атрибутом data-upload-url на теге <script>.
+// Общие скрипты админ-панели (подключается в Views/Shared/_AdminLayout.cshtml).
 (function () {
   'use strict';
 
   var uploadUrl = (document.currentScript && document.currentScript.dataset.uploadUrl) || '/Admin/UploadImage';
 
-  // ---------------------------------------------------------------------------
   // Подтверждение удаления: <form data-confirm="Текст вопроса?">
-  // ---------------------------------------------------------------------------
   document.addEventListener('submit', function (event) {
     var message = event.target && event.target.dataset ? event.target.dataset.confirm : null;
     if (message && !window.confirm(message)) {
@@ -15,9 +12,7 @@
     }
   });
 
-  // ---------------------------------------------------------------------------
   // Показ/скрытие полей приоритетной услуги при переключении галочки «Приоритетная».
-  // ---------------------------------------------------------------------------
   document.addEventListener('change', function (event) {
     var toggle = event.target;
     if (!toggle || !toggle.matches('[data-featured-toggle]')) return;
@@ -28,48 +23,8 @@
     }
   });
 
-  // ---------------------------------------------------------------------------
-  // Аккордеон: открыта только одна панель, выбор запоминается на время сессии.
-  // ---------------------------------------------------------------------------
-  (function initAccordion() {
-    var STORAGE_KEY = 'weblanding.admin.content.accordion';
-    var cards = Array.from(document.querySelectorAll('.accordion-card'));
-    if (!cards.length) return;
-
-    function openCard(targetCard) {
-      cards.forEach(function (card) {
-        var isTarget = card === targetCard;
-        card.classList.toggle('is-open', isTarget);
-        var btn = card.querySelector('.accordion-trigger');
-        if (btn) btn.setAttribute('aria-expanded', isTarget ? 'true' : 'false');
-      });
-      if (targetCard && targetCard.dataset.accordionId) {
-        sessionStorage.setItem(STORAGE_KEY, targetCard.dataset.accordionId);
-      } else {
-        sessionStorage.removeItem(STORAGE_KEY);
-      }
-    }
-
-    var savedId = sessionStorage.getItem(STORAGE_KEY);
-    if (savedId) {
-      var savedCard = cards.find(function (c) { return c.dataset.accordionId === savedId; });
-      if (savedCard) openCard(savedCard);
-    }
-
-    cards.forEach(function (card) {
-      var trigger = card.querySelector('.accordion-trigger');
-      if (!trigger) return;
-      trigger.addEventListener('click', function () {
-        var wasOpen = card.classList.contains('is-open');
-        openCard(wasOpen ? null : card);
-      });
-    });
-  })();
-
-  // ---------------------------------------------------------------------------
   // Загрузка фото по кнопке «Загрузить»: файл сохраняется в wwwroot/uploads
   // и путь сразу пишется в базу (см. AdminController.UploadImage).
-  // ---------------------------------------------------------------------------
   (function initUploads() {
     var tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
 

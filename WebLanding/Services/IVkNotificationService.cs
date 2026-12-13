@@ -5,5 +5,5 @@ namespace WebLanding.Services;
 /// </summary>
 public interface IVkNotificationService
 {
-    Task SendMessageAsync(string accessToken, string peerId, string message, CancellationToken cancellationToken = default);
+    Task<NotificationResult> SendMessageAsync(string accessToken, string peerId, string message, CancellationToken cancellationToken = default);
 }

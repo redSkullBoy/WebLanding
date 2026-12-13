@@ -126,12 +126,16 @@ public class AdminController(
             return RedirectToAction(nameof(Settings));
         }
 
-        await telegramService.SendMessageAsync(
+        var result = await telegramService.SendMessageAsync(
             settings.TelegramBotToken,
             settings.TelegramChatId,
             $"✅ Тестовое уведомление от сайта {settings.BrandName} {settings.BrandAccent} ({DateTime.Now:dd.MM.yyyy HH:mm}).");
 
-        TempData["AdminMessage"] = "Тестовое сообщение отправлено в Telegram (проверьте чат или логи при ошибке).";
+        if (result.Success)
+            TempData["AdminMessage"] = "Тестовое сообщение отправлено в Telegram.";
+        else
+            TempData["AdminError"] = $"Не удалось отправить в Telegram: {result.Error}";
+
         return RedirectToAction(nameof(Settings));
     }
 
@@ -146,12 +150,16 @@ public class AdminController(
             return RedirectToAction(nameof(Settings));
         }
 
-        await vkService.SendMessageAsync(
+        var result = await vkService.SendMessageAsync(
             settings.VkBotToken,
             settings.VkChatId,
             $"Тестовое уведомление от сайта {settings.BrandName} {settings.BrandAccent} ({DateTime.Now:dd.MM.yyyy HH:mm}).");
 
-        TempData["AdminMessage"] = "Тестовое сообщение отправлено во ВКонтакте (проверьте диалог или логи при ошибке).";
+        if (result.Success)
+            TempData["AdminMessage"] = "Тестовое сообщение отправлено во ВКонтакте.";
+        else
+            TempData["AdminError"] = $"Не удалось отправить во ВКонтакте: {result.Error}";
+
         return RedirectToAction(nameof(Settings));
     }
 
@@ -586,6 +594,15 @@ public class AdminController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveService(ServiceItem input)
     {
+        if (input.IsFeatured)
+        {
+            var others = await db.Services
+                .Where(s => s.IsFeatured && s.Id != input.Id)
+                .ToListAsync();
+            foreach (var other in others)
+                other.IsFeatured = false;
+        }
+
         if (input.Id == 0)
         {
             db.Services.Add(input);

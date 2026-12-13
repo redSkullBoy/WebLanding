@@ -1,5 +1,3 @@
-using WebLanding.Models;
-
 namespace WebLanding.Services;
 
 /// <summary>
@@ -7,5 +5,5 @@ namespace WebLanding.Services;
 /// </summary>
 public interface ITelegramNotificationService
 {
-    Task SendMessageAsync(string botToken, string chatId, string message, CancellationToken cancellationToken = default);
+    Task<NotificationResult> SendMessageAsync(string botToken, string chatId, string message, CancellationToken cancellationToken = default);
 }
