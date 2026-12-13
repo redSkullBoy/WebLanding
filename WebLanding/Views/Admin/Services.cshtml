@@ -1,0 +1,138 @@
+@model WebLanding.ViewModel.AdminServicesViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Услуги";
+}
+
+<div class="page-head">
+  <div>
+    <h1>Услуги</h1>
+    <p>Управляйте заголовком раздела услуг, карточками услуг и приоритетной услугой в одном месте.</p>
+  </div>
+</div>
+
+@if (TempData["AdminMessage"] is string msg)
+{
+  <div class="alert alert-success">@msg</div>
+}
+@if (TempData["AdminError"] is string err)
+{
+  <div class="alert alert-danger">@err</div>
+}
+
+<div class="section-card">
+  <h2>Заголовок и описание раздела услуг</h2>
+  <p class="section-card-sub">Тексты, которые отображаются в шапке блока «Услуги» на главной странице.</p>
+
+  <form asp-action="SaveServicesHeader" method="post">
+    @Html.AntiForgeryToken()
+    <div class="form-grid">
+      <div class="form-group">
+        <label asp-for="ServicesEyebrow">Услуги — метка</label>
+        <input class="form-control" asp-for="ServicesEyebrow" />
+      </div>
+      <div class="form-group">
+        <label asp-for="ServicesToplineNote">Услуги — подпись</label>
+        <input class="form-control" asp-for="ServicesToplineNote" />
+      </div>
+      <div class="form-group full">
+        <label asp-for="ServicesTitle">Услуги — заголовок</label>
+        <input class="form-control" asp-for="ServicesTitle" />
+      </div>
+      <div class="form-group full">
+        <label asp-for="ServicesSubtitle">Услуги — описание</label>
+        <textarea class="form-control" asp-for="ServicesSubtitle"></textarea>
+      </div>
+    </div>
+    <div class="inline-actions" style="margin-top:16px;">
+      <button class="btn btn-dark" type="submit">Сохранить заголовок раздела</button>
+    </div>
+  </form>
+</div>
+
+<div class="section-card">
+  <h2>Список услуг</h2>
+  <p class="section-card-sub">Услуга с галочкой «Приоритетная» отображается как крупная карточка с фактами и фото, остальные — как плитки.</p>
+
+  @foreach (var item in Model.Services)
+  {
+    <div class="content-item">
+      <form asp-action="SaveService" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="Id" value="@item.Id" />
+
+        <div class="content-item-head">
+          <strong>#@item.Id — @item.Title</strong>
+          <div class="inline-actions">
+            <label style="font-size:12px; font-weight:600; display:flex; align-items:center; gap:6px; cursor:pointer;">
+              <input type="checkbox" name="IsFeatured" value="true" data-featured-toggle checked="@(item.IsFeatured ? "checked" : null)" /> Приоритетная
+            </label>
+            <button class="btn btn-dark btn-sm" type="submit">Сохранить</button>
+            <button class="btn btn-danger btn-sm" type="submit" form="del-service-@item.Id">Удалить</button>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Название</label>
+            <input class="form-control" name="Title" value="@item.Title" required />
+          </div>
+          <div class="form-group">
+            <label>Порядок</label>
+            <input class="form-control" name="SortOrder" type="number" value="@item.SortOrder" />
+          </div>
+          <div class="form-group full">
+            <label>Описание</label>
+            <textarea class="form-control" name="Description" required>@item.Description</textarea>
+          </div>
+        </div>
+
+        <div class="form-grid" data-featured-fields style="margin-top:14px;" hidden="@(!item.IsFeatured ? "hidden" : null)">
+          <div class="form-group"><label>Метка (например: ПРИОРИТЕТНОЕ НАПРАВЛЕНИЕ)</label><input class="form-control" name="Kicker" value="@item.Kicker" placeholder="ПРИОРИТЕТНОЕ НАПРАВЛЕНИЕ" /></div>
+          <div class="form-group"><label>Текст ссылки записи</label><input class="form-control" name="ActionText" value="@item.ActionText" /></div>
+          <div class="form-group"><label>Подпись на фото</label><input class="form-control" name="ImageCaption" value="@item.ImageCaption" /></div>
+          <div class="form-group"><label>Alt фото</label><input class="form-control" name="ImageAlt" value="@item.ImageAlt" /></div>
+          <div class="form-group"><label>Факт 1 (значение)</label><input class="form-control" name="Fact1Value" value="@item.Fact1Value" /></div>
+          <div class="form-group"><label>Факт 1 (подпись)</label><input class="form-control" name="Fact1Label" value="@item.Fact1Label" /></div>
+          <div class="form-group"><label>Факт 2 (значение)</label><input class="form-control" name="Fact2Value" value="@item.Fact2Value" /></div>
+          <div class="form-group"><label>Факт 2 (подпись)</label><input class="form-control" name="Fact2Label" value="@item.Fact2Label" /></div>
+          <div class="form-group"><label>Факт 3 (значение)</label><input class="form-control" name="Fact3Value" value="@item.Fact3Value" /></div>
+          <div class="form-group"><label>Факт 3 (подпись)</label><input class="form-control" name="Fact3Label" value="@item.Fact3Label" /></div>
+          <div class="form-group full">
+            <label>Фото приоритетной услуги</label>
+            <div class="inline-actions upload-box" data-upload-target="service" data-upload-id="@item.Id">
+              <img class="thumb-preview" data-upload-preview src="@item.ImagePath" alt="" hidden="@(string.IsNullOrWhiteSpace(item.ImagePath) ? "hidden" : null)" />
+              <input type="file" accept="image/*" data-upload-file />
+              <button class="btn btn-dark btn-sm" type="button" data-upload-button>Загрузить</button>
+              <span class="upload-status" data-upload-status aria-live="polite"></span>
+            </div>
+          </div>
+        </div>
+      </form>
+      <form id="del-service-@item.Id" asp-action="DeleteService" method="post" data-confirm="Удалить услугу?" style="display:none;">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="@item.Id" />
+      </form>
+    </div>
+  }
+
+  <div class="content-item">
+    <form asp-action="SaveService" method="post">
+      @Html.AntiForgeryToken()
+      <input type="hidden" name="Id" value="0" />
+      <div class="content-item-head">
+        <strong>+ Добавить новую услугу</strong>
+        <button class="btn btn-dark btn-sm" type="submit">Добавить</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label>Название</label><input class="form-control" name="Title" placeholder="Например: Развал-схождение 3D" required /></div>
+        <div class="form-group"><label>Порядок</label><input class="form-control" name="SortOrder" type="number" value="@(Model.Services.Count + 1)" /></div>
+        <div class="form-group full"><label>Описание</label><textarea class="form-control" name="Description" placeholder="Краткое описание услуги" required></textarea></div>
+      </div>
+    </form>
+  </div>
+</div>
+
+@section Scripts {
+  <script src="~/js/content.js" asp-append-version="true" data-upload-url="@Url.Action("UploadImage", "Admin")"></script>
+}

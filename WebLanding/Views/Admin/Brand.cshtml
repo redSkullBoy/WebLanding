@@ -1,0 +1,63 @@
+@model WebLanding.ViewModel.AdminBrandViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Бренд и метаданные";
+}
+
+<div class="page-head">
+  <div>
+    <h1>Бренд и метаданные</h1>
+    <p>Название компании в шапке, кнопка записи в шапке, SEO-метаданные вкладки браузера и копирайт в подвале.</p>
+  </div>
+</div>
+
+@if (TempData["AdminMessage"] is string msg)
+{
+  <div class="alert alert-success">@msg</div>
+}
+@if (TempData["AdminError"] is string err)
+{
+  <div class="alert alert-danger">@err</div>
+}
+
+<div class="section-card">
+  <h2>Настройки бренда и SEO</h2>
+  <p class="section-card-sub">Основные реквизиты отображения сайта в шапке, поиске и подвале.</p>
+
+  <form asp-action="SaveBrand" method="post">
+    @Html.AntiForgeryToken()
+    <div class="form-grid">
+      <div class="form-group">
+        <label asp-for="BrandName">Название бренда (часть 1)</label>
+        <input class="form-control" asp-for="BrandName" />
+      </div>
+      <div class="form-group">
+        <label asp-for="BrandAccent">Название бренда (акцентная часть 2)</label>
+        <input class="form-control" asp-for="BrandAccent" />
+      </div>
+      <div class="form-group">
+        <label asp-for="BrandShortLetter">Буква в значке</label>
+        <input class="form-control" asp-for="BrandShortLetter" />
+      </div>
+      <div class="form-group">
+        <label asp-for="HeaderBookButtonText">Текст кнопки в шапке</label>
+        <input class="form-control" asp-for="HeaderBookButtonText" />
+      </div>
+      <div class="form-group full">
+        <label asp-for="PageTitle">Заголовок страницы (title)</label>
+        <input class="form-control" asp-for="PageTitle" />
+      </div>
+      <div class="form-group full">
+        <label asp-for="MetaDescription">SEO-описание (meta description)</label>
+        <textarea class="form-control" asp-for="MetaDescription" rows="3"></textarea>
+      </div>
+      <div class="form-group full">
+        <label asp-for="CopyrightText">Копирайт в подвале</label>
+        <input class="form-control" asp-for="CopyrightText" />
+      </div>
+    </div>
+    <div class="inline-actions" style="margin-top:16px;">
+      <button class="btn btn-dark" type="submit">Сохранить бренд и метаданные</button>
+    </div>
+  </form>
+</div>

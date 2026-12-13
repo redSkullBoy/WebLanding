@@ -1,0 +1,141 @@
+@model WebLanding.ViewModel.AdminHeroViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Главный экран";
+}
+
+<div class="page-head">
+  <div>
+    <h1>Главный экран (Hero)</h1>
+    <p>Главный заголовок, описание, кнопки записи, главное фото и полоса статистики.</p>
+  </div>
+</div>
+
+@if (TempData["AdminMessage"] is string msg)
+{
+  <div class="alert alert-success">@msg</div>
+}
+@if (TempData["AdminError"] is string err)
+{
+  <div class="alert alert-danger">@err</div>
+}
+
+<div class="section-card">
+  <h2>Тексты и главное фото</h2>
+  <p class="section-card-sub">Первый экран, который видит посетитель при открытии сайта.</p>
+
+  <form asp-action="SaveHero" method="post">
+    @Html.AntiForgeryToken()
+    <div class="form-grid">
+      <div class="form-group">
+        <label asp-for="HeroEyebrow">Верхняя плашка (тип бизнеса)</label>
+        <input class="form-control" asp-for="HeroEyebrow" />
+      </div>
+      <div class="form-group">
+        <label asp-for="HeroEyebrowLocation">Город / локация</label>
+        <input class="form-control" asp-for="HeroEyebrowLocation" />
+      </div>
+      <div class="form-group full">
+        <label asp-for="HeroTitle">Заголовок (H1)</label>
+        <input class="form-control" asp-for="HeroTitle" />
+      </div>
+      <div class="form-group">
+        <label asp-for="HeroPrimaryButtonText">Кнопка записи</label>
+        <input class="form-control" asp-for="HeroPrimaryButtonText" />
+      </div>
+      <div class="form-group">
+        <label asp-for="HeroCallButtonText">Кнопка звонка</label>
+        <input class="form-control" asp-for="HeroCallButtonText" />
+      </div>
+      <div class="form-group">
+        <label asp-for="HeroNote">Примечание под кнопками</label>
+        <input class="form-control" asp-for="HeroNote" />
+      </div>
+      <div class="form-group full">
+        <label asp-for="HeroLead">Основной текст под заголовком</label>
+        <textarea class="form-control" asp-for="HeroLead"></textarea>
+      </div>
+      <div class="form-group">
+        <label asp-for="RatingBadgeValue">Плашка рейтинга (значение)</label>
+        <input class="form-control" asp-for="RatingBadgeValue" />
+      </div>
+      <div class="form-group">
+        <label asp-for="RatingBadgeLabel">Плашка рейтинга (подпись)</label>
+        <input class="form-control" asp-for="RatingBadgeLabel" />
+      </div>
+      <div class="form-group">
+        <label asp-for="HeroSideCaption">Боковая подпись у фото</label>
+        <input class="form-control" asp-for="HeroSideCaption" />
+      </div>
+      <div class="form-group">
+        <label asp-for="HeroImageAlt">Alt-текст главного фото</label>
+        <input class="form-control" asp-for="HeroImageAlt" />
+      </div>
+      <div class="form-group full">
+        <label>Главное фото</label>
+        <div class="inline-actions upload-box" data-upload-target="hero" data-upload-id="0">
+          <img class="thumb-preview" data-upload-preview src="@Model.HeroImagePath" alt="" hidden="@(string.IsNullOrWhiteSpace(Model.HeroImagePath) ? "hidden" : null)" />
+          <input type="file" accept="image/*" data-upload-file />
+          <button class="btn btn-dark btn-sm" type="button" data-upload-button>Загрузить</button>
+          <span class="upload-status" data-upload-status aria-live="polite"></span>
+        </div>
+      </div>
+    </div>
+    <div class="inline-actions" style="margin-top:16px;">
+      <button class="btn btn-dark" type="submit">Сохранить главный экран</button>
+    </div>
+  </form>
+</div>
+
+<div class="section-card">
+  <h2>Полоса статистики (под Hero)</h2>
+  <p class="section-card-sub">Ключевые цифры и показатели компании под главным экраном.</p>
+
+  @foreach (var stat in Model.Stats)
+  {
+    <div class="content-item">
+      <form asp-action="SaveStat" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="Id" value="@stat.Id" />
+        <div class="content-item-head">
+          <strong>@stat.Value @stat.ValueSuffix — @stat.Label</strong>
+          <div class="inline-actions">
+            <button class="btn btn-dark btn-sm" type="submit">Сохранить</button>
+            <button class="btn btn-danger btn-sm" type="submit" form="del-stat-@stat.Id">Удалить</button>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group"><label>Значение</label><input class="form-control" name="Value" value="@stat.Value" required /></div>
+          <div class="form-group"><label>Суффикс (★, лет и т. п.)</label><input class="form-control" name="ValueSuffix" value="@stat.ValueSuffix" /></div>
+          <div class="form-group"><label>Подпись</label><input class="form-control" name="Label" value="@stat.Label" required /></div>
+          <div class="form-group"><label>Порядок</label><input class="form-control" name="SortOrder" type="number" value="@stat.SortOrder" /></div>
+        </div>
+      </form>
+      <form id="del-stat-@stat.Id" asp-action="DeleteStat" method="post" data-confirm="Удалить показатель?" style="display:none;">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="@stat.Id" />
+      </form>
+    </div>
+  }
+
+  <div class="content-item">
+    <form asp-action="SaveStat" method="post">
+      @Html.AntiForgeryToken()
+      <input type="hidden" name="Id" value="0" />
+      <div class="content-item-head">
+        <strong>+ Добавить показатель</strong>
+        <button class="btn btn-dark btn-sm" type="submit">Добавить</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label>Значение</label><input class="form-control" name="Value" required /></div>
+        <div class="form-group"><label>Суффикс</label><input class="form-control" name="ValueSuffix" /></div>
+        <div class="form-group"><label>Подпись</label><input class="form-control" name="Label" required /></div>
+        <div class="form-group"><label>Порядок</label><input class="form-control" name="SortOrder" type="number" value="@(Model.Stats.Count + 1)" /></div>
+      </div>
+    </form>
+  </div>
+</div>
+
+@section Scripts {
+  <script src="~/js/content.js" asp-append-version="true"></script>
+}

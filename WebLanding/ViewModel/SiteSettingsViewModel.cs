@@ -33,15 +33,12 @@ public class SiteSettingsViewModel
     public string ServicesEyebrow { get; set; } = "01 / УСЛУГИ";
     public string ServicesToplineNote { get; set; } = string.Empty;
     public string ServicesTitle { get; set; } = string.Empty;
-    public string ServicesTitleMuted { get; set; } = string.Empty;
     public string ServicesSubtitle { get; set; } = string.Empty;
 
     // Блок 02: О нас
     public string AboutEyebrow { get; set; } = "02 / О НАС";
     public string AboutToplineNote { get; set; } = string.Empty;
     public string AboutTitle { get; set; } = string.Empty;
-    public string AboutTitleMuted { get; set; } = string.Empty;
-    public string AboutLead { get; set; } = string.Empty;
     public string AboutDescription { get; set; } = string.Empty;
     public string AboutMainImagePath { get; set; } = string.Empty;
     public string AboutMainImageAlt { get; set; } = string.Empty;
@@ -56,7 +53,6 @@ public class SiteSettingsViewModel
     public string GalleryEyebrow { get; set; } = "03 / ФОТО СЕРВИСА";
     public string GalleryToplineNote { get; set; } = string.Empty;
     public string GalleryTitle { get; set; } = string.Empty;
-    public string GalleryTitleMuted { get; set; } = string.Empty;
     public string GallerySubtitle { get; set; } = string.Empty;
 
     // Блок 04: Почему мы (заголовок)

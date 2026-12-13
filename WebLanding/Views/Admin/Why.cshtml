@@ -1,0 +1,102 @@
+@model WebLanding.ViewModel.AdminWhyViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Почему мы";
+}
+
+<div class="page-head">
+  <div>
+    <h1>Почему мы</h1>
+    <p>Управляйте заголовком раздела и карточками преимуществ на главной странице.</p>
+  </div>
+</div>
+
+@if (TempData["AdminMessage"] is string msg)
+{
+  <div class="alert alert-success">@msg</div>
+}
+@if (TempData["AdminError"] is string err)
+{
+  <div class="alert alert-danger">@err</div>
+}
+
+<div class="section-card">
+  <h2>Заголовок и описание раздела «Почему мы»</h2>
+  <p class="section-card-sub">Тексты, которые отображаются в шапке блока преимуществ на главной странице.</p>
+
+  <form asp-action="SaveWhyHeader" method="post">
+    @Html.AntiForgeryToken()
+    <div class="form-grid">
+      <div class="form-group">
+        <label asp-for="WhyEyebrow">Почему мы — метка</label>
+        <input class="form-control" asp-for="WhyEyebrow" />
+      </div>
+      <div class="form-group">
+        <label asp-for="WhyToplineNote">Почему мы — подпись</label>
+        <input class="form-control" asp-for="WhyToplineNote" />
+      </div>
+      <div class="form-group">
+        <label asp-for="WhyTitle">Почему мы — заголовок</label>
+        <input class="form-control" asp-for="WhyTitle" />
+      </div>
+      <div class="form-group">
+        <label asp-for="WhyTitleAccent">Почему мы — заголовок (акцент)</label>
+        <input class="form-control" asp-for="WhyTitleAccent" />
+      </div>
+      <div class="form-group full">
+        <label asp-for="WhySubtitle">Почему мы — описание</label>
+        <textarea class="form-control" asp-for="WhySubtitle"></textarea>
+      </div>
+    </div>
+    <div class="inline-actions" style="margin-top:16px;">
+      <button class="btn btn-dark" type="submit">Сохранить заголовок раздела</button>
+    </div>
+  </form>
+</div>
+
+<div class="section-card">
+  <h2>Преимущества и гарантии</h2>
+  <p class="section-card-sub">Карточки преимуществ компании. Добавляйте, редактируйте и меняйте порядок отображения.</p>
+
+  @foreach (var adv in Model.Advantages)
+  {
+    <div class="content-item">
+      <form asp-action="SaveAdvantage" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="Id" value="@adv.Id" />
+        <div class="content-item-head">
+          <strong>#@adv.Id — @adv.Title</strong>
+          <div class="inline-actions">
+            <button class="btn btn-dark btn-sm" type="submit">Сохранить</button>
+            <button class="btn btn-danger btn-sm" type="submit" form="del-adv-@adv.Id">Удалить</button>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group"><label>Заголовок</label><input class="form-control" name="Title" value="@adv.Title" required /></div>
+          <div class="form-group"><label>Порядок</label><input class="form-control" name="SortOrder" type="number" value="@adv.SortOrder" /></div>
+          <div class="form-group full"><label>Описание</label><textarea class="form-control" name="Description" required>@adv.Description</textarea></div>
+        </div>
+      </form>
+      <form id="del-adv-@adv.Id" asp-action="DeleteAdvantage" method="post" data-confirm="Удалить пункт?" style="display:none;">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="@adv.Id" />
+      </form>
+    </div>
+  }
+
+  <div class="content-item">
+    <form asp-action="SaveAdvantage" method="post">
+      @Html.AntiForgeryToken()
+      <input type="hidden" name="Id" value="0" />
+      <div class="content-item-head">
+        <strong>+ Добавить преимущество</strong>
+        <button class="btn btn-dark btn-sm" type="submit">Добавить</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label>Заголовок</label><input class="form-control" name="Title" required /></div>
+        <div class="form-group"><label>Порядок</label><input class="form-control" name="SortOrder" type="number" value="@(Model.Advantages.Count + 1)" /></div>
+        <div class="form-group full"><label>Описание</label><textarea class="form-control" name="Description" required></textarea></div>
+      </div>
+    </form>
+  </div>
+</div>

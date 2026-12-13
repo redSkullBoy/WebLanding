@@ -75,11 +75,8 @@ public class SiteSettings
     [MaxLength(200)]
     public string ServicesToplineNote { get; set; } = string.Empty;
 
-    [MaxLength(200)]
+    [MaxLength(300)]
     public string ServicesTitle { get; set; } = string.Empty;
-
-    [MaxLength(200)]
-    public string ServicesTitleMuted { get; set; } = string.Empty;
 
     [MaxLength(1000)]
     public string ServicesSubtitle { get; set; } = string.Empty;
@@ -91,16 +88,10 @@ public class SiteSettings
     [MaxLength(200)]
     public string AboutToplineNote { get; set; } = string.Empty;
 
-    [MaxLength(200)]
+    [MaxLength(300)]
     public string AboutTitle { get; set; } = string.Empty;
 
-    [MaxLength(200)]
-    public string AboutTitleMuted { get; set; } = string.Empty;
-
-    [MaxLength(1000)]
-    public string AboutLead { get; set; } = string.Empty;
-
-    [MaxLength(2000)]
+    [MaxLength(3000)]
     public string AboutDescription { get; set; } = string.Empty;
 
     [MaxLength(300)]
@@ -137,11 +128,8 @@ public class SiteSettings
     [MaxLength(200)]
     public string GalleryToplineNote { get; set; } = string.Empty;
 
-    [MaxLength(200)]
+    [MaxLength(300)]
     public string GalleryTitle { get; set; } = string.Empty;
-
-    [MaxLength(200)]
-    public string GalleryTitleMuted { get; set; } = string.Empty;
 
     [MaxLength(500)]
     public string GallerySubtitle { get; set; } = string.Empty;

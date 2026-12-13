@@ -1,0 +1,77 @@
+@model WebLanding.ViewModel.AdminContactsViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Контакты и форма записи";
+}
+
+<div class="page-head">
+  <div>
+    <h1>Контакты, CTA и форма записи</h1>
+    <p>Телефон, адрес, график работы, блок призыва к действию (CTA) и тексты модального окна записи.</p>
+  </div>
+</div>
+
+@if (TempData["AdminMessage"] is string msg)
+{
+  <div class="alert alert-success">@msg</div>
+}
+@if (TempData["AdminError"] is string err)
+{
+  <div class="alert alert-danger">@err</div>
+}
+
+<form id="contactsForm" asp-action="SaveContacts" method="post" style="display:none;">
+  @Html.AntiForgeryToken()
+</form>
+
+<div class="section-card">
+  <h2>Контактные данные</h2>
+  <p class="section-card-sub">Телефон, адрес, режим работы, карта и ссылка на сайт.</p>
+  <div class="form-grid">
+    <div class="form-group"><label asp-for="Phone">Телефон (отображение)</label><input form="contactsForm" class="form-control" asp-for="Phone" /></div>
+    <div class="form-group"><label asp-for="PhoneRaw">Телефон (для tel:, без пробелов)</label><input form="contactsForm" class="form-control" asp-for="PhoneRaw" /></div>
+    <div class="form-group"><label asp-for="Address">Полный адрес</label><input form="contactsForm" class="form-control" asp-for="Address" /></div>
+    <div class="form-group"><label asp-for="AddressShort">Короткий адрес (на фото)</label><input form="contactsForm" class="form-control" asp-for="AddressShort" /></div>
+    <div class="form-group"><label asp-for="WorkingHours">График работы</label><input form="contactsForm" class="form-control" asp-for="WorkingHours" /></div>
+    <div class="form-group"><label asp-for="MapUrl">Ссылка на карту</label><input form="contactsForm" class="form-control" asp-for="MapUrl" /></div>
+    <div class="form-group"><label asp-for="WebsiteText">Сайт (текст)</label><input form="contactsForm" class="form-control" asp-for="WebsiteText" /></div>
+    <div class="form-group"><label asp-for="WebsiteUrl">Сайт (URL)</label><input form="contactsForm" class="form-control" asp-for="WebsiteUrl" /></div>
+    <div class="form-group"><label asp-for="ContactBookButtonText">Кнопка «Записаться» в контактах</label><input form="contactsForm" class="form-control" asp-for="ContactBookButtonText" /></div>
+  </div>
+  <div class="inline-actions" style="margin-top:16px;">
+    <button class="btn btn-dark" type="submit" form="contactsForm">Сохранить контакты и форму</button>
+  </div>
+</div>
+
+<div class="section-card">
+  <h2>Блок призыва к действию (CTA)</h2>
+  <p class="section-card-sub">Секция «Остались вопросы?» перед подвалом сайта.</p>
+  <div class="form-grid">
+    <div class="form-group"><label asp-for="CtaEyebrow">CTA — метка</label><input form="contactsForm" class="form-control" asp-for="CtaEyebrow" /></div>
+    <div class="form-group"><label asp-for="CtaTitle">CTA — заголовок</label><input form="contactsForm" class="form-control" asp-for="CtaTitle" /></div>
+    <div class="form-group full"><label asp-for="CtaDescription">CTA — описание</label><textarea form="contactsForm" class="form-control" asp-for="CtaDescription"></textarea></div>
+    <div class="form-group"><label asp-for="CtaButtonText">CTA — кнопка</label><input form="contactsForm" class="form-control" asp-for="CtaButtonText" /></div>
+    <div class="form-group"><label asp-for="CtaOrbitCaption">CTA — подпись орбиты</label><input form="contactsForm" class="form-control" asp-for="CtaOrbitCaption" /></div>
+  </div>
+  <div class="inline-actions" style="margin-top:16px;">
+    <button class="btn btn-dark" type="submit" form="contactsForm">Сохранить контакты и форму</button>
+  </div>
+</div>
+
+<div class="section-card">
+  <h2>Форма записи (модальное окно)</h2>
+  <p class="section-card-sub">Заголовки, дополнительное поле (например, «Марка и модель») и сообщение после отправки.</p>
+  <div class="form-grid">
+    <div class="form-group"><label asp-for="ModalKicker">Модалка — метка</label><input form="contactsForm" class="form-control" asp-for="ModalKicker" /></div>
+    <div class="form-group"><label asp-for="ModalTitle">Модалка — заголовок</label><input form="contactsForm" class="form-control" asp-for="ModalTitle" /></div>
+    <div class="form-group"><label asp-for="ModalTitleMuted">Модалка — заголовок (часть 2)</label><input form="contactsForm" class="form-control" asp-for="ModalTitleMuted" /></div>
+    <div class="form-group"><label asp-for="ExtraFieldLabel">Доп. поле (название)</label><input form="contactsForm" class="form-control" asp-for="ExtraFieldLabel" /></div>
+    <div class="form-group"><label asp-for="ExtraFieldPlaceholder">Доп. поле (подсказка)</label><input form="contactsForm" class="form-control" asp-for="ExtraFieldPlaceholder" /></div>
+    <div class="form-group full"><label asp-for="ModalDescription">Модалка — описание</label><textarea form="contactsForm" class="form-control" asp-for="ModalDescription"></textarea></div>
+    <div class="form-group"><label asp-for="ModalSuccessTitle">Успех — заголовок</label><input form="contactsForm" class="form-control" asp-for="ModalSuccessTitle" /></div>
+    <div class="form-group"><label asp-for="ModalSuccessMessage">Успех — сообщение</label><input form="contactsForm" class="form-control" asp-for="ModalSuccessMessage" /></div>
+  </div>
+  <div class="inline-actions" style="margin-top:16px;">
+    <button class="btn btn-dark" type="submit" form="contactsForm">Сохранить контакты и форму</button>
+  </div>
+</div>

@@ -1,0 +1,131 @@
+@model WebLanding.ViewModel.AdminAboutViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "О нас";
+}
+
+<div class="page-head">
+  <div>
+    <h1>О нас</h1>
+    <p>Тексты о компании, специализация и фотографии блока «О нас» на главной странице.</p>
+  </div>
+</div>
+
+@if (TempData["AdminMessage"] is string msg)
+{
+  <div class="alert alert-success">@msg</div>
+}
+@if (TempData["AdminError"] is string err)
+{
+  <div class="alert alert-danger">@err</div>
+}
+
+<form id="aboutForm" asp-action="SaveAbout" method="post">
+  @Html.AntiForgeryToken()
+</form>
+
+<div class="section-card">
+  <h2>Тексты и настройки блока «О нас»</h2>
+  <p class="section-card-sub">Заголовок, описание компании, метки специализации и кнопка записи.</p>
+
+  <div class="form-grid">
+    <div class="form-group">
+      <label asp-for="AboutEyebrow">Метка блока</label>
+      <input form="aboutForm" class="form-control" asp-for="AboutEyebrow" />
+    </div>
+    <div class="form-group">
+      <label asp-for="AboutToplineNote">Подпись справа</label>
+      <input form="aboutForm" class="form-control" asp-for="AboutToplineNote" />
+    </div>
+    <div class="form-group full">
+      <label asp-for="AboutTitle">Заголовок</label>
+      <input form="aboutForm" class="form-control" asp-for="AboutTitle" />
+    </div>
+    <div class="form-group full">
+      <label asp-for="AboutDescription">Текст о компании</label>
+      <textarea form="aboutForm" class="form-control" asp-for="AboutDescription" rows="5"></textarea>
+    </div>
+    <div class="form-group full">
+      <label asp-for="AboutTagsRaw">Теги / марки (через символ |)</label>
+      <input form="aboutForm" class="form-control" asp-for="AboutTagsRaw" />
+    </div>
+    <div class="form-group">
+      <label asp-for="AboutLinkText">Текст кнопки</label>
+      <input form="aboutForm" class="form-control" asp-for="AboutLinkText" />
+    </div>
+  </div>
+  <div class="inline-actions" style="margin-top:16px;">
+    <button class="btn btn-dark" type="submit" form="aboutForm">Сохранить блок «О нас»</button>
+  </div>
+</div>
+
+<div class="section-card">
+  <h2>Фотографии блока «О нас»</h2>
+  <p class="section-card-sub">Загрузите основную и дополнительную фотографии, укажите их Alt-тексты и штамп поверх фото.</p>
+
+  <div class="content-item">
+    <div class="content-item-head">
+      <strong>Основное фото</strong>
+    </div>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label>Файл основного фото</label>
+        <div class="inline-actions upload-box" data-upload-target="aboutMain" data-upload-id="0">
+          <img class="thumb-preview" data-upload-preview src="@Model.AboutMainImagePath" alt="" hidden="@(string.IsNullOrWhiteSpace(Model.AboutMainImagePath) ? "hidden" : null)" />
+          <input type="file" accept="image/*" data-upload-file />
+          <button class="btn btn-dark btn-sm" type="button" data-upload-button>Загрузить</button>
+          <span class="upload-status" data-upload-status aria-live="polite"></span>
+        </div>
+      </div>
+      <div class="form-group full">
+        <label asp-for="AboutMainImageAlt">Alt основного фото</label>
+        <input form="aboutForm" class="form-control" asp-for="AboutMainImageAlt" />
+      </div>
+    </div>
+  </div>
+
+  <div class="content-item">
+    <div class="content-item-head">
+      <strong>Дополнительное фото</strong>
+    </div>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label>Файл дополнительного фото</label>
+        <div class="inline-actions upload-box" data-upload-target="aboutSmall" data-upload-id="0">
+          <img class="thumb-preview" data-upload-preview src="@Model.AboutSmallImagePath" alt="" hidden="@(string.IsNullOrWhiteSpace(Model.AboutSmallImagePath) ? "hidden" : null)" />
+          <input type="file" accept="image/*" data-upload-file />
+          <button class="btn btn-dark btn-sm" type="button" data-upload-button>Загрузить</button>
+          <span class="upload-status" data-upload-status aria-live="polite"></span>
+        </div>
+      </div>
+      <div class="form-group full">
+        <label asp-for="AboutSmallImageAlt">Alt дополнительного фото</label>
+        <input form="aboutForm" class="form-control" asp-for="AboutSmallImageAlt" />
+      </div>
+    </div>
+  </div>
+
+  <div class="content-item">
+    <div class="content-item-head">
+      <strong>Штамп на фотографиях блока «О нас»</strong>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label asp-for="AboutStampNumber">Штамп (число)</label>
+        <input form="aboutForm" class="form-control" asp-for="AboutStampNumber" />
+      </div>
+      <div class="form-group">
+        <label asp-for="AboutStampLabel">Штамп (подпись)</label>
+        <input form="aboutForm" class="form-control" asp-for="AboutStampLabel" />
+      </div>
+    </div>
+  </div>
+
+  <div class="inline-actions" style="margin-top:16px;">
+    <button class="btn btn-dark" type="submit" form="aboutForm">Сохранить блок «О нас»</button>
+  </div>
+</div>
+
+@section Scripts {
+  <script src="~/js/content.js" asp-append-version="true"></script>
+}

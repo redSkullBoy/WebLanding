@@ -17,6 +17,9 @@ public static class DbInitializer
         await context.Database.EnsureCreatedAsync();
 
         await MergeHeroTitleColumnsAsync(context);
+        await MergeServicesTitleColumnsAsync(context);
+        await MergeAboutColumnsAsync(context);
+        await MergeGalleryTitleColumnsAsync(context);
         await SeedAdminUserAsync(context, configuration);
         await SeedSiteSettingsAsync(context);
         await SeedStatsAsync(context);
@@ -79,16 +82,13 @@ public static class DbInitializer
 
             ServicesEyebrow = "01 / УСЛУГИ",
             ServicesToplineNote = "ТЕХНИЧЕСКОЕ ОБСЛУЖИВАНИЕ И РЕМОНТ",
-            ServicesTitle = "Всё для вашей машины —",
-            ServicesTitleMuted = "под одной крышей.",
+            ServicesTitle = "Всё для вашей машины — под одной крышей.",
             ServicesSubtitle = "Диагностика, ТО, подвеска, двигатель, АКПП и МКПП, тормоза, охлаждение, кондиционер, рулевое управление и выхлоп. Нажмите на услугу, чтобы записаться.",
 
             AboutEyebrow = "02 / О НАС",
             AboutToplineNote = "ЗАБОТА О ВАШЕМ АВТО",
-            AboutTitle = "Знаем, как позаботиться",
-            AboutTitleMuted = "о вашем авто.",
-            AboutLead = "Добро пожаловать в наш автосервис! Профессионально обслуживаем и ремонтируем Mercedes-Benz, Volkswagen, Audi, Porsche, Skoda, Subaru, а также китайские, европейские, японские и корейские автомобили.",
-            AboutDescription = "Используем оборудование дилерского уровня, оригинальные запчасти в наличии и выполняем ремонт разной сложности: двигатель, АКПП и МКПП, подвеска, тормоза, охлаждение и кондиционирование. Заменённые детали возвращаем владельцу.",
+            AboutTitle = "Знаем, как позаботиться о вашем авто.",
+            AboutDescription = "Добро пожаловать в наш автосервис! Профессионально обслуживаем и ремонтируем Mercedes-Benz, Volkswagen, Audi, Porsche, Skoda, Subaru, а также китайские, европейские, японские и корейские автомобили.\n\nИспользуем оборудование дилерского уровня, оригинальные запчасти в наличии и выполняем ремонт разной сложности: двигатель, АКПП и МКПП, подвеска, тормоза, охлаждение и кондиционирование. Заменённые детали возвращаем владельцу.",
             AboutMainImagePath = "/img/about-main.jpg",
             AboutMainImageAlt = "Автомобили BMW в ремонтном цехе автосервиса",
             AboutSmallImagePath = "/img/about-small.jpg",
@@ -100,8 +100,7 @@ public static class DbInitializer
 
             GalleryEyebrow = "03 / ФОТО СЕРВИСА",
             GalleryToplineNote = "РАБОТАЕМ КАЖДЫЙ ДЕНЬ",
-            GalleryTitle = "Наш цех",
-            GalleryTitleMuted = "в работе.",
+            GalleryTitle = "Наш цех в работе.",
             GallerySubtitle = "Реальные снимки автосервиса: подъёмники, 3D-стенд развал-схождения и работы по ходовой части.",
 
             WhyEyebrow = "04 / ПОЧЕМУ МЫ",
@@ -429,6 +428,166 @@ public static class DbInitializer
                 await context.Database.ExecuteSqlRawAsync("""ALTER TABLE "SiteSettings" DROP COLUMN "HeroTitleMuted";""");
             if (hasEnding)
                 await context.Database.ExecuteSqlRawAsync("""ALTER TABLE "SiteSettings" DROP COLUMN "HeroTitleEnding";""");
+        }
+        finally
+        {
+            if (shouldClose)
+                await conn.CloseAsync();
+        }
+    }
+
+    /// <summary>
+    /// Для уже созданных БД объединяет ServicesTitleMuted в ServicesTitle и удаляет лишнюю колонку.
+    /// </summary>
+    private static async Task MergeServicesTitleColumnsAsync(AppDbContext context)
+    {
+        if (!context.Database.IsSqlite())
+            return;
+
+        var conn = context.Database.GetDbConnection();
+        var shouldClose = conn.State != System.Data.ConnectionState.Open;
+        if (shouldClose)
+            await conn.OpenAsync();
+
+        try
+        {
+            var hasMuted = false;
+            await using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = "PRAGMA table_info('SiteSettings');";
+                await using var reader = await cmd.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    if (string.Equals(reader.GetString(1), "ServicesTitleMuted", StringComparison.OrdinalIgnoreCase))
+                    {
+                        hasMuted = true;
+                        break;
+                    }
+                }
+            }
+
+            if (!hasMuted)
+                return;
+
+            await context.Database.ExecuteSqlRawAsync("""
+                UPDATE "SiteSettings"
+                SET "ServicesTitle" = TRIM(COALESCE(TRIM("ServicesTitle"), '') || ' ' || TRIM("ServicesTitleMuted"))
+                WHERE COALESCE(TRIM("ServicesTitleMuted"), '') <> '';
+                """);
+
+            await context.Database.ExecuteSqlRawAsync("""ALTER TABLE "SiteSettings" DROP COLUMN "ServicesTitleMuted";""");
+        }
+        finally
+        {
+            if (shouldClose)
+                await conn.CloseAsync();
+        }
+    }
+
+    /// <summary>
+    /// Для уже созданных БД объединяет AboutTitleMuted в AboutTitle и AboutLead в AboutDescription, удаляя лишние колонки.
+    /// </summary>
+    private static async Task MergeAboutColumnsAsync(AppDbContext context)
+    {
+        if (!context.Database.IsSqlite())
+            return;
+
+        var conn = context.Database.GetDbConnection();
+        var shouldClose = conn.State != System.Data.ConnectionState.Open;
+        if (shouldClose)
+            await conn.OpenAsync();
+
+        try
+        {
+            var hasTitleMuted = false;
+            var hasLead = false;
+            await using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = "PRAGMA table_info('SiteSettings');";
+                await using var reader = await cmd.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    var col = reader.GetString(1);
+                    if (string.Equals(col, "AboutTitleMuted", StringComparison.OrdinalIgnoreCase))
+                        hasTitleMuted = true;
+                    else if (string.Equals(col, "AboutLead", StringComparison.OrdinalIgnoreCase))
+                        hasLead = true;
+                }
+            }
+
+            if (!hasTitleMuted && !hasLead)
+                return;
+
+            if (hasTitleMuted)
+            {
+                await context.Database.ExecuteSqlRawAsync("""
+                    UPDATE "SiteSettings"
+                    SET "AboutTitle" = TRIM(COALESCE(TRIM("AboutTitle"), '') || ' ' || TRIM("AboutTitleMuted"))
+                    WHERE COALESCE(TRIM("AboutTitleMuted"), '') <> '';
+                    """);
+                await context.Database.ExecuteSqlRawAsync("""ALTER TABLE "SiteSettings" DROP COLUMN "AboutTitleMuted";""");
+            }
+
+            if (hasLead)
+            {
+                await context.Database.ExecuteSqlRawAsync("""
+                    UPDATE "SiteSettings"
+                    SET "AboutDescription" = CASE
+                        WHEN COALESCE(TRIM("AboutDescription"), '') = '' THEN TRIM("AboutLead")
+                        ELSE TRIM("AboutLead") || char(10) || char(10) || TRIM("AboutDescription")
+                    END
+                    WHERE COALESCE(TRIM("AboutLead"), '') <> '';
+                    """);
+                await context.Database.ExecuteSqlRawAsync("""ALTER TABLE "SiteSettings" DROP COLUMN "AboutLead";""");
+            }
+        }
+        finally
+        {
+            if (shouldClose)
+                await conn.CloseAsync();
+        }
+    }
+
+    /// <summary>
+    /// Для уже созданных БД объединяет GalleryTitleMuted в GalleryTitle и удаляет лишнюю колонку.
+    /// </summary>
+    private static async Task MergeGalleryTitleColumnsAsync(AppDbContext context)
+    {
+        if (!context.Database.IsSqlite())
+            return;
+
+        var conn = context.Database.GetDbConnection();
+        var shouldClose = conn.State != System.Data.ConnectionState.Open;
+        if (shouldClose)
+            await conn.OpenAsync();
+
+        try
+        {
+            var hasMuted = false;
+            await using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = "PRAGMA table_info('SiteSettings');";
+                await using var reader = await cmd.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    if (string.Equals(reader.GetString(1), "GalleryTitleMuted", StringComparison.OrdinalIgnoreCase))
+                    {
+                        hasMuted = true;
+                        break;
+                    }
+                }
+            }
+
+            if (!hasMuted)
+                return;
+
+            await context.Database.ExecuteSqlRawAsync("""
+                UPDATE "SiteSettings"
+                SET "GalleryTitle" = TRIM(COALESCE(TRIM("GalleryTitle"), '') || ' ' || TRIM("GalleryTitleMuted"))
+                WHERE COALESCE(TRIM("GalleryTitleMuted"), '') <> '';
+                """);
+
+            await context.Database.ExecuteSqlRawAsync("""ALTER TABLE "SiteSettings" DROP COLUMN "GalleryTitleMuted";""");
         }
         finally
         {

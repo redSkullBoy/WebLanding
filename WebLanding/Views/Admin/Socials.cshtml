@@ -1,0 +1,130 @@
+@model WebLanding.ViewModel.AdminSocialsViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Мессенджеры и соцсети";
+}
+
+<div class="page-head">
+  <div>
+    <h1>Мессенджеры и соцсети</h1>
+    <p>Ссылки и переключатели активности: активные значки (Telegram, VK, MAX и др.) появляются в подвале сайта.</p>
+  </div>
+</div>
+
+@if (TempData["AdminMessage"] is string msg)
+{
+  <div class="alert alert-success">@msg</div>
+}
+@if (TempData["AdminError"] is string err)
+{
+  <div class="alert alert-danger">@err</div>
+}
+
+<div class="section-card">
+  <h2>Ссылки в подвале сайта</h2>
+  <p class="section-card-sub">Включайте и настраивайте кнопки перехода в мессенджеры и социальные сети.</p>
+
+  @foreach (var social in Model.SocialLinks)
+  {
+    <div class="content-item">
+      <form asp-action="SaveSocialLink" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="Id" value="@social.Id" />
+        <div class="content-item-head">
+          <strong>
+            @social.Title
+            @if (social.IsActive && !string.IsNullOrWhiteSpace(social.Url))
+            {
+              <span class="status-badge status-completed" style="margin-left:8px;">Активна</span>
+            }
+            else
+            {
+              <span class="status-badge status-cancelled" style="margin-left:8px;">Неактивна</span>
+            }
+          </strong>
+          <div class="inline-actions">
+            <label style="font-size:12px; font-weight:600; display:flex; align-items:center; gap:6px; cursor:pointer;">
+              <input type="checkbox" name="IsActive" value="true" checked="@(social.IsActive ? "checked" : null)" /> Активна
+            </label>
+            <button class="btn btn-dark btn-sm" type="submit">Сохранить</button>
+            <button class="btn btn-danger btn-sm" type="submit" form="del-social-@social.Id">Удалить</button>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Платформа (значок)</label>
+            <select class="form-control" name="NetworkKey">
+              <option value="telegram" selected="@(social.NetworkKey == "telegram" ? "selected" : null)">Telegram</option>
+              <option value="vk" selected="@(social.NetworkKey == "vk" ? "selected" : null)">ВКонтакте (VK)</option>
+              <option value="max" selected="@(social.NetworkKey == "max" ? "selected" : null)">MAX</option>
+              <option value="whatsapp" selected="@(social.NetworkKey == "whatsapp" ? "selected" : null)">WhatsApp</option>
+              <option value="youtube" selected="@(social.NetworkKey == "youtube" ? "selected" : null)">YouTube</option>
+              <option value="instagram" selected="@(social.NetworkKey == "instagram" ? "selected" : null)">Instagram</option>
+              <option value="ok" selected="@(social.NetworkKey == "ok" ? "selected" : null)">Одноклассники</option>
+              <option value="custom" selected="@(social.NetworkKey == "custom" ? "selected" : null)">Другая ссылка</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Название (подсказка)</label>
+            <input class="form-control" name="Title" value="@social.Title" placeholder="Например: Telegram" />
+          </div>
+          <div class="form-group">
+            <label>Ссылка (URL)</label>
+            <input class="form-control" name="Url" value="@social.Url" placeholder="https://t.me/..." />
+          </div>
+          <div class="form-group">
+            <label>Порядок</label>
+            <input class="form-control" name="SortOrder" type="number" value="@social.SortOrder" />
+          </div>
+        </div>
+      </form>
+      <form id="del-social-@social.Id" asp-action="DeleteSocialLink" method="post" data-confirm="Удалить ссылку?" style="display:none;">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="@social.Id" />
+      </form>
+    </div>
+  }
+
+  <div class="content-item">
+    <form asp-action="SaveSocialLink" method="post">
+      @Html.AntiForgeryToken()
+      <input type="hidden" name="Id" value="0" />
+      <div class="content-item-head">
+        <strong>+ Добавить мессенджер или соцсеть</strong>
+        <div class="inline-actions">
+          <label style="font-size:12px; font-weight:600; display:flex; align-items:center; gap:6px; cursor:pointer;">
+            <input type="checkbox" name="IsActive" value="true" checked="checked" /> Активна
+          </label>
+          <button class="btn btn-dark btn-sm" type="submit">Добавить</button>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Платформа (значок)</label>
+          <select class="form-control" name="NetworkKey">
+            <option value="telegram">Telegram</option>
+            <option value="vk">ВКонтакте (VK)</option>
+            <option value="max">MAX</option>
+            <option value="whatsapp">WhatsApp</option>
+            <option value="youtube">YouTube</option>
+            <option value="instagram">Instagram</option>
+            <option value="ok">Одноклассники</option>
+            <option value="custom">Другая ссылка</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Название (подсказка)</label>
+          <input class="form-control" name="Title" placeholder="Если пусто — подставится по платформе" />
+        </div>
+        <div class="form-group">
+          <label>Ссылка (URL)</label>
+          <input class="form-control" name="Url" placeholder="https://t.me/... или https://vk.com/..." required />
+        </div>
+        <div class="form-group">
+          <label>Порядок</label>
+          <input class="form-control" name="SortOrder" type="number" value="@(Model.SocialLinks.Count + 1)" />
+        </div>
+      </div>
+    </form>
+  </div>
+</div>

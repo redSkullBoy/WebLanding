@@ -213,14 +213,11 @@ public class HomeController(AppDbContext db, INotificationService notifications)
             ServicesEyebrow = s.ServicesEyebrow,
             ServicesToplineNote = s.ServicesToplineNote,
             ServicesTitle = s.ServicesTitle,
-            ServicesTitleMuted = s.ServicesTitleMuted,
             ServicesSubtitle = s.ServicesSubtitle,
 
             AboutEyebrow = s.AboutEyebrow,
             AboutToplineNote = s.AboutToplineNote,
             AboutTitle = s.AboutTitle,
-            AboutTitleMuted = s.AboutTitleMuted,
-            AboutLead = s.AboutLead,
             AboutDescription = s.AboutDescription,
             AboutMainImagePath = s.AboutMainImagePath,
             AboutMainImageAlt = s.AboutMainImageAlt,
@@ -234,7 +231,6 @@ public class HomeController(AppDbContext db, INotificationService notifications)
             GalleryEyebrow = s.GalleryEyebrow,
             GalleryToplineNote = s.GalleryToplineNote,
             GalleryTitle = s.GalleryTitle,
-            GalleryTitleMuted = s.GalleryTitleMuted,
             GallerySubtitle = s.GallerySubtitle,
 
             WhyEyebrow = s.WhyEyebrow,

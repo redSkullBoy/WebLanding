@@ -160,26 +160,28 @@ public class AdminController(
     // =========================================================================
 
     [HttpGet]
-    public async Task<IActionResult> Content()
+    public IActionResult Content() => RedirectToAction(nameof(Brand));
+
+    [HttpGet]
+    public async Task<IActionResult> Brand()
     {
-        var model = new AdminContentViewModel
+        var settings = await db.SiteSettings.AsNoTracking().FirstOrDefaultAsync() ?? new SiteSettings();
+        var model = new AdminBrandViewModel
         {
-            Settings = await db.SiteSettings.AsNoTracking().FirstOrDefaultAsync() ?? new SiteSettings(),
-            Services = await db.Services.AsNoTracking().OrderBy(x => x.SortOrder).ToListAsync(),
-            Gallery = await db.GalleryPhotos.AsNoTracking().OrderBy(x => x.SortOrder).ToListAsync(),
-            Advantages = await db.Advantages.AsNoTracking().OrderBy(x => x.SortOrder).ToListAsync(),
-            Faqs = await db.Faqs.AsNoTracking().OrderBy(x => x.SortOrder).ToListAsync(),
-            Reviews = await db.Reviews.AsNoTracking().OrderBy(x => x.SortOrder).ToListAsync(),
-            Stats = await db.StatItems.AsNoTracking().OrderBy(x => x.SortOrder).ToListAsync(),
-            SocialLinks = await db.SocialLinks.AsNoTracking().OrderBy(x => x.SortOrder).ThenBy(x => x.Id).ToListAsync()
+            BrandName = settings.BrandName,
+            BrandAccent = settings.BrandAccent,
+            BrandShortLetter = settings.BrandShortLetter,
+            HeaderBookButtonText = settings.HeaderBookButtonText,
+            PageTitle = settings.PageTitle,
+            MetaDescription = settings.MetaDescription,
+            CopyrightText = settings.CopyrightText
         };
         return View(model);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveSiteTexts(
-        [Bind(Prefix = "Settings")] SiteSettings input)
+    public async Task<IActionResult> SaveBrand(AdminBrandViewModel input)
     {
         var settings = await db.SiteSettings.FirstOrDefaultAsync();
         if (settings is null)
@@ -188,16 +190,134 @@ public class AdminController(
             db.SiteSettings.Add(settings);
         }
 
-        // Метаданные и бренд
-        settings.PageTitle = input.PageTitle;
-        settings.MetaDescription = input.MetaDescription;
         settings.BrandName = input.BrandName;
         settings.BrandAccent = input.BrandAccent;
         settings.BrandShortLetter = input.BrandShortLetter;
         settings.HeaderBookButtonText = input.HeaderBookButtonText;
+        settings.PageTitle = input.PageTitle;
+        settings.MetaDescription = input.MetaDescription;
         settings.CopyrightText = input.CopyrightText;
 
-        // Hero
+        await db.SaveChangesAsync();
+        TempData["AdminMessage"] = "Бренд и метаданные сохранены.";
+        return RedirectToAction(nameof(Brand));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Contacts()
+    {
+        var settings = await db.SiteSettings.AsNoTracking().FirstOrDefaultAsync() ?? new SiteSettings();
+        var model = new AdminContactsViewModel
+        {
+            Phone = settings.Phone,
+            PhoneRaw = settings.PhoneRaw,
+            Address = settings.Address,
+            AddressShort = settings.AddressShort,
+            WorkingHours = settings.WorkingHours,
+            MapUrl = settings.MapUrl,
+            WebsiteText = settings.WebsiteText,
+            WebsiteUrl = settings.WebsiteUrl,
+            CtaEyebrow = settings.CtaEyebrow,
+            CtaTitle = settings.CtaTitle,
+            CtaDescription = settings.CtaDescription,
+            CtaButtonText = settings.CtaButtonText,
+            CtaOrbitCaption = settings.CtaOrbitCaption,
+            ContactBookButtonText = settings.ContactBookButtonText,
+            ModalKicker = settings.ModalKicker,
+            ModalTitle = settings.ModalTitle,
+            ModalTitleMuted = settings.ModalTitleMuted,
+            ExtraFieldLabel = settings.ExtraFieldLabel,
+            ExtraFieldPlaceholder = settings.ExtraFieldPlaceholder,
+            ModalDescription = settings.ModalDescription,
+            ModalSuccessTitle = settings.ModalSuccessTitle,
+            ModalSuccessMessage = settings.ModalSuccessMessage
+        };
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveContacts(AdminContactsViewModel input)
+    {
+        var settings = await db.SiteSettings.FirstOrDefaultAsync();
+        if (settings is null)
+        {
+            settings = new SiteSettings();
+            db.SiteSettings.Add(settings);
+        }
+
+        settings.Phone = input.Phone;
+        settings.PhoneRaw = input.PhoneRaw;
+        settings.Address = input.Address;
+        settings.AddressShort = input.AddressShort;
+        settings.WorkingHours = input.WorkingHours;
+        settings.MapUrl = input.MapUrl;
+        settings.WebsiteText = input.WebsiteText;
+        settings.WebsiteUrl = input.WebsiteUrl;
+        settings.CtaEyebrow = input.CtaEyebrow;
+        settings.CtaTitle = input.CtaTitle;
+        settings.CtaDescription = input.CtaDescription;
+        settings.CtaButtonText = input.CtaButtonText;
+        settings.CtaOrbitCaption = input.CtaOrbitCaption;
+        settings.ContactBookButtonText = input.ContactBookButtonText;
+        settings.ModalKicker = input.ModalKicker;
+        settings.ModalTitle = input.ModalTitle;
+        settings.ModalTitleMuted = input.ModalTitleMuted;
+        settings.ExtraFieldLabel = input.ExtraFieldLabel;
+        settings.ExtraFieldPlaceholder = input.ExtraFieldPlaceholder;
+        settings.ModalDescription = input.ModalDescription;
+        settings.ModalSuccessTitle = input.ModalSuccessTitle;
+        settings.ModalSuccessMessage = input.ModalSuccessMessage;
+
+        await db.SaveChangesAsync();
+        TempData["AdminMessage"] = "Контакты, CTA и форма записи сохранены.";
+        return RedirectToAction(nameof(Contacts));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Socials()
+    {
+        var model = new AdminSocialsViewModel
+        {
+            SocialLinks = await db.SocialLinks.AsNoTracking().OrderBy(x => x.SortOrder).ThenBy(x => x.Id).ToListAsync()
+        };
+        return View(model);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Hero()
+    {
+        var settings = await db.SiteSettings.AsNoTracking().FirstOrDefaultAsync() ?? new SiteSettings();
+        var model = new AdminHeroViewModel
+        {
+            HeroEyebrow = settings.HeroEyebrow,
+            HeroEyebrowLocation = settings.HeroEyebrowLocation,
+            HeroTitle = settings.HeroTitle,
+            HeroLead = settings.HeroLead,
+            HeroPrimaryButtonText = settings.HeroPrimaryButtonText,
+            HeroCallButtonText = settings.HeroCallButtonText,
+            HeroNote = settings.HeroNote,
+            HeroImagePath = settings.HeroImagePath,
+            HeroImageAlt = settings.HeroImageAlt,
+            HeroSideCaption = settings.HeroSideCaption,
+            RatingBadgeValue = settings.RatingBadgeValue,
+            RatingBadgeLabel = settings.RatingBadgeLabel,
+            Stats = await db.StatItems.AsNoTracking().OrderBy(x => x.SortOrder).ToListAsync()
+        };
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveHero(AdminHeroViewModel input)
+    {
+        var settings = await db.SiteSettings.FirstOrDefaultAsync();
+        if (settings is null)
+        {
+            settings = new SiteSettings();
+            db.SiteSettings.Add(settings);
+        }
+
         settings.HeroEyebrow = input.HeroEyebrow;
         settings.HeroEyebrowLocation = input.HeroEyebrowLocation;
         settings.HeroTitle = input.HeroTitle;
@@ -210,31 +330,158 @@ public class AdminController(
         settings.RatingBadgeValue = input.RatingBadgeValue;
         settings.RatingBadgeLabel = input.RatingBadgeLabel;
 
-        // Заголовки разделов и блок «О нас»
+        await db.SaveChangesAsync();
+        TempData["AdminMessage"] = "Главный экран (Hero) сохранён.";
+        return RedirectToAction(nameof(Hero));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Services()
+    {
+        var settings = await db.SiteSettings.AsNoTracking().FirstOrDefaultAsync() ?? new SiteSettings();
+        var model = new AdminServicesViewModel
+        {
+            ServicesEyebrow = settings.ServicesEyebrow,
+            ServicesToplineNote = settings.ServicesToplineNote,
+            ServicesTitle = settings.ServicesTitle,
+            ServicesSubtitle = settings.ServicesSubtitle,
+            Services = await db.Services.AsNoTracking().OrderBy(x => x.SortOrder).ToListAsync()
+        };
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveServicesHeader(AdminServicesViewModel input)
+    {
+        var settings = await db.SiteSettings.FirstOrDefaultAsync();
+        if (settings is null)
+        {
+            settings = new SiteSettings();
+            db.SiteSettings.Add(settings);
+        }
+
         settings.ServicesEyebrow = input.ServicesEyebrow;
         settings.ServicesToplineNote = input.ServicesToplineNote;
         settings.ServicesTitle = input.ServicesTitle;
-        settings.ServicesTitleMuted = input.ServicesTitleMuted;
         settings.ServicesSubtitle = input.ServicesSubtitle;
+
+        await db.SaveChangesAsync();
+        TempData["AdminMessage"] = "Заголовок и описание раздела услуг сохранены.";
+        return RedirectToAction(nameof(Services));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> About()
+    {
+        var settings = await db.SiteSettings.AsNoTracking().FirstOrDefaultAsync() ?? new SiteSettings();
+        var model = new AdminAboutViewModel
+        {
+            AboutEyebrow = settings.AboutEyebrow,
+            AboutToplineNote = settings.AboutToplineNote,
+            AboutTitle = settings.AboutTitle,
+            AboutDescription = settings.AboutDescription,
+            AboutStampNumber = settings.AboutStampNumber,
+            AboutStampLabel = settings.AboutStampLabel,
+            AboutTagsRaw = settings.AboutTagsRaw,
+            AboutLinkText = settings.AboutLinkText,
+            AboutMainImagePath = settings.AboutMainImagePath,
+            AboutMainImageAlt = settings.AboutMainImageAlt,
+            AboutSmallImagePath = settings.AboutSmallImagePath,
+            AboutSmallImageAlt = settings.AboutSmallImageAlt
+        };
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveAbout(AdminAboutViewModel input)
+    {
+        var settings = await db.SiteSettings.FirstOrDefaultAsync();
+        if (settings is null)
+        {
+            settings = new SiteSettings();
+            db.SiteSettings.Add(settings);
+        }
 
         settings.AboutEyebrow = input.AboutEyebrow;
         settings.AboutToplineNote = input.AboutToplineNote;
         settings.AboutTitle = input.AboutTitle;
-        settings.AboutTitleMuted = input.AboutTitleMuted;
-        settings.AboutLead = input.AboutLead;
         settings.AboutDescription = input.AboutDescription;
-        settings.AboutMainImageAlt = input.AboutMainImageAlt;
-        settings.AboutSmallImageAlt = input.AboutSmallImageAlt;
         settings.AboutStampNumber = input.AboutStampNumber;
         settings.AboutStampLabel = input.AboutStampLabel;
         settings.AboutTagsRaw = input.AboutTagsRaw;
         settings.AboutLinkText = input.AboutLinkText;
+        settings.AboutMainImageAlt = input.AboutMainImageAlt;
+        settings.AboutSmallImageAlt = input.AboutSmallImageAlt;
+
+        await db.SaveChangesAsync();
+        TempData["AdminMessage"] = "Блок «О нас» сохранён.";
+        return RedirectToAction(nameof(About));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Gallery()
+    {
+        var settings = await db.SiteSettings.AsNoTracking().FirstOrDefaultAsync() ?? new SiteSettings();
+        var model = new AdminGalleryViewModel
+        {
+            GalleryEyebrow = settings.GalleryEyebrow,
+            GalleryToplineNote = settings.GalleryToplineNote,
+            GalleryTitle = settings.GalleryTitle,
+            GallerySubtitle = settings.GallerySubtitle,
+            Gallery = await db.GalleryPhotos.AsNoTracking().OrderBy(x => x.SortOrder).ToListAsync()
+        };
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveGalleryHeader(AdminGalleryViewModel input)
+    {
+        var settings = await db.SiteSettings.FirstOrDefaultAsync();
+        if (settings is null)
+        {
+            settings = new SiteSettings();
+            db.SiteSettings.Add(settings);
+        }
 
         settings.GalleryEyebrow = input.GalleryEyebrow;
         settings.GalleryToplineNote = input.GalleryToplineNote;
         settings.GalleryTitle = input.GalleryTitle;
-        settings.GalleryTitleMuted = input.GalleryTitleMuted;
         settings.GallerySubtitle = input.GallerySubtitle;
+
+        await db.SaveChangesAsync();
+        TempData["AdminMessage"] = "Заголовок и описание раздела «Фото сервиса» сохранены.";
+        return RedirectToAction(nameof(Gallery));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Why()
+    {
+        var settings = await db.SiteSettings.AsNoTracking().FirstOrDefaultAsync() ?? new SiteSettings();
+        var model = new AdminWhyViewModel
+        {
+            WhyEyebrow = settings.WhyEyebrow,
+            WhyToplineNote = settings.WhyToplineNote,
+            WhyTitle = settings.WhyTitle,
+            WhyTitleAccent = settings.WhyTitleAccent,
+            WhySubtitle = settings.WhySubtitle,
+            Advantages = await db.Advantages.AsNoTracking().OrderBy(x => x.SortOrder).ToListAsync()
+        };
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveWhyHeader(AdminWhyViewModel input)
+    {
+        var settings = await db.SiteSettings.FirstOrDefaultAsync();
+        if (settings is null)
+        {
+            settings = new SiteSettings();
+            db.SiteSettings.Add(settings);
+        }
 
         settings.WhyEyebrow = input.WhyEyebrow;
         settings.WhyToplineNote = input.WhyToplineNote;
@@ -242,11 +489,81 @@ public class AdminController(
         settings.WhyTitleAccent = input.WhyTitleAccent;
         settings.WhySubtitle = input.WhySubtitle;
 
+        await db.SaveChangesAsync();
+        TempData["AdminMessage"] = "Заголовок и описание раздела «Почему мы» сохранены.";
+        return RedirectToAction(nameof(Why));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Faq()
+    {
+        var settings = await db.SiteSettings.AsNoTracking().FirstOrDefaultAsync() ?? new SiteSettings();
+        var model = new AdminFaqViewModel
+        {
+            FaqEyebrow = settings.FaqEyebrow,
+            FaqTitle = settings.FaqTitle,
+            FaqTitleMuted = settings.FaqTitleMuted,
+            FaqSubtitle = settings.FaqSubtitle,
+            FaqButtonText = settings.FaqButtonText,
+            Faqs = await db.Faqs.AsNoTracking().OrderBy(x => x.SortOrder).ToListAsync()
+        };
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveFaqHeader(AdminFaqViewModel input)
+    {
+        var settings = await db.SiteSettings.FirstOrDefaultAsync();
+        if (settings is null)
+        {
+            settings = new SiteSettings();
+            db.SiteSettings.Add(settings);
+        }
+
         settings.FaqEyebrow = input.FaqEyebrow;
         settings.FaqTitle = input.FaqTitle;
         settings.FaqTitleMuted = input.FaqTitleMuted;
         settings.FaqSubtitle = input.FaqSubtitle;
         settings.FaqButtonText = input.FaqButtonText;
+
+        await db.SaveChangesAsync();
+        TempData["AdminMessage"] = "Заголовок и описание раздела «Частые вопросы» сохранены.";
+        return RedirectToAction(nameof(Faq));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Reviews()
+    {
+        var settings = await db.SiteSettings.AsNoTracking().FirstOrDefaultAsync() ?? new SiteSettings();
+        var model = new AdminReviewsViewModel
+        {
+            ReviewsEyebrow = settings.ReviewsEyebrow,
+            ReviewsToplineNote = settings.ReviewsToplineNote,
+            ReviewsTitle = settings.ReviewsTitle,
+            ReviewsTitleMuted = settings.ReviewsTitleMuted,
+            ReviewsSubtitle = settings.ReviewsSubtitle,
+            RatingScore = settings.RatingScore,
+            RatingSummaryText = settings.RatingSummaryText,
+            RatingSourceText = settings.RatingSourceText,
+            ExternalReviewsUrl = settings.ExternalReviewsUrl,
+            ReviewsBottomNote = settings.ReviewsBottomNote,
+            ReviewsBottomLinkText = settings.ReviewsBottomLinkText,
+            Reviews = await db.Reviews.AsNoTracking().OrderBy(x => x.SortOrder).ToListAsync()
+        };
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveReviewsHeader(AdminReviewsViewModel input)
+    {
+        var settings = await db.SiteSettings.FirstOrDefaultAsync();
+        if (settings is null)
+        {
+            settings = new SiteSettings();
+            db.SiteSettings.Add(settings);
+        }
 
         settings.ReviewsEyebrow = input.ReviewsEyebrow;
         settings.ReviewsToplineNote = input.ReviewsToplineNote;
@@ -260,35 +577,9 @@ public class AdminController(
         settings.ReviewsBottomNote = input.ReviewsBottomNote;
         settings.ReviewsBottomLinkText = input.ReviewsBottomLinkText;
 
-        // Контакты и CTA
-        settings.CtaEyebrow = input.CtaEyebrow;
-        settings.CtaTitle = input.CtaTitle;
-        settings.CtaDescription = input.CtaDescription;
-        settings.CtaButtonText = input.CtaButtonText;
-        settings.CtaOrbitCaption = input.CtaOrbitCaption;
-        settings.Address = input.Address;
-        settings.AddressShort = input.AddressShort;
-        settings.MapUrl = input.MapUrl;
-        settings.WorkingHours = input.WorkingHours;
-        settings.Phone = input.Phone;
-        settings.PhoneRaw = input.PhoneRaw;
-        settings.WebsiteText = input.WebsiteText;
-        settings.WebsiteUrl = input.WebsiteUrl;
-        settings.ContactBookButtonText = input.ContactBookButtonText;
-
-        // Модалка записи
-        settings.ModalKicker = input.ModalKicker;
-        settings.ModalTitle = input.ModalTitle;
-        settings.ModalTitleMuted = input.ModalTitleMuted;
-        settings.ModalDescription = input.ModalDescription;
-        settings.ExtraFieldLabel = input.ExtraFieldLabel;
-        settings.ExtraFieldPlaceholder = input.ExtraFieldPlaceholder;
-        settings.ModalSuccessTitle = input.ModalSuccessTitle;
-        settings.ModalSuccessMessage = input.ModalSuccessMessage;
-
         await db.SaveChangesAsync();
-        TempData["AdminMessage"] = "Тексты и контакты сайта сохранены.";
-        return RedirectToAction(nameof(Content));
+        TempData["AdminMessage"] = "Заголовок и настройки рейтинга раздела «Отзывы» сохранены.";
+        return RedirectToAction(nameof(Reviews));
     }
 
     [HttpPost]
@@ -324,7 +615,7 @@ public class AdminController(
         }
 
         await db.SaveChangesAsync();
-        return RedirectToAction(nameof(Content));
+        return RedirectToAction(nameof(Services));
     }
 
     [HttpPost]
@@ -338,7 +629,7 @@ public class AdminController(
             await db.SaveChangesAsync();
             TempData["AdminMessage"] = "Услуга удалена.";
         }
-        return RedirectToAction(nameof(Content));
+        return RedirectToAction(nameof(Services));
     }
 
     [HttpPost]
@@ -354,7 +645,7 @@ public class AdminController(
             TempData["AdminMessage"] = "Фотография обновлена.";
             await db.SaveChangesAsync();
         }
-        return RedirectToAction(nameof(Content));
+        return RedirectToAction(nameof(Gallery));
     }
 
     [HttpPost]
@@ -368,7 +659,7 @@ public class AdminController(
             await db.SaveChangesAsync();
             TempData["AdminMessage"] = "Фотография удалена.";
         }
-        return RedirectToAction(nameof(Content));
+        return RedirectToAction(nameof(Gallery));
     }
 
     [HttpPost]
@@ -393,7 +684,7 @@ public class AdminController(
         }
 
         await db.SaveChangesAsync();
-        return RedirectToAction(nameof(Content));
+        return RedirectToAction(nameof(Why));
     }
 
     [HttpPost]
@@ -407,7 +698,7 @@ public class AdminController(
             await db.SaveChangesAsync();
             TempData["AdminMessage"] = "Преимущество удалено.";
         }
-        return RedirectToAction(nameof(Content));
+        return RedirectToAction(nameof(Why));
     }
 
     [HttpPost]
@@ -433,7 +724,7 @@ public class AdminController(
         }
 
         await db.SaveChangesAsync();
-        return RedirectToAction(nameof(Content));
+        return RedirectToAction(nameof(Faq));
     }
 
     [HttpPost]
@@ -447,7 +738,7 @@ public class AdminController(
             await db.SaveChangesAsync();
             TempData["AdminMessage"] = "Вопрос FAQ удалён.";
         }
-        return RedirectToAction(nameof(Content));
+        return RedirectToAction(nameof(Faq));
     }
 
     [HttpPost]
@@ -476,7 +767,7 @@ public class AdminController(
         }
 
         await db.SaveChangesAsync();
-        return RedirectToAction(nameof(Content));
+        return RedirectToAction(nameof(Reviews));
     }
 
     [HttpPost]
@@ -490,7 +781,7 @@ public class AdminController(
             await db.SaveChangesAsync();
             TempData["AdminMessage"] = "Отзыв удалён.";
         }
-        return RedirectToAction(nameof(Content));
+        return RedirectToAction(nameof(Reviews));
     }
 
     [HttpPost]
@@ -516,7 +807,7 @@ public class AdminController(
         }
 
         await db.SaveChangesAsync();
-        return RedirectToAction(nameof(Content));
+        return RedirectToAction(nameof(Hero));
     }
 
     [HttpPost]
@@ -530,7 +821,7 @@ public class AdminController(
             await db.SaveChangesAsync();
             TempData["AdminMessage"] = "Показатель статистики удалён.";
         }
-        return RedirectToAction(nameof(Content));
+        return RedirectToAction(nameof(Hero));
     }
 
     [HttpPost]
@@ -577,7 +868,7 @@ public class AdminController(
         }
 
         await db.SaveChangesAsync();
-        return RedirectToAction(nameof(Content));
+        return RedirectToAction(nameof(Socials));
     }
 
     [HttpPost]
@@ -591,7 +882,7 @@ public class AdminController(
             await db.SaveChangesAsync();
             TempData["AdminMessage"] = "Ссылка на мессенджер/соцсеть удалена.";
         }
-        return RedirectToAction(nameof(Content));
+        return RedirectToAction(nameof(Socials));
     }
 
     private static string GetDefaultSocialTitle(string key) => key switch

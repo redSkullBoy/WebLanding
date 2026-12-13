@@ -1,0 +1,119 @@
+@model WebLanding.ViewModel.AdminGalleryViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Фото сервиса";
+}
+
+<div class="page-head">
+  <div>
+    <h1>Фото сервиса</h1>
+    <p>Управляйте заголовком раздела и фотографиями галереи на главной странице.</p>
+  </div>
+</div>
+
+@if (TempData["AdminMessage"] is string msg)
+{
+  <div class="alert alert-success">@msg</div>
+}
+@if (TempData["AdminError"] is string err)
+{
+  <div class="alert alert-danger">@err</div>
+}
+
+<div class="section-card">
+  <h2>Заголовок и описание раздела «Фото сервиса»</h2>
+  <p class="section-card-sub">Тексты, которые отображаются в шапке галереи на главной странице.</p>
+
+  <form asp-action="SaveGalleryHeader" method="post">
+    @Html.AntiForgeryToken()
+    <div class="form-grid">
+      <div class="form-group">
+        <label asp-for="GalleryEyebrow">Галерея — метка</label>
+        <input class="form-control" asp-for="GalleryEyebrow" />
+      </div>
+      <div class="form-group">
+        <label asp-for="GalleryToplineNote">Галерея — подпись</label>
+        <input class="form-control" asp-for="GalleryToplineNote" />
+      </div>
+      <div class="form-group full">
+        <label asp-for="GalleryTitle">Галерея — заголовок</label>
+        <input class="form-control" asp-for="GalleryTitle" />
+      </div>
+      <div class="form-group full">
+        <label asp-for="GallerySubtitle">Галерея — описание</label>
+        <textarea class="form-control" asp-for="GallerySubtitle"></textarea>
+      </div>
+    </div>
+    <div class="inline-actions" style="margin-top:16px;">
+      <button class="btn btn-dark" type="submit">Сохранить заголовок раздела</button>
+    </div>
+  </form>
+</div>
+
+<div class="section-card">
+  <h2>Фотографии сервиса (галерея)</h2>
+  <p class="section-card-sub">Загружайте новые фотографии с компьютера, меняйте порядок, подпись (alt) и размер.</p>
+
+  @foreach (var photo in Model.Gallery)
+  {
+    <div class="content-item">
+      <form asp-action="SaveGalleryPhoto" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="@photo.Id" />
+
+        <div class="content-item-head">
+          <div class="inline-actions">
+            <img class="thumb-preview" data-upload-preview src="@photo.ImagePath" alt="@photo.AltText" />
+            <strong>Фото #@photo.Id</strong>
+          </div>
+          <div class="inline-actions">
+            <label style="font-size:12px; font-weight:600; display:flex; align-items:center; gap:6px;">
+              <input type="checkbox" name="isLarge" value="true" checked="@(photo.IsLarge ? "checked" : null)" /> Крупное
+            </label>
+            <button class="btn btn-dark btn-sm" type="submit">Сохранить</button>
+            <button class="btn btn-danger btn-sm" type="submit" form="del-photo-@photo.Id">Удалить</button>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group"><label>Описание (alt)</label><input class="form-control" name="altText" value="@photo.AltText" /></div>
+          <div class="form-group"><label>Порядок</label><input class="form-control" name="sortOrder" type="number" value="@photo.SortOrder" /></div>
+          <div class="form-group full upload-box" data-upload-target="gallery" data-upload-id="@photo.Id">
+            <label>Заменить фото</label>
+            <div class="inline-actions">
+              <input type="file" accept="image/*" data-upload-file />
+              <button class="btn btn-dark btn-sm" type="button" data-upload-button>Загрузить</button>
+              <span class="upload-status" data-upload-status aria-live="polite"></span>
+            </div>
+          </div>
+        </div>
+      </form>
+      <form id="del-photo-@photo.Id" asp-action="DeleteGalleryPhoto" method="post" data-confirm="Удалить фото?" style="display:none;">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="@photo.Id" />
+      </form>
+    </div>
+  }
+
+  <div class="content-item upload-box" data-upload-target="gallery" data-upload-id="0">
+    <div class="content-item-head">
+      <strong>+ Добавить новое фото</strong>
+    </div>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label>Файл изображения</label>
+        <div class="inline-actions">
+          <input type="file" accept="image/*" data-upload-file />
+          <button class="btn btn-dark btn-sm" type="button" data-upload-button>Загрузить</button>
+          <span class="upload-status" data-upload-status aria-live="polite"></span>
+        </div>
+      </div>
+      <div class="form-group"><label>Порядок</label><input class="form-control" data-upload-field="sortOrder" type="number" value="@(Model.Gallery.Count + 1)" /></div>
+      <div class="form-group full"><label>Описание (alt)</label><input class="form-control" data-upload-field="altText" placeholder="Описание фотографии" /></div>
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+  <script src="~/js/content.js" asp-append-version="true"></script>
+}

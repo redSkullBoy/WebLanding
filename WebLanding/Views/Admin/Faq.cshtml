@@ -1,0 +1,105 @@
+@model WebLanding.ViewModel.AdminFaqViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Частые вопросы";
+}
+
+<div class="page-head">
+  <div>
+    <h1>Частые вопросы (FAQ)</h1>
+    <p>Управляйте заголовком раздела и списком вопросов-ответов на главной странице.</p>
+  </div>
+</div>
+
+@if (TempData["AdminMessage"] is string msg)
+{
+  <div class="alert alert-success">@msg</div>
+}
+@if (TempData["AdminError"] is string err)
+{
+  <div class="alert alert-danger">@err</div>
+}
+
+<div class="section-card">
+  <h2>Заголовок и настройки раздела «Частые вопросы»</h2>
+  <p class="section-card-sub">Тексты и кнопка звонка в блоке FAQ на главной странице.</p>
+
+  <form asp-action="SaveFaqHeader" method="post">
+    @Html.AntiForgeryToken()
+    <div class="form-grid">
+      <div class="form-group">
+        <label asp-for="FaqEyebrow">FAQ — метка</label>
+        <input class="form-control" asp-for="FaqEyebrow" />
+      </div>
+      <div class="form-group">
+        <label asp-for="FaqButtonText">FAQ — кнопка звонка</label>
+        <input class="form-control" asp-for="FaqButtonText" />
+      </div>
+      <div class="form-group">
+        <label asp-for="FaqTitle">FAQ — заголовок</label>
+        <input class="form-control" asp-for="FaqTitle" />
+      </div>
+      <div class="form-group">
+        <label asp-for="FaqTitleMuted">FAQ — заголовок (часть 2)</label>
+        <input class="form-control" asp-for="FaqTitleMuted" />
+      </div>
+      <div class="form-group full">
+        <label asp-for="FaqSubtitle">FAQ — описание</label>
+        <textarea class="form-control" asp-for="FaqSubtitle"></textarea>
+      </div>
+    </div>
+    <div class="inline-actions" style="margin-top:16px;">
+      <button class="btn btn-dark" type="submit">Сохранить заголовок раздела</button>
+    </div>
+  </form>
+</div>
+
+<div class="section-card">
+  <h2>Вопросы и ответы</h2>
+  <p class="section-card-sub">Добавляйте, редактируйте и меняйте порядок вопросов. Можно отметить вопрос, который открыт по умолчанию.</p>
+
+  @foreach (var faq in Model.Faqs)
+  {
+    <div class="content-item">
+      <form asp-action="SaveFaq" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="Id" value="@faq.Id" />
+        <div class="content-item-head">
+          <strong>#@faq.Id — @faq.Question</strong>
+          <div class="inline-actions">
+            <label style="font-size:12px; font-weight:600; display:flex; align-items:center; gap:6px;">
+              <input type="checkbox" name="IsOpenByDefault" value="true" checked="@(faq.IsOpenByDefault ? "checked" : null)" /> Открыт сразу
+            </label>
+            <button class="btn btn-dark btn-sm" type="submit">Сохранить</button>
+            <button class="btn btn-danger btn-sm" type="submit" form="del-faq-@faq.Id">Удалить</button>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group"><label>Вопрос</label><input class="form-control" name="Question" value="@faq.Question" required /></div>
+          <div class="form-group"><label>Порядок</label><input class="form-control" name="SortOrder" type="number" value="@faq.SortOrder" /></div>
+          <div class="form-group full"><label>Ответ</label><textarea class="form-control" name="Answer" required>@faq.Answer</textarea></div>
+        </div>
+      </form>
+      <form id="del-faq-@faq.Id" asp-action="DeleteFaq" method="post" data-confirm="Удалить вопрос?" style="display:none;">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="@faq.Id" />
+      </form>
+    </div>
+  }
+
+  <div class="content-item">
+    <form asp-action="SaveFaq" method="post">
+      @Html.AntiForgeryToken()
+      <input type="hidden" name="Id" value="0" />
+      <div class="content-item-head">
+        <strong>+ Добавить вопрос FAQ</strong>
+        <button class="btn btn-dark btn-sm" type="submit">Добавить</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label>Вопрос</label><input class="form-control" name="Question" required /></div>
+        <div class="form-group"><label>Порядок</label><input class="form-control" name="SortOrder" type="number" value="@(Model.Faqs.Count + 1)" /></div>
+        <div class="form-group full"><label>Ответ</label><textarea class="form-control" name="Answer" required></textarea></div>
+      </div>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,101 @@
+@model WebLanding.ViewModel.AdminReviewsViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Отзывы";
+}
+
+<div class="page-head">
+  <div>
+    <h1>Отзывы</h1>
+    <p>Управляйте заголовком, сводным рейтингом и отзывами клиентов на главной странице.</p>
+  </div>
+</div>
+
+@if (TempData["AdminMessage"] is string msg)
+{
+  <div class="alert alert-success">@msg</div>
+}
+@if (TempData["AdminError"] is string err)
+{
+  <div class="alert alert-danger">@err</div>
+}
+
+<div class="section-card">
+  <h2>Заголовок раздела и сводный рейтинг</h2>
+  <p class="section-card-sub">Тексты шапки блока «Отзывы», показатели рейтинга и ссылка на внешние отзывы.</p>
+
+  <form asp-action="SaveReviewsHeader" method="post">
+    @Html.AntiForgeryToken()
+    <div class="form-grid">
+      <div class="form-group"><label asp-for="ReviewsEyebrow">Отзывы — метка</label><input class="form-control" asp-for="ReviewsEyebrow" /></div>
+      <div class="form-group"><label asp-for="ReviewsToplineNote">Отзывы — подпись</label><input class="form-control" asp-for="ReviewsToplineNote" /></div>
+      <div class="form-group"><label asp-for="ReviewsTitle">Отзывы — заголовок</label><input class="form-control" asp-for="ReviewsTitle" /></div>
+      <div class="form-group"><label asp-for="ReviewsTitleMuted">Отзывы — заголовок (часть 2)</label><input class="form-control" asp-for="ReviewsTitleMuted" /></div>
+      <div class="form-group full"><label asp-for="ReviewsSubtitle">Отзывы — описание</label><textarea class="form-control" asp-for="ReviewsSubtitle"></textarea></div>
+      <div class="form-group"><label asp-for="RatingScore">Рейтинг (число)</label><input class="form-control" asp-for="RatingScore" /></div>
+      <div class="form-group"><label asp-for="RatingSummaryText">Текст под рейтингом</label><input class="form-control" asp-for="RatingSummaryText" /></div>
+      <div class="form-group"><label asp-for="RatingSourceText">Источник рейтинга</label><input class="form-control" asp-for="RatingSourceText" /></div>
+      <div class="form-group"><label asp-for="ExternalReviewsUrl">Ссылка на все отзывы</label><input class="form-control" asp-for="ExternalReviewsUrl" /></div>
+      <div class="form-group"><label asp-for="ReviewsBottomNote">Нижняя подпись</label><input class="form-control" asp-for="ReviewsBottomNote" /></div>
+      <div class="form-group"><label asp-for="ReviewsBottomLinkText">Текст ссылки внизу</label><input class="form-control" asp-for="ReviewsBottomLinkText" /></div>
+    </div>
+    <div class="inline-actions" style="margin-top:16px;">
+      <button class="btn btn-dark" type="submit">Сохранить заголовок и рейтинг</button>
+    </div>
+  </form>
+</div>
+
+<div class="section-card">
+  <h2>Отзывы клиентов</h2>
+  <p class="section-card-sub">Имена, оценки, тексты отзывов и порядок отображения на лендинге.</p>
+
+  @foreach (var review in Model.Reviews)
+  {
+    <div class="content-item">
+      <form asp-action="SaveReview" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="Id" value="@review.Id" />
+        <div class="content-item-head">
+          <strong>#@review.Id — @review.AuthorName</strong>
+          <div class="inline-actions">
+            <button class="btn btn-dark btn-sm" type="submit">Сохранить</button>
+            <button class="btn btn-danger btn-sm" type="submit" form="del-rev-@review.Id">Удалить</button>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group"><label>Имя автора</label><input class="form-control" name="AuthorName" value="@review.AuthorName" required /></div>
+          <div class="form-group"><label>Инициалы</label><input class="form-control" name="AuthorInitials" value="@review.AuthorInitials" /></div>
+          <div class="form-group"><label>Дата / авто</label><input class="form-control" name="DateText" value="@review.DateText" /></div>
+          <div class="form-group"><label>Оценка (1–5)</label><input class="form-control" name="Rating" type="number" min="1" max="5" value="@review.Rating" /></div>
+          <div class="form-group"><label>Цвет аватара (класс)</label><input class="form-control" name="AvatarColorClass" value="@review.AvatarColorClass" placeholder="avatar-peach / avatar-blue / avatar-green" /></div>
+          <div class="form-group"><label>Порядок</label><input class="form-control" name="SortOrder" type="number" value="@review.SortOrder" /></div>
+          <div class="form-group full"><label>Текст отзыва</label><textarea class="form-control" name="Text" required>@review.Text</textarea></div>
+        </div>
+      </form>
+      <form id="del-rev-@review.Id" asp-action="DeleteReview" method="post" data-confirm="Удалить отзыв?" style="display:none;">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="@review.Id" />
+      </form>
+    </div>
+  }
+
+  <div class="content-item">
+    <form asp-action="SaveReview" method="post">
+      @Html.AntiForgeryToken()
+      <input type="hidden" name="Id" value="0" />
+      <div class="content-item-head">
+        <strong>+ Добавить отзыв</strong>
+        <button class="btn btn-dark btn-sm" type="submit">Добавить</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label>Имя автора</label><input class="form-control" name="AuthorName" required /></div>
+        <div class="form-group"><label>Инициалы</label><input class="form-control" name="AuthorInitials" placeholder="ИП" /></div>
+        <div class="form-group"><label>Дата / авто</label><input class="form-control" name="DateText" placeholder="12 октября" /></div>
+        <div class="form-group"><label>Оценка (1–5)</label><input class="form-control" name="Rating" type="number" min="1" max="5" value="5" /></div>
+        <div class="form-group"><label>Цвет аватара</label><input class="form-control" name="AvatarColorClass" placeholder="avatar-blue" /></div>
+        <div class="form-group"><label>Порядок</label><input class="form-control" name="SortOrder" type="number" value="@(Model.Reviews.Count + 1)" /></div>
+        <div class="form-group full"><label>Текст отзыва</label><textarea class="form-control" name="Text" required></textarea></div>
+      </div>
+    </form>
+  </div>
+</div>

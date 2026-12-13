@@ -16,6 +16,19 @@
   });
 
   // ---------------------------------------------------------------------------
+  // Показ/скрытие полей приоритетной услуги при переключении галочки «Приоритетная».
+  // ---------------------------------------------------------------------------
+  document.addEventListener('change', function (event) {
+    var toggle = event.target;
+    if (!toggle || !toggle.matches('[data-featured-toggle]')) return;
+    var card = toggle.closest('.content-item');
+    var block = card && card.querySelector('[data-featured-fields]');
+    if (block) {
+      block.hidden = !toggle.checked;
+    }
+  });
+
+  // ---------------------------------------------------------------------------
   // Аккордеон: открыта только одна панель, выбор запоминается на время сессии.
   // ---------------------------------------------------------------------------
   (function initAccordion() {
