@@ -17,7 +17,7 @@ public class AccountController(AppDbContext db) : Controller
     public IActionResult Login(string? returnUrl = null)
     {
         if (User.Identity?.IsAuthenticated == true)
-            return RedirectToAction("Index", "Admin");
+            return RedirectToAction("Index", "AdminLeads");
 
         return View(new LoginViewModel { ReturnUrl = returnUrl });
     }
@@ -69,7 +69,7 @@ public class AccountController(AppDbContext db) : Controller
         if (!string.IsNullOrWhiteSpace(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
             return Redirect(model.ReturnUrl);
 
-        return RedirectToAction("Index", "Admin");
+        return RedirectToAction("Index", "AdminLeads");
     }
 
     [HttpPost]

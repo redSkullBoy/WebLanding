@@ -90,4 +90,54 @@
       });
     });
   })();
+
+  // Выпадающий список разделов контента в шапке админки
+  (function initAdminDropdown() {
+    var dropdowns = document.querySelectorAll('[data-admin-dropdown]');
+    if (!dropdowns.length) return;
+
+    function closeAll(except) {
+      dropdowns.forEach(function (dd) {
+        if (dd === except) return;
+        dd.classList.remove('is-open');
+        var btn = dd.querySelector('[data-dropdown-toggle]');
+        var menu = dd.querySelector('[data-dropdown-menu]');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+        if (menu) menu.hidden = true;
+      });
+    }
+
+    dropdowns.forEach(function (dd) {
+      var btn = dd.querySelector('[data-dropdown-toggle]');
+      var menu = dd.querySelector('[data-dropdown-menu]');
+      if (!btn || !menu) return;
+
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var isOpen = dd.classList.contains('is-open');
+        closeAll(dd);
+        if (isOpen) {
+          dd.classList.remove('is-open');
+          btn.setAttribute('aria-expanded', 'false');
+          menu.hidden = true;
+        } else {
+          dd.classList.add('is-open');
+          btn.setAttribute('aria-expanded', 'true');
+          menu.hidden = false;
+        }
+      });
+    });
+
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('[data-admin-dropdown]')) {
+        closeAll(null);
+      }
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        closeAll(null);
+      }
+    });
+  })();
 })();

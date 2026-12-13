@@ -11,28 +11,58 @@
 </head>
 <body>
   @{
+      var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
       var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+      var isContentSection = currentController == "AdminContent";
+      var contentTitles = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+      {
+          ["Brand"] = "Бренд и SEO",
+          ["Hero"] = "Главный экран",
+          ["Services"] = "Услуги",
+          ["About"] = "О нас",
+          ["Gallery"] = "Фото сервиса",
+          ["Why"] = "Почему мы",
+          ["Faq"] = "Частые вопросы",
+          ["Reviews"] = "Отзывы",
+          ["Contacts"] = "Контакты и форма",
+          ["Socials"] = "Соцсети"
+      };
+      var contentButtonLabel = isContentSection && contentTitles.TryGetValue(currentAction, out var activeLabel)
+          ? $"Контент: {activeLabel}"
+          : "Контент сайта";
   }
   <header class="admin-header">
     <div class="admin-container admin-header-inner">
-      <a class="admin-brand" asp-controller="Admin" asp-action="Index">
+      <a class="admin-brand" asp-controller="AdminLeads" asp-action="Index">
         <span>WebLanding</span>
         <span class="admin-brand-badge">Админка</span>
       </a>
 
       <nav class="admin-nav" aria-label="Разделы админки">
-        <a class="admin-nav-link @(currentAction == "Index" ? "is-active" : "")" asp-controller="Admin" asp-action="Index">Заявки</a>
-        <a class="admin-nav-link @(currentAction == "Settings" ? "is-active" : "")" asp-controller="Admin" asp-action="Settings">Настройки и боты</a>
-        <a class="admin-nav-link @(currentAction == "Brand" ? "is-active" : "")" asp-controller="Admin" asp-action="Brand">Бренд и SEO</a>
-        <a class="admin-nav-link @(currentAction == "Hero" ? "is-active" : "")" asp-controller="Admin" asp-action="Hero">Главный экран</a>
-        <a class="admin-nav-link @(currentAction == "Services" ? "is-active" : "")" asp-controller="Admin" asp-action="Services">Услуги</a>
-        <a class="admin-nav-link @(currentAction == "About" ? "is-active" : "")" asp-controller="Admin" asp-action="About">О нас</a>
-        <a class="admin-nav-link @(currentAction == "Gallery" ? "is-active" : "")" asp-controller="Admin" asp-action="Gallery">Фото сервиса</a>
-        <a class="admin-nav-link @(currentAction == "Why" ? "is-active" : "")" asp-controller="Admin" asp-action="Why">Почему мы</a>
-        <a class="admin-nav-link @(currentAction == "Faq" ? "is-active" : "")" asp-controller="Admin" asp-action="Faq">Частые вопросы</a>
-        <a class="admin-nav-link @(currentAction == "Reviews" ? "is-active" : "")" asp-controller="Admin" asp-action="Reviews">Отзывы</a>
-        <a class="admin-nav-link @(currentAction == "Contacts" ? "is-active" : "")" asp-controller="Admin" asp-action="Contacts">Контакты и форма</a>
-        <a class="admin-nav-link @(currentAction == "Socials" ? "is-active" : "")" asp-controller="Admin" asp-action="Socials">Соцсети</a>
+        <a class="admin-nav-link @(currentController == "AdminLeads" ? "is-active" : "")"
+           asp-controller="AdminLeads" asp-action="Index">Заявки</a>
+
+        <a class="admin-nav-link @(currentController == "AdminSettings" ? "is-active" : "")"
+           asp-controller="AdminSettings" asp-action="Index">Настройки и боты</a>
+
+        <div class="admin-dropdown" data-admin-dropdown>
+          <button type="button"
+                  class="admin-nav-link admin-dropdown-toggle @(isContentSection ? "is-active" : "")"
+                  data-dropdown-toggle
+                  aria-expanded="false"
+                  aria-haspopup="true">
+            <span>@contentButtonLabel</span>
+            <span class="admin-dropdown-caret" aria-hidden="true">▾</span>
+          </button>
+
+          <div class="admin-dropdown-menu" data-dropdown-menu hidden>
+            @foreach (var item in contentTitles)
+            {
+              <a class="admin-dropdown-item @(isContentSection && currentAction == item.Key ? "is-active" : "")"
+                 asp-controller="AdminContent" asp-action="@item.Key">@item.Value</a>
+            }
+          </div>
+        </div>
       </nav>
 
       <div class="admin-header-actions">
@@ -50,7 +80,7 @@
       @RenderBody()
     </div>
   </main>
-  <script src="~/js/content.js" asp-append-version="true" data-upload-url="@Url.Action("UploadImage", "Admin")"></script>
+  <script src="~/js/content.js" asp-append-version="true" data-upload-url="@Url.Action("UploadImage", "AdminContent")"></script>
   @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

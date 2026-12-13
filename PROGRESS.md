@@ -46,6 +46,11 @@
   - работа с изображениями (`ValidateImageAsync`, `SaveUploadedImageAsync`, `GetUploadsStats`, `CleanupUnusedUploadsAsync`) вынесена из `AdminController` в `IImageStorageService` / `ImageStorageService`;
   - оформлена полноценная страница `/Home/Privacy` (`Views/Home/Privacy.cshtml`) с подстановкой данных компании из БД, подключена в подвале и в модальном окне записи (`Index.cshtml`);
   - из `landing.js` удалены заглушка `[data-privacy]` и захардкоженный ID Яндекс.Метрики (`114982206`).
+- [x] **Рефакторинг контроллеров админки и выпадающее меню контента:**
+  - `AdminController` разделён на общий `AdminBaseController` (авторизация, сброс кэша на `POST`) и 3 отдельных контроллера: `AdminLeadsController` (`/AdminLeads`), `AdminSettingsController` (`/AdminSettings`) и `AdminContentController` (`/AdminContent`);
+  - в `AdminController` сохранены редиректы совместимости (`/Admin` → `AdminLeads`, `/Admin/Settings` → `AdminSettings`, `/Admin/Content` → `AdminContent/Brand`);
+  - представления перенесены в `Views/AdminLeads/`, `Views/AdminSettings/` и `Views/AdminContent/`;
+  - шапка админки (`_AdminLayout.cshtml`, `admin.css`, `content.js`) переведена на 3 пункта: «Заявки», «Настройки и боты» и кнопку «Контент сайта ▾» с выпадающим списком из 10 разделов контента.
 
 ---
 
