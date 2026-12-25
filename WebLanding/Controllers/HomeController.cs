@@ -187,9 +187,16 @@ public class HomeController(
     }
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-    public IActionResult Error()
+    public IActionResult Error(int? statusCode = null)
     {
-        return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+        var code = statusCode is >= 400
+            ? statusCode.Value
+            : (HttpContext.Response.StatusCode >= 400 ? HttpContext.Response.StatusCode : 500);
+        return View(new ErrorViewModel
+        {
+            RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier,
+            StatusCode = code
+        });
     }
 
     private static SiteSettingsViewModel MapSettings(SiteSettings s)

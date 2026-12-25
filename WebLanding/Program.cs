@@ -154,6 +154,9 @@ internal class Program
             app.UseHsts();
         }
 
+        // Показываем русскую страницу ошибки для 404 и других ответов без тела.
+        app.UseStatusCodePagesWithReExecute("/Home/Error", "?statusCode={0}");
+
         app.UseHttpsRedirection();
 
         app.Use(async (context, next) =>

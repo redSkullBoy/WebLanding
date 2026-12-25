@@ -63,13 +63,13 @@
           </div>
         </div>
         <div class="form-grid">
-          <div class="form-group"><label>Имя автора</label><input class="form-control" name="AuthorName" value="@review.AuthorName" required /></div>
-          <div class="form-group"><label>Инициалы</label><input class="form-control" name="AuthorInitials" value="@review.AuthorInitials" /></div>
-          <div class="form-group"><label>Дата / авто</label><input class="form-control" name="DateText" value="@review.DateText" /></div>
-          <div class="form-group"><label>Оценка (1–5)</label><input class="form-control" name="Rating" type="number" min="1" max="5" value="@review.Rating" /></div>
-          <div class="form-group"><label>Цвет аватара (класс)</label><input class="form-control" name="AvatarColorClass" value="@review.AvatarColorClass" placeholder="avatar-peach / avatar-blue / avatar-green" /></div>
-          <div class="form-group"><label>Порядок</label><input class="form-control" name="SortOrder" type="number" value="@review.SortOrder" /></div>
-          <div class="form-group full"><label>Текст отзыва</label><textarea class="form-control" name="Text" required>@review.Text</textarea></div>
+          <div class="form-group"><label for="admin-reviews-authorname-@review.Id">Имя автора</label><input id="admin-reviews-authorname-@review.Id" maxlength="150" class="form-control" name="AuthorName" value="@review.AuthorName" required /></div>
+          <div class="form-group"><label for="admin-reviews-authorinitials-@review.Id">Инициалы</label><input id="admin-reviews-authorinitials-@review.Id" maxlength="10" class="form-control" name="AuthorInitials" value="@review.AuthorInitials" /></div>
+          <div class="form-group"><label for="admin-reviews-datetext-@review.Id">Дата / авто</label><input id="admin-reviews-datetext-@review.Id" maxlength="100" class="form-control" name="DateText" value="@review.DateText" /></div>
+          <div class="form-group"><label for="admin-reviews-rating-@review.Id">Оценка (1–5)</label><input id="admin-reviews-rating-@review.Id" class="form-control" name="Rating" type="number" min="1" max="5" value="@review.Rating" /></div>
+          <div class="form-group"><label for="admin-reviews-avatarcolorclass-@review.Id">Цвет аватара (класс)</label><input id="admin-reviews-avatarcolorclass-@review.Id" maxlength="50" class="form-control" name="AvatarColorClass" value="@review.AvatarColorClass" placeholder="avatar-peach / avatar-blue / avatar-green" /></div>
+          <div class="form-group"><label for="admin-reviews-sortorder-@review.Id">Порядок</label><input id="admin-reviews-sortorder-@review.Id" class="form-control" name="SortOrder" type="number" value="@review.SortOrder" /></div>
+          <div class="form-group full"><label for="admin-reviews-text-@review.Id">Текст отзыва</label><textarea id="admin-reviews-text-@review.Id" maxlength="2000" class="form-control" name="Text" required>@review.Text</textarea></div>
         </div>
       </form>
       <form id="del-rev-@review.Id" asp-action="DeleteReview" method="post" data-confirm="Удалить отзыв?" style="display:none;">
@@ -88,13 +88,13 @@
         <button class="btn btn-dark btn-sm" type="submit">Добавить</button>
       </div>
       <div class="form-grid">
-        <div class="form-group"><label>Имя автора</label><input class="form-control" name="AuthorName" required /></div>
-        <div class="form-group"><label>Инициалы</label><input class="form-control" name="AuthorInitials" placeholder="ИП" /></div>
-        <div class="form-group"><label>Дата / авто</label><input class="form-control" name="DateText" placeholder="12 октября" /></div>
-        <div class="form-group"><label>Оценка (1–5)</label><input class="form-control" name="Rating" type="number" min="1" max="5" value="5" /></div>
-        <div class="form-group"><label>Цвет аватара</label><input class="form-control" name="AvatarColorClass" placeholder="avatar-blue" /></div>
-        <div class="form-group"><label>Порядок</label><input class="form-control" name="SortOrder" type="number" value="@(Model.Reviews.Count + 1)" /></div>
-        <div class="form-group full"><label>Текст отзыва</label><textarea class="form-control" name="Text" required></textarea></div>
+        <div class="form-group"><label for="admin-reviews-authorname-new">Имя автора</label><input id="admin-reviews-authorname-new" maxlength="150" class="form-control" name="AuthorName" required /></div>
+        <div class="form-group"><label for="admin-reviews-authorinitials-new">Инициалы</label><input id="admin-reviews-authorinitials-new" maxlength="10" class="form-control" name="AuthorInitials" placeholder="ИП" /></div>
+        <div class="form-group"><label for="admin-reviews-datetext-new">Дата / авто</label><input id="admin-reviews-datetext-new" maxlength="100" class="form-control" name="DateText" placeholder="12 октября" /></div>
+        <div class="form-group"><label for="admin-reviews-rating-new">Оценка (1–5)</label><input id="admin-reviews-rating-new" class="form-control" name="Rating" type="number" min="1" max="5" value="5" /></div>
+        <div class="form-group"><label for="admin-reviews-avatarcolorclass-new">Цвет аватара</label><input id="admin-reviews-avatarcolorclass-new" maxlength="50" class="form-control" name="AvatarColorClass" placeholder="avatar-blue" /></div>
+        <div class="form-group"><label for="admin-reviews-sortorder-new">Порядок</label><input id="admin-reviews-sortorder-new" class="form-control" name="SortOrder" type="number" value="@(Model.Reviews.Count + 1)" /></div>
+        <div class="form-group full"><label for="admin-reviews-text-new">Текст отзыва</label><textarea id="admin-reviews-text-new" maxlength="2000" class="form-control" name="Text" required></textarea></div>
       </div>
     </form>
   </div>

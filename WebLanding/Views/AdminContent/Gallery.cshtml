@@ -76,12 +76,12 @@
         </div>
 
         <div class="form-grid">
-          <div class="form-group"><label>Описание (alt)</label><input class="form-control" name="altText" value="@photo.AltText" /></div>
-          <div class="form-group"><label>Порядок</label><input class="form-control" name="sortOrder" type="number" value="@photo.SortOrder" /></div>
+          <div class="form-group"><label for="admin-gallery-alttext-@photo.Id">Описание (alt)</label><input id="admin-gallery-alttext-@photo.Id" maxlength="300" class="form-control" name="altText" value="@photo.AltText" /></div>
+          <div class="form-group"><label for="admin-gallery-sortorder-@photo.Id">Порядок</label><input id="admin-gallery-sortorder-@photo.Id" class="form-control" name="sortOrder" type="number" value="@photo.SortOrder" /></div>
           <div class="form-group full upload-box" data-upload-target="gallery" data-upload-id="@photo.Id">
-            <label>Заменить фото</label>
+            <label for="admin-gallery-file-@photo.Id">Заменить фото</label>
             <div class="inline-actions">
-              <input type="file" accept="image/*" data-upload-file />
+              <input id="admin-gallery-file-@photo.Id" type="file" accept="image/*" data-upload-file />
               <button class="btn btn-dark btn-sm" type="button" data-upload-button>Загрузить</button>
               <span class="upload-status" data-upload-status aria-live="polite"></span>
             </div>
@@ -101,15 +101,15 @@
     </div>
     <div class="form-grid">
       <div class="form-group full">
-        <label>Файл изображения</label>
+        <label for="admin-gallery-file-new">Файл изображения</label>
         <div class="inline-actions">
-          <input type="file" accept="image/*" data-upload-file />
+          <input id="admin-gallery-file-new" type="file" accept="image/*" data-upload-file />
           <button class="btn btn-dark btn-sm" type="button" data-upload-button>Загрузить</button>
           <span class="upload-status" data-upload-status aria-live="polite"></span>
         </div>
       </div>
-      <div class="form-group"><label>Порядок</label><input class="form-control" data-upload-field="sortOrder" type="number" value="@(Model.Gallery.Count + 1)" /></div>
-      <div class="form-group full"><label>Описание (alt)</label><input class="form-control" data-upload-field="altText" placeholder="Описание фотографии" /></div>
+      <div class="form-group"><label for="admin-gallery-sortorder-new">Порядок</label><input id="admin-gallery-sortorder-new" class="form-control" data-upload-field="sortOrder" type="number" value="@(Model.Gallery.Count + 1)" /></div>
+      <div class="form-group full"><label for="admin-gallery-alttext-new">Описание (alt)</label><input id="admin-gallery-alttext-new" class="form-control" data-upload-field="altText" maxlength="300" placeholder="Описание фотографии" /></div>
     </div>
   </div>
 </div>

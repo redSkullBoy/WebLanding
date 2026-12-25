@@ -44,7 +44,7 @@ flowchart LR
 | Представления | `WebLanding/Views/` | `Home`, `Account`, `AdminLeads`, `AdminSettings`, `AdminContent`, `Shared` (`_AdminLayout`, `_Layout`) |
 | Клиент | `WebLanding/wwwroot/` | `css/landing.css`, `css/admin.css`, `css/site.css`, `js/landing.js`, `js/content.js`, `js/site.js`, `img/`, `uploads/` |
 
-> `Views/Shared/_Layout.cshtml`, `wwwroot/css/site.css` и `wwwroot/js/site.js` — остатки стандартного шаблона MVC; лендинг, политика конфиденциальности и админка их не используют. Страница `/Home/Error` наследует `_Layout` через `Views/_ViewStart.cshtml` и получает битые ссылки на `~/lib/*`. См. `tech-debt.md`.
+> `Views/Shared/_Layout.cshtml`, `wwwroot/css/site.css` и `wwwroot/js/site.js` — остатки стандартного шаблона MVC; лендинг, политика конфиденциальности, админка и страницы ошибок их не используют (страница ошибки `Views/Shared/Error.cshtml` подключает `landing.css`). См. `tech-debt.md` (TD-07).
 
 ## 3. Компоненты
 
@@ -54,7 +54,7 @@ flowchart LR
   - `Index()` — получает `LandingPageViewModel` через `ILandingCacheService.GetOrCreateAsync(BuildLandingModelAsync)`.
   - `SubmitBooking(BookingFormViewModel form)` — `POST /api/booking`, `[ValidateAntiForgeryToken]`, `[EnableRateLimiting("booking")]`; проверяет honeypot, `ModelState`, сохраняет `LeadRequest`, ставит заявку в очередь уведомлений, возвращает JSON.
   - `Privacy()` — рендерит `Views/Home/Privacy.cshtml` с настройками сайта (тоже через кэш).
-  - `Error()` — стандартная страница ошибки.
+  - `Error(int? statusCode)` — русскоязычная страница ошибки: `statusCode` из `UseStatusCodePagesWithReExecute` (404 и др.) или 500 по умолчанию; `ErrorViewModel.StatusCode` управляет текстом/кодом, `Views/Shared/Error.cshtml` не использует `_Layout`.
 - **`AccountController`**
   - `Login` (GET/POST), `Logout` (POST). Вход сверяет логин и пароль с `AdminUsers` (открытый текст, см. ADR 0007), создаёт cookie через `AdminAuthHelper.SignInAdminAsync`; поддерживает локальный `ReturnUrl` и `RememberMe`. POST входа ограничен политикой `login`.
 - **`AdminController`** — `[Authorize]`, только `GET`-редиректы совместимости: `Index → AdminLeads/Index`, `Settings → AdminSettings/Index`, `Content → AdminContent/Brand`.
@@ -181,6 +181,7 @@ sequenceDiagram
 | Заголовки | `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()` |
 | Reverse proxy | `UseForwardedHeaders` для `X-Forwarded-For` / `X-Forwarded-Proto`, списки known networks/proxies очищены |
 | HTTPS | `UseHttpsRedirection`, `UseHsts` вне Development |
+| Страницы ошибок | `UseStatusCodePagesWithReExecute("/Home/Error", "?statusCode={0}")` (404 и др.), `UseExceptionHandler("/Home/Error")` вне Development; отдельный русскоязычный `Error.cshtml` без `_Layout` |
 | Загрузки | Проверка расширения, размера и magic bytes; случайное GUID-имя; файлы в `wwwroot/uploads` |
 | Пароли и токены | Пароль администратора и токены ботов хранятся в БД открытым текстом; в UI токены маскируются CSS-классом `is-masked` с кнопкой «Показать/Скрыть». Риски — в `tech-debt.md`, решение по паролю — ADR 0007 |
 
@@ -188,8 +189,8 @@ sequenceDiagram
 
 ### `wwwroot/js/landing.js`
 - Модальное окно записи: открытие по `[data-open-modal]` и `.service-tile[data-service]` (предзаполнение услуги), закрытие по `[data-close-modal]`, Escape и клику по backdrop; focus trap по Tab; возврат фокуса.
-- Маска телефона `+7 (___) ___-__-__`, проверка полноты номера (11 цифр на клиенте; сервер принимает 10–15 цифр).
-- Отправка `FormData` на `/api/booking` с преобразованием `consent` в `true/false`, показ ошибок и успеха через `#toast` (`data-success-message`).
+- Маска телефона `+7 (___) ___-__-__` и inline-валидация формы (имя, телефон 11 цифр, согласие): сообщения `.field-error` под полями, `aria-invalid`/`aria-describedby`, фокус на первом невалидном поле; форма с `novalidate`.
+- Отправка `FormData` на `/api/booking` с преобразованием `consent` в `true/false`, показ ошибок и успеха через `#toast` (`data-success-message`, `role="alert"`/`status`).
 - FAQ-аккордеон: одновременно открыт только один `details`; флаг «Открыт по умолчанию» при сохранении снимается с остальных вопросов, при рендере открыт только первый отмеченный, а JS закрывает остальные при переключении.
 - Лайтбокс галереи `#lightbox`.
 - Мобильное меню.
@@ -201,6 +202,9 @@ sequenceDiagram
 - Показ/скрытие паролей и токенов по `[data-toggle-password]`.
 - AJAX-загрузка изображений по `.upload-box` (URL из `data-upload-url` в `_AdminLayout.cshtml`, fallback `/Admin/UploadImage` — устаревший, см. `tech-debt.md`).
 - Выпадающее меню «Контент сайта» (`[data-admin-dropdown]`): клик, закрытие вне меню и по Escape.
+- Защита от потери правок: `input`/`change` в формах `.admin-main` (кроме `[data-upload-file]`) помечают форму изменённой; `beforeunload` предупреждает, успешный `submit` снимает пометку.
+- Восстановление прокрутки после POST (`sessionStorage` `wl-admin-scroll:{path}`), фиксированные плашки `TempData` (`.admin-flash`).
+- Проверка совпадения `NewPassword`/`ConfirmPassword` на клиенте.
 
 ## 7. Конфигурация времени выполнения
 

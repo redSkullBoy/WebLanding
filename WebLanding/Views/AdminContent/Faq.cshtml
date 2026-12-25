@@ -75,9 +75,9 @@
           </div>
         </div>
         <div class="form-grid">
-          <div class="form-group"><label>Вопрос</label><input class="form-control" name="Question" value="@faq.Question" required /></div>
-          <div class="form-group"><label>Порядок</label><input class="form-control" name="SortOrder" type="number" value="@faq.SortOrder" /></div>
-          <div class="form-group full"><label>Ответ</label><textarea class="form-control" name="Answer" required>@faq.Answer</textarea></div>
+          <div class="form-group"><label for="admin-faq-question-@faq.Id">Вопрос</label><input id="admin-faq-question-@faq.Id" maxlength="300" class="form-control" name="Question" value="@faq.Question" required /></div>
+          <div class="form-group"><label for="admin-faq-sortorder-@faq.Id">Порядок</label><input id="admin-faq-sortorder-@faq.Id" class="form-control" name="SortOrder" type="number" value="@faq.SortOrder" /></div>
+          <div class="form-group full"><label for="admin-faq-answer-@faq.Id">Ответ</label><textarea id="admin-faq-answer-@faq.Id" maxlength="2000" class="form-control" name="Answer" required>@faq.Answer</textarea></div>
         </div>
       </form>
       <form id="del-faq-@faq.Id" asp-action="DeleteFaq" method="post" data-confirm="Удалить вопрос?" style="display:none;">
@@ -96,9 +96,9 @@
         <button class="btn btn-dark btn-sm" type="submit">Добавить</button>
       </div>
       <div class="form-grid">
-        <div class="form-group"><label>Вопрос</label><input class="form-control" name="Question" required /></div>
-        <div class="form-group"><label>Порядок</label><input class="form-control" name="SortOrder" type="number" value="@(Model.Faqs.Count + 1)" /></div>
-        <div class="form-group full"><label>Ответ</label><textarea class="form-control" name="Answer" required></textarea></div>
+        <div class="form-group"><label for="admin-faq-question-new">Вопрос</label><input id="admin-faq-question-new" maxlength="300" class="form-control" name="Question" required /></div>
+        <div class="form-group"><label for="admin-faq-sortorder-new">Порядок</label><input id="admin-faq-sortorder-new" class="form-control" name="SortOrder" type="number" value="@(Model.Faqs.Count + 1)" /></div>
+        <div class="form-group full"><label for="admin-faq-answer-new">Ответ</label><textarea id="admin-faq-answer-new" maxlength="2000" class="form-control" name="Answer" required></textarea></div>
       </div>
     </form>
   </div>

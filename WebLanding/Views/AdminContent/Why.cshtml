@@ -72,9 +72,9 @@
           </div>
         </div>
         <div class="form-grid">
-          <div class="form-group"><label>Заголовок</label><input class="form-control" name="Title" value="@adv.Title" required /></div>
-          <div class="form-group"><label>Порядок</label><input class="form-control" name="SortOrder" type="number" value="@adv.SortOrder" /></div>
-          <div class="form-group full"><label>Описание</label><textarea class="form-control" name="Description" required>@adv.Description</textarea></div>
+          <div class="form-group"><label for="admin-why-title-@adv.Id">Заголовок</label><input id="admin-why-title-@adv.Id" maxlength="150" class="form-control" name="Title" value="@adv.Title" required /></div>
+          <div class="form-group"><label for="admin-why-sortorder-@adv.Id">Порядок</label><input id="admin-why-sortorder-@adv.Id" class="form-control" name="SortOrder" type="number" value="@adv.SortOrder" /></div>
+          <div class="form-group full"><label for="admin-why-description-@adv.Id">Описание</label><textarea id="admin-why-description-@adv.Id" maxlength="800" class="form-control" name="Description" required>@adv.Description</textarea></div>
         </div>
       </form>
       <form id="del-adv-@adv.Id" asp-action="DeleteAdvantage" method="post" data-confirm="Удалить пункт?" style="display:none;">
@@ -93,9 +93,9 @@
         <button class="btn btn-dark btn-sm" type="submit">Добавить</button>
       </div>
       <div class="form-grid">
-        <div class="form-group"><label>Заголовок</label><input class="form-control" name="Title" required /></div>
-        <div class="form-group"><label>Порядок</label><input class="form-control" name="SortOrder" type="number" value="@(Model.Advantages.Count + 1)" /></div>
-        <div class="form-group full"><label>Описание</label><textarea class="form-control" name="Description" required></textarea></div>
+        <div class="form-group"><label for="admin-why-title-new">Заголовок</label><input id="admin-why-title-new" maxlength="150" class="form-control" name="Title" required /></div>
+        <div class="form-group"><label for="admin-why-sortorder-new">Порядок</label><input id="admin-why-sortorder-new" class="form-control" name="SortOrder" type="number" value="@(Model.Advantages.Count + 1)" /></div>
+        <div class="form-group full"><label for="admin-why-description-new">Описание</label><textarea id="admin-why-description-new" maxlength="800" class="form-control" name="Description" required></textarea></div>
       </div>
     </form>
   </div>

@@ -82,7 +82,11 @@
             setStatus((data && data.message) || ('Ошибка загрузки (код ' + resp.status + ').'), 'error');
             return;
           }
-          if (data.reload) { window.location.reload(); return; }
+          if (data.reload) {
+            if (window.__adminSaveScroll) window.__adminSaveScroll();
+            window.location.reload();
+            return;
+          }
 
           var holder = box.querySelector('[data-upload-preview]')
             || (box.closest('.content-item') && box.closest('.content-item').querySelector('[data-upload-preview]'));
@@ -146,5 +150,98 @@
         closeAll(null);
       }
     });
+  })();
+
+  // Сообщения после POST: показываем поверх страницы, чтобы они были видны
+  // при восстановлении прокрутки к сохранённому элементу.
+  (function initAdminFlash() {
+    var alerts = document.querySelectorAll('.admin-main .alert');
+    alerts.forEach(function (alert) {
+      var isError = alert.classList.contains('alert-danger');
+      alert.classList.add('admin-flash');
+      alert.setAttribute('role', isError ? 'alert' : 'status');
+
+      var close = document.createElement('button');
+      close.type = 'button';
+      close.className = 'admin-flash-close';
+      close.setAttribute('aria-label', 'Закрыть уведомление');
+      close.textContent = '×';
+      close.addEventListener('click', function () { alert.remove(); });
+      alert.appendChild(close);
+
+      if (!isError) {
+        window.setTimeout(function () {
+          alert.classList.add('is-leaving');
+          window.setTimeout(function () { alert.remove(); }, 250);
+        }, 6000);
+      }
+    });
+  })();
+
+  // После POST возвращаемся на то же место страницы (длинные списки услуг/отзывов и т. п.).
+  (function initAdminScrollRestore() {
+    var pageKey = 'wl-admin-scroll:' + location.pathname;
+    var stored = sessionStorage.getItem(pageKey);
+    if (stored !== null) {
+      sessionStorage.removeItem(pageKey);
+      var top = parseInt(stored, 10);
+      if (!isNaN(top) && top > 0) {
+        window.requestAnimationFrame(function () { window.scrollTo(0, top); });
+      }
+    }
+
+    window.__adminSaveScroll = function () {
+      sessionStorage.setItem(pageKey, String(window.scrollY));
+    };
+
+    document.addEventListener('submit', function (event) {
+      if (event.defaultPrevented) return;
+      var form = event.target;
+      if (!form || !form.closest || !form.closest('.admin-main')) return;
+      window.__adminSaveScroll();
+    });
+  })();
+
+  // Предупреждение о несохранённых изменениях перед уходом со страницы.
+  (function initDirtyGuard() {
+    var dirtyForms = new Set();
+
+    function markDirty(event) {
+      var el = event.target;
+      if (!el || !el.closest || !el.closest('.admin-main')) return;
+      if (el.matches('[data-upload-file]')) return;
+      if (el.form) dirtyForms.add(el.form);
+    }
+
+    document.addEventListener('input', markDirty);
+    document.addEventListener('change', markDirty);
+
+    document.addEventListener('submit', function (event) {
+      if (event.defaultPrevented) return;
+      if (event.target && dirtyForms.has(event.target)) dirtyForms.delete(event.target);
+    });
+
+    window.addEventListener('beforeunload', function (event) {
+      if (!dirtyForms.size) return;
+      event.preventDefault();
+      event.returnValue = '';
+    });
+  })();
+
+  // Проверка совпадения нового пароля до отправки формы.
+  (function initPasswordConfirm() {
+    var newPassword = document.getElementById('NewPassword');
+    var confirmPassword = document.getElementById('ConfirmPassword');
+    if (!newPassword || !confirmPassword) return;
+
+    function checkMatch() {
+      var message = confirmPassword.value && confirmPassword.value !== newPassword.value
+        ? 'Пароли не совпадают.'
+        : '';
+      confirmPassword.setCustomValidity(message);
+    }
+
+    newPassword.addEventListener('input', checkMatch);
+    confirmPassword.addEventListener('input', checkMatch);
   })();
 })();

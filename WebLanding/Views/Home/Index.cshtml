@@ -386,13 +386,13 @@
       <div class="modal-kicker"><span class="eyebrow-dot"></span> @s.ModalKicker</div>
       <h2 id="modalTitle">@s.ModalTitle<br><span class="muted-heading">@s.ModalTitleMuted</span></h2>
       <p class="modal-description">@s.ModalDescription</p>
-      <form class="booking-form" id="bookingForm" method="post" action="/api/booking" data-success-message="@s.ModalSuccessMessage">
+      <form class="booking-form" id="bookingForm" method="post" action="/api/booking" novalidate data-success-message="@s.ModalSuccessMessage">
         @Html.AntiForgeryToken()
         <div style="position:absolute;left:-9999px;opacity:0;pointer-events:none;" aria-hidden="true">
           <label>Ваш сайт<input name="website" type="text" tabindex="-1" autocomplete="off"></label>
         </div>
-        <label>Имя<input name="name" type="text" placeholder="Ваше имя" autocomplete="name" required></label>
-        <label>Телефон<input name="phone" type="tel" placeholder="+7 (___) ___-__-__" autocomplete="tel" inputmode="tel" required></label>
+        <label>Имя<input name="name" type="text" placeholder="Ваше имя" autocomplete="name" maxlength="100" aria-describedby="nameError" required><span class="field-error" id="nameError" hidden></span></label>
+        <label>Телефон<input name="phone" type="tel" placeholder="+7 (___) ___-__-__" autocomplete="tel" inputmode="tel" maxlength="30" aria-describedby="phoneError" required><span class="field-error" id="phoneError" hidden></span></label>
         <label>Услуга
           <select name="service">
             <option value="">Выберите услугу</option>
@@ -407,10 +407,11 @@
             <option value="Другое">Другое</option>
           </select>
         </label>
-        <label>@s.ExtraFieldLabel<input name="extraInfo" type="text" placeholder="@s.ExtraFieldPlaceholder"></label>
-        <label class="field-full">Комментарий<textarea name="comment" rows="3" placeholder="Опишите задачу (необязательно)"></textarea></label>
-        <label class="consent"><input type="checkbox" name="consent" required><span>Согласен на обработку персональных данных в соответствии с <a asp-controller="Home" asp-action="Privacy" target="_blank" rel="noopener">Политикой конфиденциальности</a></span></label>
-        <button class="button button-dark form-submit" type="submit">Отправить заявку <span>↗</span></button>
+        <label>@s.ExtraFieldLabel<input name="extraInfo" type="text" placeholder="@s.ExtraFieldPlaceholder" maxlength="150"></label>
+        <label class="field-full">Комментарий<textarea name="comment" rows="3" placeholder="Опишите задачу (необязательно)" maxlength="1000"></textarea></label>
+        <label class="consent"><input type="checkbox" name="consent" aria-describedby="consentError" required><span>Согласен на обработку персональных данных в соответствии с <a asp-controller="Home" asp-action="Privacy" target="_blank" rel="noopener">Политикой конфиденциальности</a></span></label>
+        <span class="field-error consent-error" id="consentError" hidden></span>
+        <button class="button button-dark form-submit" type="submit">Отправить заявку <span aria-hidden="true">↗</span></button>
       </form>
       <div class="form-success" id="formSuccess" hidden>
         <div class="success-icon">✓</div>

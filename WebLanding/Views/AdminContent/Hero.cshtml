@@ -72,10 +72,10 @@
         <input class="form-control" asp-for="HeroImageAlt" />
       </div>
       <div class="form-group full">
-        <label>Главное фото</label>
+        <label for="admin-hero-photo">Главное фото</label>
         <div class="inline-actions upload-box" data-upload-target="hero" data-upload-id="0">
           <img class="thumb-preview" data-upload-preview src="@Model.HeroImagePath" alt="" hidden="@(string.IsNullOrWhiteSpace(Model.HeroImagePath) ? "hidden" : null)" />
-          <input type="file" accept="image/*" data-upload-file />
+          <input id="admin-hero-photo" type="file" accept="image/*" data-upload-file />
           <button class="btn btn-dark btn-sm" type="button" data-upload-button>Загрузить</button>
           <span class="upload-status" data-upload-status aria-live="polite"></span>
         </div>
@@ -105,10 +105,10 @@
           </div>
         </div>
         <div class="form-grid">
-          <div class="form-group"><label>Значение</label><input class="form-control" name="Value" value="@stat.Value" required /></div>
-          <div class="form-group"><label>Суффикс (★, лет и т. п.)</label><input class="form-control" name="ValueSuffix" value="@stat.ValueSuffix" /></div>
-          <div class="form-group"><label>Подпись</label><input class="form-control" name="Label" value="@stat.Label" required /></div>
-          <div class="form-group"><label>Порядок</label><input class="form-control" name="SortOrder" type="number" value="@stat.SortOrder" /></div>
+          <div class="form-group"><label for="admin-hero-value-@stat.Id">Значение</label><input id="admin-hero-value-@stat.Id" maxlength="50" class="form-control" name="Value" value="@stat.Value" required /></div>
+          <div class="form-group"><label for="admin-hero-valuesuffix-@stat.Id">Суффикс (★, лет и т. п.)</label><input id="admin-hero-valuesuffix-@stat.Id" maxlength="30" class="form-control" name="ValueSuffix" value="@stat.ValueSuffix" /></div>
+          <div class="form-group"><label for="admin-hero-label-@stat.Id">Подпись</label><input id="admin-hero-label-@stat.Id" maxlength="150" class="form-control" name="Label" value="@stat.Label" required /></div>
+          <div class="form-group"><label for="admin-hero-sortorder-@stat.Id">Порядок</label><input id="admin-hero-sortorder-@stat.Id" class="form-control" name="SortOrder" type="number" value="@stat.SortOrder" /></div>
         </div>
       </form>
       <form id="del-stat-@stat.Id" asp-action="DeleteStat" method="post" data-confirm="Удалить показатель?" style="display:none;">
@@ -127,10 +127,10 @@
         <button class="btn btn-dark btn-sm" type="submit">Добавить</button>
       </div>
       <div class="form-grid">
-        <div class="form-group"><label>Значение</label><input class="form-control" name="Value" required /></div>
-        <div class="form-group"><label>Суффикс</label><input class="form-control" name="ValueSuffix" /></div>
-        <div class="form-group"><label>Подпись</label><input class="form-control" name="Label" required /></div>
-        <div class="form-group"><label>Порядок</label><input class="form-control" name="SortOrder" type="number" value="@(Model.Stats.Count + 1)" /></div>
+        <div class="form-group"><label for="admin-hero-value-new">Значение</label><input id="admin-hero-value-new" maxlength="50" class="form-control" name="Value" required /></div>
+        <div class="form-group"><label for="admin-hero-valuesuffix-new">Суффикс</label><input id="admin-hero-valuesuffix-new" maxlength="30" class="form-control" name="ValueSuffix" /></div>
+        <div class="form-group"><label for="admin-hero-label-new">Подпись</label><input id="admin-hero-label-new" maxlength="150" class="form-control" name="Label" required /></div>
+        <div class="form-group"><label for="admin-hero-sortorder-new">Порядок</label><input id="admin-hero-sortorder-new" class="form-control" name="SortOrder" type="number" value="@(Model.Stats.Count + 1)" /></div>
       </div>
     </form>
   </div>

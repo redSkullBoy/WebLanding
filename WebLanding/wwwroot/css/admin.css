@@ -155,6 +155,40 @@ a { color: inherit; text-decoration: none; }
 .alert-success { background: var(--done-bg); color: var(--done-ink); }
 .alert-danger { background: var(--cancel-bg); color: var(--cancel-ink); }
 
+.admin-flash {
+  position: fixed;
+  top: 84px;
+  right: max(16px, calc((100vw - 1200px) / 2));
+  left: auto;
+  z-index: 60;
+  max-width: min(440px, calc(100vw - 32px));
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  line-height: 1.45;
+  box-shadow: 0 12px 32px rgba(23, 26, 25, 0.16);
+  transition: opacity .2s ease, transform .2s ease;
+}
+
+.admin-flash.is-leaving { opacity: 0; transform: translateY(-6px); }
+.admin-flash-close {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(23, 26, 25, 0.08);
+  color: inherit;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+}
+.admin-flash-close:hover { background: rgba(23, 26, 25, 0.16); }
+
 /* Filters */
 .filter-bar {
   display: flex;
@@ -566,6 +600,7 @@ a { color: inherit; text-decoration: none; }
 }
 
 @media (max-width: 760px) {
+  .admin-flash { top: 78px; left: 16px; right: 16px; max-width: none; }
   .form-grid, .bot-grid { grid-template-columns: 1fr; }
   .accordion-trigger { padding: 16px 18px; }
   .accordion-body { padding: 16px 18px 20px; }

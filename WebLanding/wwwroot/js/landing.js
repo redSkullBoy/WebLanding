@@ -24,6 +24,7 @@
       success.hidden = true;
     }
     lastFocusedElement = document.activeElement;
+    clearErrors();
     modal.classList.add('is-open');
     modal.setAttribute('aria-hidden', 'false');
     document.body.classList.add('modal-open');
@@ -86,8 +87,13 @@
     });
   });
 
-  // Phone input: Russian mask plus a check that the number is complete.
+  // Phone input: Russian mask plus inline validation of the booking form.
+  const nameInput = form?.querySelector('input[name="name"]');
   const phoneInput = form?.querySelector('input[name="phone"]');
+  const consentInput = form?.querySelector('input[name="consent"]');
+  const nameError = document.getElementById('nameError');
+  const phoneError = document.getElementById('phoneError');
+  const consentError = document.getElementById('consentError');
   const PHONE_ERROR = 'Введите номер полностью: +7 (___) ___-__-__';
   const phoneDigits = (value) => value.replace(/\D/g, '');
   const isValidPhone = (value) => phoneDigits(value).length === 11;
@@ -107,32 +113,81 @@
     return result;
   };
 
+  const setError = (input, errorEl, message) => {
+    if (errorEl) {
+      errorEl.textContent = message || '';
+      errorEl.hidden = !message;
+    }
+    if (input) {
+      input.setAttribute('aria-invalid', message ? 'true' : 'false');
+      input.setCustomValidity(message || '');
+    }
+  };
+
+  const validateName = () => {
+    const message = nameInput && !nameInput.value.trim() ? 'Укажите имя.' : '';
+    setError(nameInput, nameError, message);
+    return !message;
+  };
+
+  const validatePhone = () => {
+    let message = '';
+    if (phoneInput) {
+      const value = phoneInput.value.trim();
+      if (!value) message = 'Укажите телефон.';
+      else if (!isValidPhone(value)) message = PHONE_ERROR;
+    }
+    setError(phoneInput, phoneError, message);
+    return !message;
+  };
+
+  const validateConsent = () => {
+    const message = consentInput && !consentInput.checked
+      ? 'Отметьте согласие на обработку персональных данных.'
+      : '';
+    setError(consentInput, consentError, message);
+    return !message;
+  };
+
+  const clearErrors = () => {
+    setError(nameInput, nameError, '');
+    setError(phoneInput, phoneError, '');
+    setError(consentInput, consentError, '');
+  };
+
+  const validateBooking = () => {
+    const validName = validateName();
+    const validPhone = validatePhone();
+    const validConsent = validateConsent();
+    return validName && validPhone && validConsent;
+  };
+
   phoneInput?.addEventListener('input', () => {
     phoneInput.value = formatPhone(phoneInput.value);
-    phoneInput.setCustomValidity('');
+    if (phoneInput.getAttribute('aria-invalid') === 'true') validatePhone();
   });
-
-  phoneInput?.addEventListener('blur', () => {
-    phoneInput.setCustomValidity(
-      phoneInput.value && !isValidPhone(phoneInput.value) ? PHONE_ERROR : ''
-    );
+  phoneInput?.addEventListener('blur', validatePhone);
+  nameInput?.addEventListener('blur', validateName);
+  nameInput?.addEventListener('input', () => {
+    if (nameInput.getAttribute('aria-invalid') === 'true') validateName();
   });
+  consentInput?.addEventListener('change', validateConsent);
 
   // Submit booking form to ASP.NET Core MVC backend
   form?.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (phoneInput) {
-      phoneInput.setCustomValidity(
-        phoneInput.value && !isValidPhone(phoneInput.value) ? PHONE_ERROR : ''
-      );
+    if (!validateBooking()) {
+      const firstInvalid = [nameInput, phoneInput, consentInput]
+        .find((input) => input?.getAttribute('aria-invalid') === 'true');
+      firstInvalid?.focus();
+      return;
     }
-    if (!form.reportValidity()) return;
 
     const submitButton = form.querySelector('.form-submit');
     const originalHtml = submitButton ? submitButton.innerHTML : '';
     if (submitButton) {
       submitButton.disabled = true;
-      submitButton.textContent = 'Отправка...';
+      submitButton.textContent = 'Отправка…';
     }
 
     try {
@@ -153,6 +208,7 @@
       }
 
       form.reset();
+      clearErrors();
       closeModal();
       const successMessage = form.dataset.successMessage?.trim()
         || '✓ Заявка успешно отправлена! Мы свяжемся с вами в ближайшее время.';
@@ -243,6 +299,7 @@
   function showToast(message, variant = '') {
     if (!toast) return;
     toast.textContent = message;
+    toast.setAttribute('role', variant === 'success' ? 'status' : 'alert');
     toast.classList.remove('is-success');
     if (variant === 'success') toast.classList.add('is-success');
     toast.classList.add('is-visible');

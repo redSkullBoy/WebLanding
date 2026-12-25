@@ -52,8 +52,8 @@
         </div>
         <div class="form-grid">
           <div class="form-group">
-            <label>Платформа (значок)</label>
-            <select class="form-control" name="NetworkKey">
+            <label for="admin-socials-networkkey-@social.Id">Платформа (значок)</label>
+            <select id="admin-socials-networkkey-@social.Id" class="form-control" name="NetworkKey">
               <option value="telegram" selected="@(social.NetworkKey == "telegram" ? "selected" : null)">Telegram</option>
               <option value="vk" selected="@(social.NetworkKey == "vk" ? "selected" : null)">ВКонтакте (VK)</option>
               <option value="max" selected="@(social.NetworkKey == "max" ? "selected" : null)">MAX</option>
@@ -65,16 +65,16 @@
             </select>
           </div>
           <div class="form-group">
-            <label>Название (подсказка)</label>
-            <input class="form-control" name="Title" value="@social.Title" placeholder="Например: Telegram" />
+            <label for="admin-socials-title-@social.Id">Название (подсказка)</label>
+            <input id="admin-socials-title-@social.Id" class="form-control" name="Title" value="@social.Title" placeholder="Например: Telegram" />
           </div>
           <div class="form-group">
-            <label>Ссылка (URL)</label>
-            <input class="form-control" name="Url" value="@social.Url" placeholder="https://t.me/..." />
+            <label for="admin-socials-url-@social.Id">Ссылка (URL)</label>
+            <input id="admin-socials-url-@social.Id" class="form-control" name="Url" value="@social.Url" placeholder="https://t.me/..." />
           </div>
           <div class="form-group">
-            <label>Порядок</label>
-            <input class="form-control" name="SortOrder" type="number" value="@social.SortOrder" />
+            <label for="admin-socials-sortorder-@social.Id">Порядок</label>
+            <input id="admin-socials-sortorder-@social.Id" class="form-control" name="SortOrder" type="number" value="@social.SortOrder" />
           </div>
         </div>
       </form>
@@ -100,8 +100,8 @@
       </div>
       <div class="form-grid">
         <div class="form-group">
-          <label>Платформа (значок)</label>
-          <select class="form-control" name="NetworkKey">
+          <label for="admin-socials-networkkey-new">Платформа (значок)</label>
+          <select id="admin-socials-networkkey-new" class="form-control" name="NetworkKey">
             <option value="telegram">Telegram</option>
             <option value="vk">ВКонтакте (VK)</option>
             <option value="max">MAX</option>
@@ -113,16 +113,16 @@
           </select>
         </div>
         <div class="form-group">
-          <label>Название (подсказка)</label>
-          <input class="form-control" name="Title" placeholder="Если пусто — подставится по платформе" />
+          <label for="admin-socials-title-new">Название (подсказка)</label>
+          <input id="admin-socials-title-new" class="form-control" name="Title" placeholder="Если пусто — подставится по платформе" />
         </div>
         <div class="form-group">
-          <label>Ссылка (URL)</label>
-          <input class="form-control" name="Url" placeholder="https://t.me/... или https://vk.com/..." required />
+          <label for="admin-socials-url-new">Ссылка (URL)</label>
+          <input id="admin-socials-url-new" class="form-control" name="Url" placeholder="https://t.me/... или https://vk.com/..." required />
         </div>
         <div class="form-group">
-          <label>Порядок</label>
-          <input class="form-control" name="SortOrder" type="number" value="@(Model.SocialLinks.Count + 1)" />
+          <label for="admin-socials-sortorder-new">Порядок</label>
+          <input id="admin-socials-sortorder-new" class="form-control" name="SortOrder" type="number" value="@(Model.SocialLinks.Count + 1)" />
         </div>
       </div>
     </form>
