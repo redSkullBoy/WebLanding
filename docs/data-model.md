@@ -1,0 +1,197 @@
+# Модель данных WebLanding
+
+> Источник истины — `WebLanding/Models/*.cs`, `WebLanding/Data/AppDbContext.cs`, `WebLanding/Migrations/20261213154619_InitialCreate.cs`. Описание ниже отражает текущую схему.
+
+## 1. ER-диаграмма
+
+Явных внешних ключей между таблицами нет: связи логические (по значению или через единственную строку `SiteSettings`). На диаграмме показаны сущности и ключевые поля.
+
+```mermaid
+erDiagram
+    SiteSettings {
+        int Id PK
+        string PageTitle
+        string BrandName
+        string BrandAccent
+        string HeroImagePath
+        string AboutMainImagePath
+        bool TelegramEnabled
+        bool VkEnabled
+    }
+    StatItems {
+        int Id PK
+        string Value
+        string ValueSuffix
+        string Label
+        int SortOrder
+    }
+    Services {
+        int Id PK
+        string Title
+        string Description
+        bool IsFeatured
+        string ImagePath
+        int SortOrder
+    }
+    GalleryPhotos {
+        int Id PK
+        string ImagePath
+        string AltText
+        bool IsLarge
+        int SortOrder
+    }
+    Advantages {
+        int Id PK
+        string Title
+        string Description
+        int SortOrder
+    }
+    Faqs {
+        int Id PK
+        string Question
+        string Answer
+        bool IsOpenByDefault
+        int SortOrder
+    }
+    Reviews {
+        int Id PK
+        string AuthorName
+        string AuthorInitials
+        string AvatarColorClass
+        int Rating
+        int SortOrder
+    }
+    LeadRequests {
+        int Id PK
+        string Name
+        string Phone
+        string Service
+        string ExtraInfo
+        int Status
+        datetime CreatedAtUtc
+    }
+    AdminUsers {
+        int Id PK
+        string Username UK
+        string Password
+        string SecurityStamp
+    }
+    SocialLinks {
+        int Id PK
+        string NetworkKey
+        string Title
+        string Url
+        bool IsActive
+        int SortOrder
+    }
+```
+
+## 2. Сущности
+
+### `SiteSettings` (`SiteSettings`)
+Единственная строка с настройками сайта (загружается через `FirstOrDefaultAsync()`). Если строки нет, контроллеры создают новую. Полный набор колонок сгруппирован по назначению:
+
+| Группа | Поля (основные) |
+| --- | --- |
+| Бренд и SEO | `PageTitle`, `MetaDescription`, `BrandName`, `BrandAccent`, `BrandShortLetter`, `HeaderBookButtonText`, `CopyrightText` |
+| Главный экран (Hero) | `HeroEyebrow`, `HeroEyebrowLocation`, `HeroTitle`, `HeroLead`, `HeroPrimaryButtonText`, `HeroCallButtonText`, `HeroNote`, `HeroImagePath`, `HeroImageAlt`, `HeroSideCaption`, `RatingBadgeValue`, `RatingBadgeLabel` |
+| Шапка раздела «Услуги» | `ServicesEyebrow`, `ServicesToplineNote`, `ServicesTitle`, `ServicesSubtitle` |
+| «О нас» | `AboutEyebrow`, `AboutToplineNote`, `AboutTitle`, `AboutDescription`, `AboutMainImagePath`, `AboutMainImageAlt`, `AboutSmallImagePath`, `AboutSmallImageAlt`, `AboutStampNumber`, `AboutStampLabel`, `AboutTagsRaw`, `AboutLinkText` |
+| Шапка раздела «Фото сервиса» | `GalleryEyebrow`, `GalleryToplineNote`, `GalleryTitle`, `GallerySubtitle` |
+| Шапка раздела «Почему мы» | `WhyEyebrow`, `WhyToplineNote`, `WhyTitle`, `WhyTitleAccent`, `WhySubtitle` |
+| Шапка раздела FAQ | `FaqEyebrow`, `FaqTitle`, `FaqTitleMuted`, `FaqSubtitle`, `FaqButtonText` |
+| Раздел «Отзывы» и рейтинг | `ReviewsEyebrow`, `ReviewsToplineNote`, `ReviewsTitle`, `ReviewsTitleMuted`, `ReviewsSubtitle`, `RatingScore`, `RatingSummaryText`, `RatingSourceText`, `ExternalReviewsUrl`, `ReviewsBottomNote`, `ReviewsBottomLinkText` |
+| Контакты и CTA | `CtaEyebrow`, `CtaTitle`, `CtaDescription`, `CtaButtonText`, `CtaOrbitCaption`, `Address`, `AddressShort`, `MapUrl`, `WorkingHours`, `Phone`, `PhoneRaw`, `WebsiteText`, `WebsiteUrl`, `ContactBookButtonText` |
+| Модальная форма записи | `ModalKicker`, `ModalTitle`, `ModalTitleMuted`, `ModalDescription`, `ExtraFieldLabel`, `ExtraFieldPlaceholder`, `ModalSuccessTitle`, `ModalSuccessMessage` |
+| Уведомления Telegram | `TelegramEnabled`, `TelegramBotToken`, `TelegramChatId` |
+| Уведомления ВКонтакте | `VkEnabled`, `VkBotToken`, `VkChatId` |
+
+Примечания:
+- `AboutTagsRaw` хранит теги одной строкой через `|`; `HomeController` разбивает её в `AboutTags`.
+- `Phone` — отображаемый телефон, `PhoneRaw` — значение для `tel:`.
+- `AboutDescription` сохраняет переносы строк.
+- Токены и пароли не шифруются (см. `tech-debt.md`).
+
+### `StatItem` (`StatItems`)
+Показатель полосы статистики под Hero: `Value` (обяз., ≤ 50), `ValueSuffix` (≤ 30), `Label` (обяз., ≤ 150), `SortOrder`.
+
+### `ServiceItem` (`Services`)
+Услуга: `Title` (обяз., ≤ 200), `Description` (обяз., ≤ 1500), `IsFeatured` — признак **Приоритетной услуги**, `Kicker`, `ImagePath`, `ImageAlt`, `ImageCaption`, `Fact1Value/Label` … `Fact3Value/Label`, `ActionText`, `SortOrder`.
+
+### `GalleryPhoto` (`GalleryPhotos`)
+Фото галереи: `ImagePath` (обяз., ≤ 300), `AltText` (≤ 300), `IsLarge`, `SortOrder`.
+
+### `AdvantageItem` (`Advantages`)
+Пункт блока «Почему мы»: `Title` (обяз., ≤ 150), `Description` (обяз., ≤ 800), `SortOrder`.
+
+### `FaqItem` (`Faqs`)
+Вопрос FAQ: `Question` (обяз., ≤ 300), `Answer` (обяз., ≤ 2000), `IsOpenByDefault`, `SortOrder`.
+
+### `ReviewItem` (`Reviews`)
+Отзыв: `AuthorName` (обяз., ≤ 150), `AuthorInitials` (≤ 10), `AvatarColorClass` (≤ 50), `DateText` (≤ 100), `Rating` (`[Range(1, 5)]`, по умолчанию 5), `Text` (обяз., ≤ 2000), `SortOrder`.
+
+### `LeadRequest` (`LeadRequests`)
+**Заявка** с публичной формы:
+
+| Поле | Тип / ограничение | Примечание |
+| --- | --- | --- |
+| `Id` | int PK | |
+| `Name` | string, обяз., ≤ 100 | |
+| `Phone` | string, обяз., ≤ 30 | валидируется регулярным выражением (10–15 цифр) |
+| `Service` | string?, ≤ 150 | хранится **названием услуги** (снимок на момент заявки), не FK |
+| `ExtraInfo` | string?, ≤ 150 | значение дополнительного поля формы |
+| `Comment` | string?, ≤ 1000 | |
+| `Status` | `LeadStatus` (int) | `New = 0`, `InProgress = 1`, `Completed = 2`, `Cancelled = 3`; по умолчанию `New` |
+| `CreatedAtUtc` | DateTime (UTC) | |
+
+Индексы: `IX_LeadRequests_CreatedAtUtc`, `IX_LeadRequests_Status`. В БД `Status` хранится как `int` (`.HasConversion<int>()`).
+
+### `AdminUser` (`AdminUsers`)
+**Администратор**: `Username` (обяз., ≤ 100, уникальный индекс), `Password` (обяз., ≤ 500, открытый текст), `SecurityStamp` (обяз., ≤ 64, `Guid.NewGuid().ToString("N")`), `CreatedAtUtc`.
+
+### `SocialLink` (`SocialLinks`)
+**Социальная ссылка**: `NetworkKey` (по умолчанию `telegram`), `Title`, `Url`, `IsActive`, `SortOrder`.
+
+Поддерживаемые ключи платформы (`NetworkKey`): `telegram`, `vk`, `max`, `whatsapp`, `youtube`, `instagram`, `ok`; для остальных используется иконка по умолчанию. В подвале выводятся только записи с `IsActive = true` и непустым `Url`, отсортированные по `SortOrder`, затем по `Id`.
+
+## 3. Инварианты и правила
+
+1. **Единственная строка `SiteSettings`** — логический инвариант приложения; в БД нет уникального ограничения, поэтому при конкурентном создании теоретически возможны дубли (приложение читает `FirstOrDefault`).
+2. **Одна Приоритетная услуга** — обеспечивается в `AdminContentController.SaveService`: при установке `IsFeatured = true` флаг снимается со всех остальных услуг. В БД уникального ограничения нет.
+3. **Порядок вывода** — все списки (`StatItems`, `Services`, `GalleryPhotos`, `Advantages`, `Faqs`, `Reviews`, `SocialLinks`) сортируются по `SortOrder` (соцсети — затем по `Id`); уникальность `SortOrder` не требуется.
+4. **`LeadRequest.Service`** — денормализованный снимок названия услуги; переименование или удаление услуги не меняет уже созданные заявки.
+5. **Пути к изображениям** — либо демо-пути `/img/...`, либо `/uploads/{guid}{ext}`. Очистка `wwwroot/uploads` учитывает только пути с префиксом `/uploads/`.
+6. **Пароль администратора** — хранится открытым текстом (осознанное решение, ADR 0007); при смене пароля обновляется `SecurityStamp`, что инвалидирует остальные cookie-сессии.
+7. **Время** — в БД заявки хранятся в UTC; отображение и текст уведомлений переводятся в `TimeZoneId` через `IAppTimeService`.
+
+## 4. Инициализация и обновление схемы
+
+`DbInitializer.InitializeAsync` вызывается при старте приложения в отдельном scope:
+
+1. **Создание/обновление схемы:**
+   - SQLite — `context.Database.MigrateAsync()` (применяется миграция `20261213154619_InitialCreate`);
+   - PostgreSQL — `context.Database.EnsureCreatedAsync()` (EF-миграции не применяются).
+2. **Доработки существующей схемы (идемпотентно):**
+   - `EnsureSecurityStampAndIndexesAsync` — добавляет колонку `SecurityStamp` (если нет), создаёт индексы `IX_LeadRequests_CreatedAtUtc` и `IX_LeadRequests_Status`, заполняет пустые `SecurityStamp`;
+   - `MergeHeroTitleColumnsAsync`, `MergeServicesTitleColumnsAsync`, `MergeAboutColumnsAsync`, `MergeGalleryTitleColumnsAsync` — для SQLite объединяют устаревшие колонки (`HeroTitleMuted`, `HeroTitleEnding`, `ServicesTitleMuted`, `AboutTitleMuted`, `AboutLead`, `GalleryTitleMuted`) в актуальные поля и удаляют старые;
+   - `EnsurePostgreSqlMergedColumnsAsync` — аналогичное объединение устаревших колонок для PostgreSQL через `information_schema.columns`.
+3. **Сидирование (только если таблица пуста):**
+   - `SeedAdminUserAsync` — создаёт администратора из `AdminDefaults:Username` (по умолчанию `admin`) и `AdminDefaults:Password`; если пароль не задан, генерирует случайный, логирует его и сохраняет;
+   - `SeedSiteSettingsAsync` — демо-настройки «АВГ Сервис»;
+   - `SeedStatsAsync`, `SeedServicesAsync`, `SeedGalleryAsync`, `SeedAdvantagesAsync`, `SeedFaqsAsync`, `SeedReviewsAsync` — демо-контент;
+   - `EnsureSocialLinksTableAsync` — создаёт таблицу `SocialLinks`, если её нет (SQLite/PostgreSQL);
+   - `SeedSocialLinksAsync` — три неактивные ссылки: Telegram, ВКонтакте, MAX.
+
+Порядок вызова методов в `InitializeAsync` фиксирован; каждое сидирование проверяет наличие данных и не перезаписывает существующий контент.
+
+## 5. Различия провайдеров
+
+| Аспект | SQLite (по умолчанию) | PostgreSQL |
+| --- | --- | --- |
+| Строка подключения | `ConnectionStrings:Sqlite` → `Data Source=weblanding.db` | `ConnectionStrings:PostgreSQL` |
+| Создание/обновление схемы | `MigrateAsync()` + доработки | `EnsureCreatedAsync()` + доработки |
+| Миграции EF | Применяются автоматически при старте | Не используются; схема создаётся по модели |
+| Типы | `INTEGER`/`TEXT` | `SERIAL`/`TEXT`/`BOOLEAN` и т. п. |
+| Особенность | Файл БД `weblanding.db` в рабочем каталоге приложения; в `.gitignore` | Требуется внешний сервер PostgreSQL |
+
+Данные между провайдерами приложением не переносятся — переключение меняет только используемую БД.

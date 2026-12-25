@@ -1,0 +1,218 @@
+# Архитектура WebLanding
+
+> Технический обзор текущей реализации. Требования — в `SPEC.md`, модель данных — в `data-model.md`, маршруты админки — в `admin-panel.md`, решения — в `docs/adr/`.
+
+## 1. Общая схема
+
+```mermaid
+flowchart LR
+    V["Посетитель<br/>браузер"] -->|"GET /, GET /Home/Privacy"| WEB["ASP.NET Core MVC<br/>(WebLanding)"]
+    A["Администратор<br/>браузер"] -->|"/Account/Login, /Admin*"| WEB
+
+    subgraph APP["WebLanding (один процесс)"]
+        WEB --> CTRL["Controllers<br/>Home, Account, Admin*"]
+        CTRL --> CACHE["LandingCacheService<br/>IMemoryCache"]
+        CTRL --> DB[("AppDbContext<br/>SQLite / PostgreSQL")]
+        CTRL --> QUEUE["NotificationBackgroundQueue<br/>Channel (500)"]
+        CTRL --> IMG["ImageStorageService"]
+        QUEUE --> BG["NotificationBackgroundService<br/>(HostedService)"]
+        BG --> NOTIFY["NotificationService"]
+        NOTIFY --> DB
+        CTRL --> VIEWS["Razor Views<br/>+ landing.js / content.js"]
+    end
+
+    WEB -->|"POST /api/booking"| CTRL
+    WEB -->|"POST /AdminContent/UploadImage"| IMG
+    IMG --> FILES["wwwroot/uploads<br/>(диск)"]
+    FILES -.->|"UseStaticFiles()"| V
+    NOTIFY -->|"HTTPS POST"| TG["Telegram Bot API"]
+    NOTIFY -->|"HTTPS POST"| VK["VK API"]
+```
+
+Один веб-процесс ASP.NET Core MVC. SPA и отдельной сборки фронтенда нет: страницы рендерятся Razor-представлениями, интерактивность — Vanilla JS в `wwwroot/js/landing.js` и `wwwroot/js/content.js`.
+
+## 2. Слои и каталоги
+
+| Слой | Каталог | Содержимое |
+| --- | --- | --- |
+| Точка входа и DI | `WebLanding/Program.cs` | Регистрация сервисов, аутентификация, rate limiter, БД, middleware, статика |
+| Контроллеры | `WebLanding/Controllers/` | `HomeController`, `AccountController`, `AdminController` (редиректы), `AdminBaseController`, `AdminLeadsController`, `AdminSettingsController`, `AdminContentController` |
+| Данные | `WebLanding/Data/` | `AppDbContext`, `DbInitializer`, миграции в `WebLanding/Migrations/` |
+| Модели БД | `WebLanding/Models/` | 10 сущностей (`SiteSettings`, `StatItem`, `ServiceItem`, `GalleryPhoto`, `AdvantageItem`, `FaqItem`, `ReviewItem`, `LeadRequest`, `AdminUser`, `SocialLink`) |
+| ViewModel | `WebLanding/ViewModel/` | Модели лендинга (`LandingPageViewModel`, ...), формы (`BookingFormViewModel`, `LoginViewModel`, `ChangePasswordViewModel`), модели разделов админки (`Admin*ViewModel`) |
+| Сервисы | `WebLanding/Services/` | Кэш, уведомления и очередь, изображения, время, `AdminAuthHelper` |
+| Представления | `WebLanding/Views/` | `Home`, `Account`, `AdminLeads`, `AdminSettings`, `AdminContent`, `Shared` (`_AdminLayout`, `_Layout`) |
+| Клиент | `WebLanding/wwwroot/` | `css/landing.css`, `css/admin.css`, `css/site.css`, `js/landing.js`, `js/content.js`, `js/site.js`, `img/`, `uploads/` |
+
+> `Views/Shared/_Layout.cshtml`, `wwwroot/css/site.css` и `wwwroot/js/site.js` — остатки стандартного шаблона MVC; лендинг, политика конфиденциальности и админка их не используют. См. `tech-debt.md`.
+
+## 3. Компоненты
+
+### 3.1. Контроллеры
+
+- **`HomeController`**
+  - `Index()` — получает `LandingPageViewModel` через `ILandingCacheService.GetOrCreateAsync(BuildLandingModelAsync)`.
+  - `SubmitBooking(BookingFormViewModel form)` — `POST /api/booking`, `[ValidateAntiForgeryToken]`, `[EnableRateLimiting("booking")]`; проверяет honeypot, `ModelState`, сохраняет `LeadRequest`, ставит заявку в очередь уведомлений, возвращает JSON.
+  - `Privacy()` — рендерит `Views/Home/Privacy.cshtml` с настройками сайта (тоже через кэш).
+  - `Error()` — стандартная страница ошибки.
+- **`AccountController`**
+  - `Login` (GET/POST), `Logout` (POST). Вход сверяет логин и пароль с `AdminUsers` (открытый текст, см. ADR 0007), создаёт cookie через `AdminAuthHelper.SignInAdminAsync`; поддерживает локальный `ReturnUrl` и `RememberMe`. POST входа ограничен политикой `login`.
+- **`AdminController`** — `[Authorize]`, только `GET`-редиректы совместимости: `Index → AdminLeads/Index`, `Settings → AdminSettings/Index`, `Content → AdminContent/Brand`.
+- **`AdminBaseController`** — абстрактный `[Authorize]`-контроллер: в `OnActionExecuted` сбрасывает кэш лендинга при любом `POST`, если `InvalidateLandingCacheOnPost = true` (по умолчанию); `AdminLeadsController` переопределяет в `false`. Также содержит `SetFirstModelError`.
+- **`AdminLeadsController`** — `/AdminLeads`: список/фильтр/пагинация, смена статуса, удаление.
+- **`AdminSettingsController`** — `/AdminSettings`: уведомления Telegram/ВК, тестовые отправки, смена пароля, статистика и очистка загрузок.
+- **`AdminContentController`** — `/AdminContent/*`: 10 разделов контента и `UploadImage`.
+
+### 3.2. Сервисы (DI в `Program.cs`)
+
+| Регистрация | Интерфейс / класс | Назначение |
+| --- | --- | --- |
+| Singleton | `IAppTimeService` / `AppTimeService` | Перевод UTC в часовой пояс `TimeZoneId` (fallback: `Europe/Moscow`, `Russian Standard Time`, фиксированный UTC+3) |
+| Singleton | `ILandingCacheService` / `LandingCacheService` | Кэш `LandingPageViewModel` в `IMemoryCache` |
+| Singleton | `NotificationBackgroundQueue` | Ограниченный `Channel<LeadRequest>` (500, `DropOldest`, один читатель) |
+| HostedService | `NotificationBackgroundService` | Чтение очереди, вызов `INotificationService`, до 2 попыток с паузой 2 с |
+| Scoped | `IImageStorageService` / `ImageStorageService` | Валидация, сохранение, статистика и очистка изображений в `wwwroot/uploads` |
+| Scoped | `ITelegramNotificationService` / `TelegramNotificationService` | Telegram Bot API `sendMessage` |
+| Scoped | `IVkNotificationService` / `VkNotificationService` | VK API `messages.send` |
+| Scoped | `INotificationService` / `NotificationService` | Формирование текста заявки и отправка во включённые каналы |
+| Named HttpClient | `"TelegramBot"`, `"VkBot"` | Таймаут 10 с каждый |
+| Scoped | `AppDbContext` | EF Core, провайдер по `DatabaseProvider` |
+
+`AdminAuthHelper` — статический helper для создания claims и cookie-сессии.
+
+## 4. Потоки
+
+### 4.1. Главная страница лендинга
+
+```mermaid
+sequenceDiagram
+    participant B as Браузер
+    participant HC as HomeController
+    participant C as LandingCacheService
+    participant DB as AppDbContext
+    B->>HC: GET /
+    HC->>C: GetOrCreateAsync(BuildLandingModelAsync)
+    alt ключ "LandingPageViewModel" есть в кэше
+        C-->>HC: закэшированная модель
+    else кэш пуст
+        C->>C: SemaphoreSlim.WaitAsync()
+        C->>C: повторная проверка кэша
+        C->>DB: запросы SiteSettings, StatItems, Services, GalleryPhotos, Advantages, Faqs, Reviews, SocialLinks(IsActive && Url != "")
+        DB-->>C: данные
+        C->>C: cache.Set(..., AbsoluteExpiration = 30 мин)
+        C-->>HC: модель
+    end
+    HC-->>B: Razor Index.cshtml
+```
+
+- Кэш хранит одну модель `LandingPageViewModel`; `SemaphoreSlim` защищает от cache stampede.
+- `Invalidate()` удаляет ключ; вызывается из `AdminBaseController` после `POST` в `AdminContentController` и `AdminSettingsController`. Изменения заявок (`AdminLeadsController`) кэш не сбрасывают.
+
+### 4.2. Отправка заявки и уведомления
+
+```mermaid
+sequenceDiagram
+    participant B as Браузер (landing.js)
+    participant HC as HomeController
+    participant DB as AppDbContext
+    participant Q as NotificationBackgroundQueue
+    participant BG as NotificationBackgroundService
+    participant NS as NotificationService
+    participant API as Telegram / VK API
+    B->>HC: POST /api/booking (FormData + CSRF)
+    Note over HC: Rate limit "booking" 3/мин с IP
+    alt honeypot Website заполнен
+        HC-->>B: 200 { success: true, id: 0 }
+    else ModelState невалиден
+        HC-->>B: 400 { success: false, message }
+    else валидно
+        HC->>DB: INSERT LeadRequest (Status=New, CreatedAtUtc=UTC)
+        HC->>Q: Enqueue(lead)
+        HC-->>B: 200 { success: true, id }
+        Note over B: form.reset(), закрытие модалки, toast
+        Q->>BG: ReadAllAsync()
+        loop до 2 попыток (пауза 2 с между)
+            BG->>NS: NotifyNewLeadAsync(lead)
+            NS->>DB: SiteSettings
+            NS->>API: параллельно включённым и заполненным каналам (timeout 10 с)
+        end
+    end
+```
+
+- Очередь живёт в памяти процесса: при перезапуске необработанные уведомления теряются; при переполнении вытесняются самые старые (`DropOldest`).
+- `NotificationService.NotifyNewLeadAsync` оборачивает ошибки в `try/catch` и логирует; `NotificationBackgroundService` повторяет попытку при исключении.
+- Тестовые отправки в `/AdminSettings` выполняются синхронно и напрямую вызывают `ITelegramNotificationService` / `IVkNotificationService`, возвращая `NotificationResult` в `TempData`.
+
+### 4.3. Изменение контента в админке
+
+1. Администратор отправляет `POST`-форму Razor с антифоржери-токеном.
+2. Контроллер (`AdminContentController` / `AdminSettingsController`) сохраняет изменения в БД, пишет `TempData["AdminMessage"]` и делает `RedirectToAction`.
+3. `AdminBaseController.OnActionExecuted` после выполнения действия сбрасывает кэш лендинга (`ILandingCacheService.Invalidate()`).
+4. Следующий `GET /` пересобирает `LandingPageViewModel` из БД.
+
+### 4.4. Загрузка изображения
+
+1. `content.js` по клику на `[data-upload-button]` собирает `FormData`: `__RequestVerificationToken` из первого токена на странице, `target`, `id`, `file` и поля `[data-upload-field]` (например, `altText`, `sortOrder`).
+2. `POST /AdminContent/UploadImage` → `ImageStorageService.ValidateImageAsync`: не пустой, ≤ 10 МБ, расширение из `.jpg/.jpeg/.png/.webp/.gif`, сигнатура (JPEG `FF D8 FF`, PNG, GIF `GIF8`, WEBP `RIFF....WEBP`).
+3. `SaveUploadedImageAsync` создаёт `wwwroot/uploads/` при необходимости, сохраняет файл под `{Guid:N}{ext}` и возвращает путь `/uploads/{fileName}`.
+4. Контроллер обновляет соответствующее поле БД:
+   - `hero` / `aboutMain` / `aboutSmall` — поля `SiteSettings`;
+   - `service` — `Services.ImagePath` по `id`;
+   - `gallery` с `id = 0` — добавляет `GalleryPhoto` (и `TempData` сообщение) и возвращает `reload = true`; с `id != 0` — заменяет `GalleryPhotos.ImagePath`.
+5. Ответ JSON `{ ok, path, reload, message }`; `content.js` обновляет превью или перезагружает страницу при `reload = true`.
+6. `AdminBaseController` сбрасывает кэш лендинга после POST.
+
+### 4.5. Отображение изображений
+
+- `app.UseStaticFiles()` отдаёт файлы, появившиеся после сборки (`wwwroot/uploads`), `app.MapStaticAssets()` — остальную статику.
+- Старые файлы при замене не удаляются. `CleanupUnusedUploadsAsync` собирает используемые имена файлов из `SiteSettings.HeroImagePath`, `AboutMainImagePath`, `AboutSmallImagePath`, `Services.ImagePath`, `GalleryPhotos.ImagePath` (только пути, начинающиеся с `/uploads/`) и удаляет из `wwwroot/uploads` всё остальное.
+
+## 5. Безопасность
+
+| Механизм | Реализация |
+| --- | --- |
+| Аутентификация | Cookie `CookieAuthenticationDefaults`, срок 7 дней, `SlidingExpiration`, `HttpOnly`, `SameSite=Lax`, `SecurePolicy=SameAsRequest` |
+| Claims | `NameIdentifier` (Id), `Name` (Username), `Role=Admin`, `SecurityStamp` |
+| Проверка сессии | `OnValidatePrincipal` сверяет `SecurityStamp` из cookie с БД; при несовпадении отклоняет principal и выполняет `SignOutAsync` |
+| Смена пароля | `AdminSettings/ChangePassword` обновляет `Password` и генерирует новый `SecurityStamp`, затем переавторизует текущую сессию |
+| Rate limiting | `booking` — 3/мин с IP (`/api/*` → `429` JSON); `login` — 5/мин с IP (`/Account/Login` → редирект с `rateLimited=1`) |
+| CSRF | `[ValidateAntiForgeryToken]` на всех POST-действиях (формы, Fetch с токеном из формы) |
+| Honeypot | Скрытое поле `Website` в форме записи; при заполнении заявка не создаётся |
+| Заголовки | `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()` |
+| Reverse proxy | `UseForwardedHeaders` для `X-Forwarded-For` / `X-Forwarded-Proto`, списки known networks/proxies очищены |
+| HTTPS | `UseHttpsRedirection`, `UseHsts` вне Development |
+| Загрузки | Проверка расширения, размера и magic bytes; случайное GUID-имя; файлы в `wwwroot/uploads` |
+| Пароли и токены | Пароль администратора и токены ботов хранятся в БД открытым текстом; в UI токены маскируются CSS-классом `is-masked` с кнопкой «Показать/Скрыть». Риски — в `tech-debt.md`, решение по паролю — ADR 0007 |
+
+## 6. Клиентские скрипты
+
+### `wwwroot/js/landing.js`
+- Модальное окно записи: открытие по `[data-open-modal]` и `.service-tile[data-service]` (предзаполнение услуги), закрытие по `[data-close-modal]`, Escape и клику по backdrop; focus trap по Tab; возврат фокуса.
+- Маска телефона `+7 (___) ___-__-__`, проверка полноты номера (11 цифр на клиенте; сервер принимает 10–15 цифр).
+- Отправка `FormData` на `/api/booking` с преобразованием `consent` в `true/false`, показ ошибок и успеха через `#toast` (`data-success-message`).
+- FAQ-аккордеон: одновременно открыт только один `details`.
+- Лайтбокс галереи `#lightbox`.
+- Мобильное меню.
+- Опциональные цели Яндекс.Метрики: `reachGoal` вызывается только если заданы `body[data-metrika-id]` и `window.ym` (в текущей разметке счётчик не подключается).
+
+### `wwwroot/js/content.js`
+- Подтверждение удаления для форм с `data-confirm`.
+- Показ/скрытие полей приоритетной услуги по `[data-featured-toggle]` (`[data-featured-fields]`).
+- Показ/скрытие паролей и токенов по `[data-toggle-password]`.
+- AJAX-загрузка изображений по `.upload-box` (URL из `data-upload-url` в `_AdminLayout.cshtml`, fallback `/Admin/UploadImage` — устаревший, см. `tech-debt.md`).
+- Выпадающее меню «Контент сайта» (`[data-admin-dropdown]`): клик, закрытие вне меню и по Escape.
+
+## 7. Конфигурация времени выполнения
+
+- `DatabaseProvider` — `Sqlite` (по умолчанию) или `PostgreSQL`.
+- `ConnectionStrings:Sqlite` / `ConnectionStrings:PostgreSQL`.
+- `AdminDefaults:Username` / `AdminDefaults:Password` — только для первичного создания администратора.
+- `TimeZoneId` — идентификатор часового пояса для отображения времени заявок.
+- `Logging` — стандартные уровни логирования ASP.NET Core.
+
+Подробнее — в `operations.md`.
+
+## 8. Связанные решения и долги
+
+- ADR: `adr/0001`–`adr/0007`.
+- Известные расхождения и риски: `tech-debt.md`.
