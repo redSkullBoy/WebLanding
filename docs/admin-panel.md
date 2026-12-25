@@ -35,7 +35,8 @@
 | `/Admin`, `/Admin/Index` | `/AdminLeads/Index` |
 | `/Admin/Settings` | `/AdminSettings/Index` |
 | `/Admin/Content` | `/AdminContent/Brand` |
-| `/AdminContent` | `/AdminContent/Brand` |
+
+Маршрут `/AdminContent` обрабатывается `AdminContentController.Index` и перенаправляет на `/AdminContent/Brand` (не является действием `AdminController`).
 
 В `_AdminLayout.cshtml` подключены `~/css/admin.css` и `~/js/content.js` (`data-upload-url="@Url.Action("UploadImage", "AdminContent")"` → `/AdminContent/UploadImage`).
 
@@ -87,7 +88,9 @@ UI-детали:
 | `Faq` | Частые вопросы (FAQ) | `SaveFaqHeader`, `SaveFaq`, `DeleteFaq` | Шапка (`Faq*`), `FaqItem` CRUD (`IsOpenByDefault`) |
 | `Reviews` | Отзывы | `SaveReviewsHeader`, `SaveReview`, `DeleteReview` | Шапка и рейтинг (`Reviews*`, `Rating*`, `ExternalReviewsUrl`), `ReviewItem` CRUD |
 | `Contacts` | Контакты, CTA и форма записи | `SaveContacts` | `AdminContactsViewModel`: контакты, CTA, тексты модальной формы, доп. поле, success-тексты |
-| `Socials` | Мессенджеры и соцсети | `DeleteSocialLink`, `SaveSocialLink`, `UploadImage` (только `Content`-эндпоинт) | `AdminSocialsViewModel`, `SocialLink` CRUD |
+| `Socials` | Мессенджеры и соцсети | `DeleteSocialLink`, `SaveSocialLink` | `AdminSocialsViewModel`, `SocialLink` CRUD |
+
+`UploadImage` — общее POST-действие `AdminContentController` (см. §5.3), а не действие раздела `Socials`; в разделе `Socials` загрузки изображений нет.
 
 ### 5.2. Особенности действий
 
@@ -95,7 +98,7 @@ UI-детали:
 - **`DeleteService` / `DeleteGalleryPhoto` / `DeleteAdvantage` / `DeleteFaq` / `DeleteReview` / `DeleteStat` / `DeleteSocialLink`**: удаляют запись по `id`, если найдена; файлы изображений не удаляются.
 - **`SaveGalleryPhoto(int id, string altText, bool isLarge, int sortOrder)`**: обновляет только метаданные существующего фото; файл меняется через `UploadImage` (`target=gallery`, `id=...`).
 - **`SaveSocialLink(SocialLink input)`**: `NetworkKey` нормализуется (`Trim().ToLowerInvariant()`, по умолчанию `telegram`); `Url` обрезается; пустой `Title` заменяется на название по умолчанию (`telegram`→Telegram, `vk`→ВКонтакте, `max`→MAX, `whatsapp`→WhatsApp, `youtube`→YouTube, `instagram`→Instagram, `ok`→Одноклассники, иначе «Соцсеть»). Если `IsActive = true` при пустом `Url`, ссылка принудительно деактивируется и в `TempData["AdminError"]` пишется сообщение.
-- **`SaveFaq` / `SaveReview` / `SaveStat` / `SaveAdvantage`**: при `Id == 0` добавляют запись, иначе обновляют; при невалидном `ModelState` возвращают редирект с первым сообщением ошибки (`SetFirstModelError`).
+- **`SaveFaq`**: при `IsOpenByDefault = true` снимает флаг «Открыт по умолчанию» с остальных вопросов; при рендере лендинга открытым выводится только первый отмеченный вопрос. **`SaveFaq` / `SaveReview` / `SaveStat` / `SaveAdvantage`**: при `Id == 0` добавляют запись, иначе обновляют; при невалидном `ModelState` возвращают редирект с первым сообщением ошибки (`SetFirstModelError`).
 - **`SaveReview`**: при обновлении оценка дополнительно ограничивается `Math.Clamp(input.Rating, 1, 5)`; при добавлении действует `[Range(1, 5)]` модели.
 - **`SaveHero`**: обновляет тексты и alt главного фото, но не `HeroImagePath` — путь меняется через `UploadImage(target=hero)`.
 - **`SaveAbout`**: обновляет тексты, теги, штамп, кнопку и alt обоих фото; пути фото меняются через `UploadImage`.

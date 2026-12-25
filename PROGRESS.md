@@ -23,6 +23,11 @@
   - добавлены ADR `docs/adr/0001`–`0007`;
   - переписаны `SPEC.md`, `PLAN.md`, `PROGRESS.md`, `AGENTS.md` под фактическое состояние кода и позиционирование «CMS для сайта-лендинга»;
   - бренд в шапке админки заменён с «ТехникCRM» на «WebLanding» (`_AdminLayout.cshtml`).
+- [x] **Исправления по ревью документации (2026-12-25):**
+  - ретрай уведомлений в `NotificationService`/`NotificationBackgroundService` срабатывает при неуспешном `NotificationResult` или исключении (2 попытки, пауза 2 с);
+  - манифест `dotnet-ef` перенесён в `.config/dotnet-tools.json` (версия 10.0.16 под EF Core 10);
+  - FAQ: `SaveFaq` снимает `IsOpenByDefault` с остальных вопросов, на лендинге открыт только первый отмеченный;
+  - исправлены неточности документации (`docs/operations.md`, `docs/admin-panel.md`, `docs/architecture.md`, `docs/tech-debt.md`, `SPEC.md`, `PLAN.md`), добавлены термин «Посетитель» и TD-13; UI-тексты заявок/настроек приведены к глоссарию.
 
 ## Что дальше (следующая задача)
 

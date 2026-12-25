@@ -12,49 +12,51 @@ public class NotificationService(
     AppDbContext db,
     ITelegramNotificationService telegramService,
     IVkNotificationService vkService,
-    IAppTimeService appTime,
-    ILogger<NotificationService> logger) : INotificationService
+    IAppTimeService appTime) : INotificationService
 {
-    public async Task NotifyNewLeadAsync(LeadRequest lead, CancellationToken cancellationToken = default)
+    public async Task<NotificationResult> NotifyNewLeadAsync(LeadRequest lead, CancellationToken cancellationToken = default)
     {
-        try
+        var settings = await db.SiteSettings.AsNoTracking().FirstOrDefaultAsync(cancellationToken);
+        if (settings is null)
+            return new NotificationResult(true);
+
+        var message = BuildMessage(lead, settings, appTime);
+        var tasks = new List<Task<NotificationResult>>();
+
+        if (settings.TelegramEnabled &&
+            !string.IsNullOrWhiteSpace(settings.TelegramBotToken) &&
+            !string.IsNullOrWhiteSpace(settings.TelegramChatId))
         {
-            var settings = await db.SiteSettings.AsNoTracking().FirstOrDefaultAsync(cancellationToken);
-            if (settings is null)
-                return;
-
-            var message = BuildMessage(lead, settings, appTime);
-            var tasks = new List<Task>();
-
-            if (settings.TelegramEnabled &&
-                !string.IsNullOrWhiteSpace(settings.TelegramBotToken) &&
-                !string.IsNullOrWhiteSpace(settings.TelegramChatId))
-            {
-                tasks.Add(telegramService.SendMessageAsync(
-                    settings.TelegramBotToken,
-                    settings.TelegramChatId,
-                    message,
-                    cancellationToken));
-            }
-
-            if (settings.VkEnabled &&
-                !string.IsNullOrWhiteSpace(settings.VkBotToken) &&
-                !string.IsNullOrWhiteSpace(settings.VkChatId))
-            {
-                tasks.Add(vkService.SendMessageAsync(
-                    settings.VkBotToken,
-                    settings.VkChatId,
-                    message,
-                    cancellationToken));
-            }
-
-            if (tasks.Count > 0)
-                await Task.WhenAll(tasks);
+            tasks.Add(telegramService.SendMessageAsync(
+                settings.TelegramBotToken,
+                settings.TelegramChatId,
+                message,
+                cancellationToken));
         }
-        catch (Exception ex)
+
+        if (settings.VkEnabled &&
+            !string.IsNullOrWhiteSpace(settings.VkBotToken) &&
+            !string.IsNullOrWhiteSpace(settings.VkChatId))
         {
-            logger.LogError(ex, "Не удалось разослать уведомления по заявке #{LeadId}.", lead.Id);
+            tasks.Add(vkService.SendMessageAsync(
+                settings.VkBotToken,
+                settings.VkChatId,
+                message,
+                cancellationToken));
         }
+
+        if (tasks.Count == 0)
+            return new NotificationResult(true);
+
+        var results = await Task.WhenAll(tasks);
+        var errors = results
+            .Where(r => !r.Success)
+            .Select(r => r.Error ?? "Неизвестная ошибка отправки.")
+            .ToArray();
+
+        return errors.Length == 0
+            ? new NotificationResult(true)
+            : new NotificationResult(false, string.Join("; ", errors));
     }
 
     private static string BuildMessage(LeadRequest lead, SiteSettings settings, IAppTimeService appTime)

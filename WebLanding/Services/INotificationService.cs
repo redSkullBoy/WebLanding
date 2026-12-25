@@ -12,5 +12,5 @@ public record NotificationResult(bool Success, string? Error = null);
 /// </summary>
 public interface INotificationService
 {
-    Task NotifyNewLeadAsync(LeadRequest lead, CancellationToken cancellationToken = default);
+    Task<NotificationResult> NotifyNewLeadAsync(LeadRequest lead, CancellationToken cancellationToken = default);
 }

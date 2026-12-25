@@ -40,8 +40,18 @@ public class NotificationBackgroundService(
                 {
                     await using var scope = scopeFactory.CreateAsyncScope();
                     var notifications = scope.ServiceProvider.GetRequiredService<INotificationService>();
-                    await notifications.NotifyNewLeadAsync(lead, stoppingToken);
-                    break;
+                    var result = await notifications.NotifyNewLeadAsync(lead, stoppingToken);
+                    if (result.Success)
+                        break;
+
+                    if (attempt == maxAttempts)
+                    {
+                        logger.LogError("Не удалось отправить уведомление по заявке #{LeadId} после {Attempts} попыток: {Error}.", lead.Id, maxAttempts, result.Error);
+                        break;
+                    }
+
+                    logger.LogWarning("Не удалось отправить уведомление по заявке #{LeadId} (попытка {Attempt}/{Attempts}): {Error}.", lead.Id, attempt, maxAttempts, result.Error);
+                    await Task.Delay(TimeSpan.FromSeconds(2), stoppingToken);
                 }
                 catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
                 {
@@ -50,9 +60,13 @@ public class NotificationBackgroundService(
                 catch (Exception ex)
                 {
                     if (attempt == maxAttempts)
+                    {
                         logger.LogError(ex, "Ошибка фоновой отправки уведомления по заявке #{LeadId} после {Attempts} попыток.", lead.Id, maxAttempts);
-                    else
-                        await Task.Delay(TimeSpan.FromSeconds(2), stoppingToken);
+                        break;
+                    }
+
+                    logger.LogWarning(ex, "Ошибка фоновой отправки уведомления по заявке #{LeadId} (попытка {Attempt}/{Attempts}).", lead.Id, attempt, maxAttempts);
+                    await Task.Delay(TimeSpan.FromSeconds(2), stoppingToken);
                 }
             }
         }

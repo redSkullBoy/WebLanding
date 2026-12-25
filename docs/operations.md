@@ -6,7 +6,7 @@
 
 - **.NET SDK 10.0** (проект нацелен на `net10.0`).
 - Для PostgreSQL-варианта — доступный сервер PostgreSQL.
-- Для работы с миграциями EF — локальный tool `dotnet-ef` из `WebLanding/.config/dotnet-tools.json` (версия 11.0.1; восстанавливается `dotnet tool restore`).
+- Для работы с миграциями EF — локальный tool `dotnet-ef` из `.config/dotnet-tools.json` в корне репозитория (версия 10.0.16; восстанавливается `dotnet tool restore`).
 
 ## 2. Локальный/тестовый запуск
 
@@ -85,6 +85,8 @@ dotnet run --project WebLanding
 
 ### 4.3. Добавление EF-миграции (SQLite)
 
+Команды выполняются из корня репозитория (где находится манифест `.config/dotnet-tools.json`):
+
 ```powershell
 dotnet tool restore
 dotnet ef migrations add <Name> --project WebLanding
@@ -110,8 +112,8 @@ dotnet ef migrations add <Name> --project WebLanding
 ## 6. Логи и диагностика
 
 - Логи пишутся стандартным `ILogger` ASP.NET Core в консоль/вывод процесса. Уровни — в секции `Logging`.
-- Ошибки отправки уведомлений логируются (`TelegramNotificationService`, `VkNotificationService`, `NotificationService`) и после 2 попыток в `NotificationBackgroundService`; на сохранение заявки они не влияют.
-- При включённом флаге `TelegramEnabled`/`VkEnabled` и заполненных токенах/ID в `/AdminSettings` доступны тестовые кнопки, показывающие текст ошибки API.
+- Ошибки отправки логируются (`TelegramNotificationService`, `VkNotificationService`, `NotificationBackgroundService`); при неуспешном результате хотя бы одного включённого канала или исключении `NotificationBackgroundService` повторяет отправку всех включённых каналов (до 2 попыток с паузой 2 с; уже доставленное в один канал уведомление может прийти повторно). На сохранение заявки ошибки не влияют.
+- Тестовые кнопки в `/AdminSettings` доступны при заполненных токене и ID получателя/чата и работают независимо от флагов `TelegramEnabled`/`VkEnabled`: флаги управляют только фоновыми уведомлениями о новых заявках. Кнопки показывают результат или текст ошибки API.
 - Отдельного health-check endpoint нет.
 
 ## 7. Production-рекомендации (без привязки к площадке)

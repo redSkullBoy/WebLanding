@@ -16,7 +16,7 @@
 
 - **Продукт:** **WebLanding** — CMS для сайта-лендинга сферы услуг на **ASP.NET Core MVC (`.NET 10`)**, Razor Views, чистом CSS и Vanilla JS (без SPA и тяжёлых фронтенд-фреймворков).
 - **Стартовое наполнение:** демо-автосервис «АВГ Сервис».
-- **Универсальность:** весь контент (бренд, SEO, тексты, списки, изображения, контакты, соцсети, тексты формы) хранится в БД и редактируется через админку.
+- **Универсальность:** весь основной контент (бренд, SEO, тексты, списки, изображения, контакты, соцсети, тексты формы) хранится в БД и редактируется через админку; исключения (подписи контактного блока, подпись разработчика, текст политики) — см. `SPEC.md` и `docs/tech-debt.md`.
 
 ### Публичная часть
 - Лендинг (`Home/Index`): Hero + полоса статистики, 7 блоков (Услуги с приоритетной карточкой, О нас, Фото сервиса с лайтбоксом, Почему мы, FAQ, Отзывы, Контакты и CTA), подвал с активными соцсетями, модальная форма записи (`POST /api/booking`, автозакрытие + toast), страница `/Home/Privacy`.
@@ -33,7 +33,7 @@
 ### База данных и конфигурация
 - **SQLite** по умолчанию (`Data Source=weblanding.db`), **PostgreSQL** — переключением `DatabaseProvider` в `appsettings.json`; 10 таблиц в `AppDbContext`.
 - `DbInitializer.InitializeAsync` при старте: SQLite — `MigrateAsync`, PostgreSQL — `EnsureCreatedAsync`; безопасные доработки схемы; демо-данные только в пустые таблицы; администратор из `AdminDefaults` (если пароль не задан — генерируется временный и логируется).
-- `TimeZoneId` (по умолчанию `Europe/Moscow`) + `AppTimeService`; rate limiting `booking` 3/мин и `login` 5/мин; заголовки безопасности; `UseForwardedHeaders`; `UseStaticFiles()` для `uploads` + `MapStaticAssets()`.
+- `TimeZoneId` (по умолчанию `Europe/Moscow`) + `AppTimeService`; rate limiting `booking` 3/мин и `login` 5/мин; заголовки безопасности; `UseForwardedHeaders`; `UseStaticFiles()` (все физические файлы `wwwroot`, включая `uploads`) + `MapStaticAssets()` (остальная статика).
 
 ## 3. Ключевые файлы
 

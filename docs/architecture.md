@@ -24,7 +24,7 @@ flowchart LR
     WEB -->|"POST /api/booking"| CTRL
     WEB -->|"POST /AdminContent/UploadImage"| IMG
     IMG --> FILES["wwwroot/uploads<br/>(диск)"]
-    FILES -.->|"UseStaticFiles()"| V
+    FILES -.->|"статика"| V
     NOTIFY -->|"HTTPS POST"| TG["Telegram Bot API"]
     NOTIFY -->|"HTTPS POST"| VK["VK API"]
 ```
@@ -44,7 +44,7 @@ flowchart LR
 | Представления | `WebLanding/Views/` | `Home`, `Account`, `AdminLeads`, `AdminSettings`, `AdminContent`, `Shared` (`_AdminLayout`, `_Layout`) |
 | Клиент | `WebLanding/wwwroot/` | `css/landing.css`, `css/admin.css`, `css/site.css`, `js/landing.js`, `js/content.js`, `js/site.js`, `img/`, `uploads/` |
 
-> `Views/Shared/_Layout.cshtml`, `wwwroot/css/site.css` и `wwwroot/js/site.js` — остатки стандартного шаблона MVC; лендинг, политика конфиденциальности и админка их не используют. См. `tech-debt.md`.
+> `Views/Shared/_Layout.cshtml`, `wwwroot/css/site.css` и `wwwroot/js/site.js` — остатки стандартного шаблона MVC; лендинг, политика конфиденциальности и админка их не используют. Страница `/Home/Error` наследует `_Layout` через `Views/_ViewStart.cshtml` и получает битые ссылки на `~/lib/*`. См. `tech-debt.md`.
 
 ## 3. Компоненты
 
@@ -70,7 +70,7 @@ flowchart LR
 | Singleton | `IAppTimeService` / `AppTimeService` | Перевод UTC в часовой пояс `TimeZoneId` (fallback: `Europe/Moscow`, `Russian Standard Time`, фиксированный UTC+3) |
 | Singleton | `ILandingCacheService` / `LandingCacheService` | Кэш `LandingPageViewModel` в `IMemoryCache` |
 | Singleton | `NotificationBackgroundQueue` | Ограниченный `Channel<LeadRequest>` (500, `DropOldest`, один читатель) |
-| HostedService | `NotificationBackgroundService` | Чтение очереди, вызов `INotificationService`, до 2 попыток с паузой 2 с |
+| HostedService | `NotificationBackgroundService` | Чтение очереди, вызов `INotificationService`; до 2 попыток с паузой 2 с при неуспешном `NotificationResult` или исключении |
 | Scoped | `IImageStorageService` / `ImageStorageService` | Валидация, сохранение, статистика и очистка изображений в `wwwroot/uploads` |
 | Scoped | `ITelegramNotificationService` / `TelegramNotificationService` | Telegram Bot API `sendMessage` |
 | Scoped | `IVkNotificationService` / `VkNotificationService` | VK API `messages.send` |
@@ -140,8 +140,8 @@ sequenceDiagram
 ```
 
 - Очередь живёт в памяти процесса: при перезапуске необработанные уведомления теряются; при переполнении вытесняются самые старые (`DropOldest`).
-- `NotificationService.NotifyNewLeadAsync` оборачивает ошибки в `try/catch` и логирует; `NotificationBackgroundService` повторяет попытку при исключении.
-- Тестовые отправки в `/AdminSettings` выполняются синхронно и напрямую вызывают `ITelegramNotificationService` / `IVkNotificationService`, возвращая `NotificationResult` в `TempData`.
+- `NotificationService.NotifyNewLeadAsync` возвращает `NotificationResult(false, ...)`, если хотя бы один включённый канал не доставил сообщение; исключения инфраструктуры не перехватываются. `NotificationBackgroundService` повторяет попытку при неуспешном результате или исключении, повторяя отправку по всем включённым каналам (возможен дубль в уже успешный канал).
+- Тестовые отправки в `/AdminSettings` выполняются синхронно и напрямую вызывают `ITelegramNotificationService` / `IVkNotificationService`; результат `NotificationResult` используется контроллером для выбора строки в `TempData["AdminMessage"]` / `TempData["AdminError"]`.
 
 ### 4.3. Изменение контента в админке
 
@@ -164,7 +164,7 @@ sequenceDiagram
 
 ### 4.5. Отображение изображений
 
-- `app.UseStaticFiles()` отдаёт файлы, появившиеся после сборки (`wwwroot/uploads`), `app.MapStaticAssets()` — остальную статику.
+- `app.UseStaticFiles()` без опций отдаёт любые физические файлы из `wwwroot` (включая `wwwroot/uploads`), затем `app.MapStaticAssets()` обслуживает остальную статику приложения.
 - Старые файлы при замене не удаляются. `CleanupUnusedUploadsAsync` собирает используемые имена файлов из `SiteSettings.HeroImagePath`, `AboutMainImagePath`, `AboutSmallImagePath`, `Services.ImagePath`, `GalleryPhotos.ImagePath` (только пути, начинающиеся с `/uploads/`) и удаляет из `wwwroot/uploads` всё остальное.
 
 ## 5. Безопасность
@@ -190,7 +190,7 @@ sequenceDiagram
 - Модальное окно записи: открытие по `[data-open-modal]` и `.service-tile[data-service]` (предзаполнение услуги), закрытие по `[data-close-modal]`, Escape и клику по backdrop; focus trap по Tab; возврат фокуса.
 - Маска телефона `+7 (___) ___-__-__`, проверка полноты номера (11 цифр на клиенте; сервер принимает 10–15 цифр).
 - Отправка `FormData` на `/api/booking` с преобразованием `consent` в `true/false`, показ ошибок и успеха через `#toast` (`data-success-message`).
-- FAQ-аккордеон: одновременно открыт только один `details`.
+- FAQ-аккордеон: одновременно открыт только один `details`; флаг «Открыт по умолчанию» при сохранении снимается с остальных вопросов, при рендере открыт только первый отмеченный, а JS закрывает остальные при переключении.
 - Лайтбокс галереи `#lightbox`.
 - Мобильное меню.
 - Опциональные цели Яндекс.Метрики: `reachGoal` вызывается только если заданы `body[data-metrika-id]` и `window.ym` (в текущей разметке счётчик не подключается).

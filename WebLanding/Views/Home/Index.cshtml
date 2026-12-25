@@ -236,10 +236,11 @@
         </div>
         @if (Model.Faqs.Count > 0)
         {
+          var openFaqId = Model.Faqs.FirstOrDefault(f => f.IsOpenByDefault)?.Id;
           <div class="accordion" data-accordion>
             @foreach (var faq in Model.Faqs)
             {
-              <details class="accordion-item" open="@(faq.IsOpenByDefault ? "open" : null)">
+              <details class="accordion-item" open="@(faq.Id == openFaqId ? "open" : null)">
                 <summary>@faq.Question<span></span></summary>
                 <div class="accordion-answer">@faq.Answer</div>
               </details>

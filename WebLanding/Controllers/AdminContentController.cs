@@ -585,8 +585,19 @@ public class AdminContentController(
             return RedirectToAction(nameof(Faq));
         }
 
+        async Task ClearOtherOpenFaqsAsync(int currentId)
+        {
+            var otherOpen = await db.Faqs
+                .Where(f => f.Id != currentId && f.IsOpenByDefault)
+                .ToListAsync();
+            foreach (var faq in otherOpen)
+                faq.IsOpenByDefault = false;
+        }
+
         if (input.Id == 0)
         {
+            if (input.IsOpenByDefault)
+                await ClearOtherOpenFaqsAsync(0);
             db.Faqs.Add(input);
             TempData["AdminMessage"] = "Вопрос FAQ добавлен.";
         }
@@ -595,6 +606,8 @@ public class AdminContentController(
             var item = await db.Faqs.FindAsync(input.Id);
             if (item is not null)
             {
+                if (input.IsOpenByDefault)
+                    await ClearOtherOpenFaqsAsync(item.Id);
                 item.Question = input.Question;
                 item.Answer = input.Answer;
                 item.IsOpenByDefault = input.IsOpenByDefault;
