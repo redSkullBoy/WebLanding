@@ -44,7 +44,7 @@
 - [ ] Перевести хранение пароля администратора на хэширование (PBKDF2/Argon2/PasswordHasher) с миграцией при входе.
 - [ ] Убрать дефолтный пароль из базового `appsettings.json`, вынести секреты в переменные окружения/User Secrets.
 - [ ] Защитить токены ботов в БД (шифрование/Data Protection) и ограничить их показ.
-- [ ] Удалить/актуализировать неиспользуемый каркас `_Layout.cshtml` (ссылки на `~/lib/*`), `site.css`/`site.js`; `_Layout` используется страницей `/Home/Error` через `_ViewStart.cshtml`.
+- [x] Удалить неиспользуемый каркас `_Layout.cshtml`, `_ViewStart.cshtml`, `_ValidationScriptsPartial.cshtml`, `site.css`, `site.js`, `_Layout.cshtml.css` — выполнено 2026-12-25, TD-07 закрыт.
 - [ ] Исправить fallback-URL загрузки в `content.js` (`/Admin/UploadImage` → `/AdminContent/UploadImage`).
 - [ ] Перевести PostgreSQL на EF Core миграции вместо `EnsureCreatedAsync` + ручных доработок схемы.
 - [ ] Добавить БД-ограничение/инвариант единственной приоритетной услуги.

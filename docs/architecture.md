@@ -41,10 +41,10 @@ flowchart LR
 | Модели БД | `WebLanding/Models/` | 10 сущностей (`SiteSettings`, `StatItem`, `ServiceItem`, `GalleryPhoto`, `AdvantageItem`, `FaqItem`, `ReviewItem`, `LeadRequest`, `AdminUser`, `SocialLink`) |
 | ViewModel | `WebLanding/ViewModel/` | Модели лендинга (`LandingPageViewModel`, ...), формы (`BookingFormViewModel`, `LoginViewModel`, `ChangePasswordViewModel`), модели разделов админки (`Admin*ViewModel`) |
 | Сервисы | `WebLanding/Services/` | Кэш, уведомления и очередь, изображения, время, `AdminAuthHelper` |
-| Представления | `WebLanding/Views/` | `Home`, `Account`, `AdminLeads`, `AdminSettings`, `AdminContent`, `Shared` (`_AdminLayout`, `_Layout`) |
-| Клиент | `WebLanding/wwwroot/` | `css/landing.css`, `css/admin.css`, `css/site.css`, `js/landing.js`, `js/content.js`, `js/site.js`, `img/`, `uploads/` |
+| Представления | `WebLanding/Views/` | `Home`, `Account`, `AdminLeads`, `AdminSettings`, `AdminContent`, `Shared` (`_AdminLayout`, `Error`) |
+| Клиент | `WebLanding/wwwroot/` | `css/landing.css`, `css/admin.css`, `js/landing.js`, `js/content.js`, `img/`, `uploads/` |
 
-> `Views/Shared/_Layout.cshtml`, `wwwroot/css/site.css` и `wwwroot/js/site.js` — остатки стандартного шаблона MVC; лендинг, политика конфиденциальности, админка и страницы ошибок их не используют (страница ошибки `Views/Shared/Error.cshtml` подключает `landing.css`). См. `tech-debt.md` (TD-07).
+> Все представления задают `Layout` явно (`null` для публичных страниц, входа и ошибок; `_AdminLayout` для админки). Остатки стандартного шаблона MVC (`_Layout.cshtml`, `_ViewStart.cshtml`, `_ValidationScriptsPartial.cshtml`, `site.css`, `site.js`) удалены, TD-07 закрыт.
 
 ## 3. Компоненты
 
@@ -54,7 +54,7 @@ flowchart LR
   - `Index()` — получает `LandingPageViewModel` через `ILandingCacheService.GetOrCreateAsync(BuildLandingModelAsync)`.
   - `SubmitBooking(BookingFormViewModel form)` — `POST /api/booking`, `[ValidateAntiForgeryToken]`, `[EnableRateLimiting("booking")]`; проверяет honeypot, `ModelState`, сохраняет `LeadRequest`, ставит заявку в очередь уведомлений, возвращает JSON.
   - `Privacy()` — рендерит `Views/Home/Privacy.cshtml` с настройками сайта (тоже через кэш).
-  - `Error(int? statusCode)` — русскоязычная страница ошибки: `statusCode` из `UseStatusCodePagesWithReExecute` (404 и др.) или 500 по умолчанию; `ErrorViewModel.StatusCode` управляет текстом/кодом, `Views/Shared/Error.cshtml` не использует `_Layout`.
+  - `Error(int? statusCode)` — русскоязычная страница ошибки: `statusCode` из `UseStatusCodePagesWithReExecute` (404 и др.) или 500 по умолчанию; `ErrorViewModel.StatusCode` управляет текстом/кодом, `Views/Shared/Error.cshtml` подключает `landing.css` и использует `Layout = null`.
 - **`AccountController`**
   - `Login` (GET/POST), `Logout` (POST). Вход сверяет логин и пароль с `AdminUsers` (открытый текст, см. ADR 0007), создаёт cookie через `AdminAuthHelper.SignInAdminAsync`; поддерживает локальный `ReturnUrl` и `RememberMe`. POST входа ограничен политикой `login`.
 - **`AdminController`** — `[Authorize]`, только `GET`-редиректы совместимости: `Index → AdminLeads/Index`, `Settings → AdminSettings/Index`, `Content → AdminContent/Brand`.
@@ -181,7 +181,7 @@ sequenceDiagram
 | Заголовки | `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()` |
 | Reverse proxy | `UseForwardedHeaders` для `X-Forwarded-For` / `X-Forwarded-Proto`, списки known networks/proxies очищены |
 | HTTPS | `UseHttpsRedirection`, `UseHsts` вне Development |
-| Страницы ошибок | `UseStatusCodePagesWithReExecute("/Home/Error", "?statusCode={0}")` (404 и др.), `UseExceptionHandler("/Home/Error")` вне Development; отдельный русскоязычный `Error.cshtml` без `_Layout` |
+| Страницы ошибок | `UseStatusCodePagesWithReExecute("/Home/Error", "?statusCode={0}")` (404 и др.), `UseExceptionHandler("/Home/Error")` вне Development; отдельный русскоязычный `Error.cshtml` (`Layout = null`, `landing.css`) |
 | Загрузки | Проверка расширения, размера и magic bytes; случайное GUID-имя; файлы в `wwwroot/uploads` |
 | Пароли и токены | Пароль администратора и токены ботов хранятся в БД открытым текстом; в UI токены маскируются CSS-классом `is-masked` с кнопкой «Показать/Скрыть». Риски — в `tech-debt.md`, решение по паролю — ADR 0007 |
 

@@ -33,6 +33,7 @@
   - админка: все поля разделов контента и загрузки фото связаны с `label` (`for`/`id`), добавлены `maxlength` по моделям, предупреждение о несохранённых изменениях (`beforeunload`), восстановление прокрутки после POST, фиксированные плашки сообщений `.admin-flash`, проверка совпадения паролей на клиенте (`content.js`, `admin.css`);
   - ошибки: `/Home/Error` и 404 переведены на отдельную русскоязычную страницу без `_Layout`/Bootstrap, добавлен `UseStatusCodePagesWithReExecute` (сохраняется статус 404); `ErrorViewModel.StatusCode`;
   - документация: обновлены `SPEC.md`, `docs/admin-panel.md`, `docs/tech-debt.md` (TD-07, новый TD-14), `PLAN.md`.
+- [x] **TD-07 закрыт (2026-12-25):** удалены неиспользуемые `_Layout.cshtml`, `_Layout.cshtml.css`, `_ValidationScriptsPartial.cshtml`, `_ViewStart.cshtml`, `site.css`, `site.js`; все представления задают `Layout` явно (`null` или `_AdminLayout`); обновлены `docs/tech-debt.md`, `docs/architecture.md`, `SPEC.md`, `PLAN.md`.
 
 ## Что дальше (следующая задача)
 
