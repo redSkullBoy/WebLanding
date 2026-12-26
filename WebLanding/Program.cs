@@ -50,6 +50,8 @@ internal class Program
             options.KnownProxies.Clear();
         });
 
+        var isDevelopment = builder.Environment.IsDevelopment();
+
         builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
             .AddCookie(options =>
             {
@@ -60,7 +62,9 @@ internal class Program
                 options.SlidingExpiration = true;
                 options.Cookie.HttpOnly = true;
                 options.Cookie.SameSite = SameSiteMode.Lax;
-                options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+                options.Cookie.SecurePolicy = isDevelopment
+                    ? CookieSecurePolicy.SameAsRequest
+                    : CookieSecurePolicy.Always;
                 options.Events = new CookieAuthenticationEvents
                 {
                     OnValidatePrincipal = async context =>

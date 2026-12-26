@@ -174,7 +174,7 @@ sequenceDiagram
 
 | Механизм | Реализация |
 | --- | --- |
-| Аутентификация | Cookie `CookieAuthenticationDefaults`, срок 7 дней, `SlidingExpiration`, `HttpOnly`, `SameSite=Lax`, `SecurePolicy=SameAsRequest` |
+| Аутентификация | Cookie `CookieAuthenticationDefaults`, срок 7 дней, `SlidingExpiration`, `HttpOnly`, `SameSite=Lax`, `SecurePolicy`: `SameAsRequest` в Development, `Always` вне Development |
 | Claims | `NameIdentifier` (Id), `Name` (Username), `Role=Admin`, `SecurityStamp`, `MustChangePassword` |
 | Проверка сессии | `OnValidatePrincipal` сверяет `SecurityStamp` из cookie с БД; при несовпадении отклоняет principal и выполняет `SignOutAsync` |
 | Смена пароля | `AdminSettings/ChangePassword` проверяет текущий пароль, требует отличия нового от текущего, обновляет `Password`, сбрасывает `MustChangePassword`, генерирует новый `SecurityStamp` и переавторизует текущую сессию |

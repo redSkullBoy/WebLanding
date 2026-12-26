@@ -8,6 +8,7 @@
 - **UX-пакет P2** (touch-цели 44px, доступность меню/модалки/лайтбокса, карточки заявок до 1080px, заголовок настроек, подписи 11–12px, `width/height` фото, favicon/canonical/OG, self-host шрифтов) выполнен 2026-12-26; TD-14 закрыт.
 - **TD-08 и TD-02** закрыты 2026-12-26: исправлен fallback-URL загрузки в `content.js`; дефолтный пароль убран из `appsettings*.json`, секрет передаётся через переменные окружения/User Secrets, временный пароль требует смены при первом входе.
 - **TD-03** закрыт 2026-12-26: токены Telegram/ВК шифруются ASP.NET Core Data Protection (`dp:v1:`), не выводятся в HTML админки, legacy-токены мигрируют при старте; добавлен ADR 0008.
+- **TD-09** закрыт 2026-12-26: вне Development auth-cookie получает `Secure` всегда (`CookieSecurePolicy.Always`), в Development оставлен `SameAsRequest` для локального HTTP.
 - **Документация** актуализирована 2026-12-26 (см. `PROGRESS.md`).
 
 ## Выполненные этапы (свёрнуто)
@@ -51,7 +52,8 @@
 - [x] Исправить fallback-URL загрузки в `content.js` (`/Admin/UploadImage` → `/AdminContent/UploadImage`) — выполнено 2026-12-26, TD-08 закрыт.
 - [ ] Перевести PostgreSQL на EF Core миграции вместо `EnsureCreatedAsync` + ручных доработок схемы.
 - [ ] Добавить БД-ограничение/инвариант единственной приоритетной услуги.
-- [ ] Рассмотреть `SecurePolicy = Always` для cookie в production и multi-instance стратегию кэша/очереди.
+- [x] `SecurePolicy = Always` для cookie вне Development — выполнено 2026-12-26, TD-09 закрыт (в Development — `SameAsRequest` для локального HTTP).
+- [ ] Multi-instance стратегия кэша/очереди (TD-04; для production с несколькими экземплярами).
 - [ ] (По желанию) автоматизировать сборку/проверки в CI.
 - [x] UX-пакет P2 (touch-цели, мобильное меню и лайтбокс, таблица заявок на планшете, заголовок настроек, размеры фото/favicon/OG, self-host шрифтов) — выполнено 2026-12-26, TD-14 закрыт.
 

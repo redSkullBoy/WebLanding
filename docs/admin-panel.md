@@ -10,7 +10,7 @@
 | `POST` | `/Account/Login` | `AccountController.Login` | Проверка `Username`/`Password` (сравнение строк `Ordinal`), `RememberMe`, локальный `returnUrl`; при `MustChangePassword = true` — редирект на `/AdminSettings`; `[ValidateAntiForgeryToken]`, `[EnableRateLimiting("login")]` (5/мин с IP) |
 | `POST` | `/Account/Logout` | `AccountController.Logout` | `SignOutAsync` cookie-схемы → редирект на `/Account/Login`, CSRF-токен |
 
-- Схема cookie: `LoginPath=/Account/Login`, `LogoutPath=/Account/Logout`, `AccessDeniedPath=/Account/Login`, срок 7 дней, `SlidingExpiration=true`, `HttpOnly`, `SameSite=Lax`, `SecurePolicy=SameAsRequest`.
+- Схема cookie: `LoginPath=/Account/Login`, `LogoutPath=/Account/Logout`, `AccessDeniedPath=/Account/Login`, срок 7 дней, `SlidingExpiration=true`, `HttpOnly`, `SameSite=Lax`, `SecurePolicy`: в Development — `SameAsRequest`, вне Development — `Always`.
 - Claims: `NameIdentifier` (Id администратора), `Name` (Username), `Role=Admin`, `SecurityStamp`, `MustChangePassword` (`"true"`/`"false"`).
 - `OnValidatePrincipal` при каждом запросе загружает `SecurityStamp` из `AdminUsers`; при несовпадении отклоняет principal и разлогинивает.
 - Все контроллеры админки, кроме `AdminController` (у него свой `[Authorize]`), наследуют `AdminBaseController` с `[Authorize]`. В `OnActionExecuting` при `MustChangePassword = "true"` любой раздел, кроме `AdminSettings`, перенаправляется на `/AdminSettings` с `TempData["AdminError"]`.

@@ -62,7 +62,7 @@
 
 ### 4.1. Аутентификация и доступ
 
-- Cookie-аутентификация: срок 7 дней, скользящее продление, `HttpOnly`, `SameSite=Lax`, `SecurePolicy=SameAsRequest`.
+- Cookie-аутентификация: срок 7 дней, скользящее продление, `HttpOnly`, `SameSite=Lax`; `SecurePolicy`: в Development — `SameAsRequest` (для локального HTTP), вне Development — `Always` (cookie только по HTTPS).
 - Вход `/Account/Login`: логин и пароль, опция «Запомнить меня», rate limiting `login` — 5 попыток в минуту с IP (редирект на `/Account/Login?rateLimited=1`).
 - Claims: `NameIdentifier`, `Name`, `Role=Admin`, `SecurityStamp`, `MustChangePassword`. При каждом запросе `OnValidatePrincipal` сверяет `SecurityStamp` с БД и отклоняет сессию при несовпадении.
 - Все действия `AdminBaseController` и `AdminController` защищены `[Authorize]`. Если установлен `MustChangePassword`, `AdminBaseController.OnActionExecuting` перенаправляет все разделы, кроме `/AdminSettings`, на `/AdminSettings` с сообщением в `TempData["AdminError"]`.

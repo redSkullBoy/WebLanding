@@ -2,7 +2,7 @@
 
 ## Текущий статус
 
-- **Текущий этап:** Этапы 1–5 завершены; Этап 6 — закрыты TD-07, TD-14, TD-08, TD-02, TD-03; далее оставшийся бэклог.
+- **Текущий этап:** Этапы 1–5 завершены; Этап 6 — закрыты TD-07, TD-14, TD-08, TD-02, TD-03, TD-09; TD-01 оставлен открытым по решению владельца; далее оставшийся бэклог.
 - **Последнее обновление:** 2026-12-26
 - **Продукт:** WebLanding — CMS для сайта-лендинга сферы услуг.
 - **Подробная история изменений:** в Git; здесь — актуальное состояние и ключевые вехи.
@@ -51,10 +51,13 @@
   - `AdminSettingsController` не выводит токены в HTML: поля пустые, показываются статусы сохранения/ошибки расшифровки и чекбоксы очистки; пустое поле сохраняет токен, новый ввод шифрует (до 500 символов); тестовые отправки и `NotificationService` расшифровывают токены через `ITokenProtector`;
   - HTTP-логи клиента `TelegramBot` отключены (`RemoveAllLoggers`), в `TelegramNotificationService`/`VkNotificationService` токены маскируются (`***`) в логах, ответах API и сообщениях об ошибках;
   - документация: обновлены `SPEC.md`, `PLAN.md`, `PROGRESS.md`, `README.md`, `docs/architecture.md`, `docs/admin-panel.md`, `docs/data-model.md`, `docs/operations.md`, `docs/tech-debt.md`, добавлен `docs/adr/0008-encrypt-bot-tokens.md`.
+- [x] **TD-09 закрыт (2026-12-26):**
+  - в `Program.cs` `SecurePolicy` auth-cookie: в Development — `SameAsRequest` (локальный HTTP-профиль продолжает работать), вне Development — `CookieSecurePolicy.Always`;
+  - документация: обновлены `SPEC.md`, `PLAN.md`, `PROGRESS.md`, `docs/architecture.md`, `docs/admin-panel.md`, `docs/operations.md`, `docs/tech-debt.md` (TD-09 закрыт); TD-01 оставлен открытым как осознанный компромисс по решению владельца.
 
 ## Что дальше (следующая задача)
 
-- [ ] **Этап 6 — бэклог:** оставшиеся задачи из `docs/tech-debt.md`: TD-01 (только после явного согласования владельца), TD-05 (EF-миграции PostgreSQL), TD-10 (CI/тесты), а также TD-04, TD-06, TD-09, TD-12, TD-13.
+- [ ] **Этап 6 — бэклог (по очереди):** следующая — **TD-06** (БД-ограничения единственной приоритетной услуги и singleton `SiteSettings`), затем TD-05 (EF-миграции PostgreSQL), TD-10 (CI/тесты), TD-04, TD-12, TD-13; TD-01 оставлен открытым по решению владельца.
 
 ## План по этапам
 
