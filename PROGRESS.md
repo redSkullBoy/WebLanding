@@ -2,7 +2,7 @@
 
 ## Текущий статус
 
-- **Текущий этап:** Этапы 1–5 завершены; Этап 6 — закрыты TD-07, TD-14, TD-08, TD-02, TD-03, TD-09, TD-06; TD-01 оставлен открытым по решению владельца; далее оставшийся бэклог.
+- **Текущий этап:** Этапы 1–5 завершены; Этап 6 — закрыты TD-07, TD-14, TD-08, TD-02, TD-03, TD-09, TD-06, TD-05; TD-01 оставлен открытым по решению владельца; далее оставшийся бэклог.
 - **Последнее обновление:** 2026-12-26
 - **Продукт:** WebLanding — CMS для сайта-лендинга сферы услуг.
 - **Подробная история изменений:** в Git; здесь — актуальное состояние и ключевые вехи.
@@ -59,10 +59,15 @@
   - добавлена миграция `20261226145106_AddSingletonAndFeaturedConstraints`; для PostgreSQL ограничения идемпотентно создаются в `DbInitializer.EnsurePostgreSqlConstraintsAsync`;
   - `AdminContentController.SaveService` оборачивает изменение в транзакцию и при `IsFeatured = true` сохраняет снятие флага с остальных услуг до записи выбранной, чтобы не нарушать уникальный индекс;
   - документация: обновлены `SPEC.md`, `PLAN.md`, `PROGRESS.md`, `docs/architecture.md`, `docs/admin-panel.md`, `docs/data-model.md`, `docs/operations.md`, `docs/tech-debt.md`.
+- [x] **TD-05 закрыт (2026-12-26):**
+  - добавлен производный `PostgreSqlAppDbContext : AppDbContext` и design-time фабрика `PostgreSqlAppDbContextFactory`; в `Program.cs` при `DatabaseProvider=PostgreSQL` регистрируется этот контекст и отдаётся как `AppDbContext`;
+  - создан отдельный набор миграций `WebLanding/Migrations/PostgreSql/` (`InitialCreate` со всеми 10 таблицами, индексами, CHECK `CK_SiteSettings_Singleton` и `IX_Services_IsFeatured_True` с фильтром `= TRUE`);
+  - `DbInitializer` для обоих провайдеров вызывает `MigrateAsync()`; для legacy PostgreSQL-БД без истории миграций `BaselineLegacyPostgreSqlAsync` создаёт `__EFMigrationsHistory` и помечает первую миграцию как применённую; ручные PostgreSQL-доработки (`EnsurePostgreSqlMergedColumnsAsync`, `EnsurePostgreSqlTokenColumnsAsync`, `EnsurePostgreSqlConstraintsAsync`) удалены;
+  - документация: обновлены `SPEC.md`, `PLAN.md`, `PROGRESS.md`, `README.md`, `docs/architecture.md`, `docs/data-model.md`, `docs/operations.md`, `docs/tech-debt.md`, добавлен `docs/adr/0009-postgresql-migrations.md`.
 
 ## Что дальше (следующая задача)
 
-- [ ] **Этап 6 — бэклог (по очереди):** следующая — **TD-05** (EF-миграции PostgreSQL), затем TD-10 (CI/тесты), TD-04, TD-12, TD-13; TD-01 оставлен открытым по решению владельца.
+- [ ] **Этап 6 — бэклог (по очереди):** следующая — **TD-10** (CI/базовые тесты), затем TD-04, TD-12, TD-13; TD-01 оставлен открытым по решению владельца.
 
 ## План по этапам
 

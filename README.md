@@ -9,7 +9,7 @@
 - **Админка:** cookie-авторизация, заявки (фильтр, статусы, пагинация, удаление), настройки уведомлений Telegram/ВКонтакте, смена пароля, очистка неиспользуемых изображений и 10 разделов управления контентом.
 - **Уведомления владельцу:** Telegram Bot API и VK API через фоновую очередь, чтобы ответ формы не зависел от внешних сервисов. Токены ботов хранятся в БД зашифрованными (ASP.NET Core Data Protection) и не выводятся в HTML админки.
 - **Изображения:** AJAX-загрузка в `wwwroot/uploads` с проверкой расширения, размера и сигнатуры файла.
-- **База данных:** SQLite по умолчанию, переключение на PostgreSQL через `appsettings.json`.
+- **База данных:** SQLite по умолчанию, переключение на PostgreSQL через `appsettings.json`; EF-миграции для обоих провайдеров (SQLite — `WebLanding/Migrations/`, PostgreSQL — `WebLanding/Migrations/PostgreSql/`).
 
 ## Быстрый старт
 
@@ -25,7 +25,7 @@ dotnet run --project WebLanding
 - HTTP: `http://localhost:5179`
 - HTTPS: `https://localhost:7275`
 
-При первом запуске `DbInitializer` создаёт/обновляет базу, применяет миграции SQLite (для PostgreSQL — `EnsureCreatedAsync` и безопасные доработки схемы), наполняет её демо-контентом и создаёт администратора из секции `AdminDefaults`.
+При первом запуске `DbInitializer` создаёт/обновляет базу, применяет EF-миграции (SQLite — `Migrations/`, PostgreSQL — `Migrations/PostgreSql/`), наполняет её демо-контентом и создаёт администратора из секции `AdminDefaults`.
 
 - Админка: `http://localhost:5179/Account/Login` (или `/Admin` → редирект на страницу входа).
 - Логин администратора по умолчанию — `admin`. Пароль в репозитории не хранится: задайте его через переменную окружения `AdminDefaults__Password` или User Secrets (`dotnet user-secrets set "AdminDefaults:Password" "<пароль>" --project WebLanding`, в проекте задан `UserSecretsId`). Если пароль не задан, при первом запуске генерируется временный пароль и пишется в лог; после входа с ним потребуется сменить пароль в `/AdminSettings` — до смены остальные разделы админки недоступны. Смените пароль после первого входа.
@@ -37,8 +37,8 @@ dotnet run --project WebLanding
 WebLanding.slnx
 WebLanding/
   Controllers/       Home, Account, Admin, AdminLeads, AdminSettings, AdminContent, AdminBase
-  Data/              AppDbContext, DbInitializer (миграции, доработки схемы, демо-данные)
-  Migrations/        EF Core миграция InitialCreate
+  Data/              AppDbContext, PostgreSqlAppDbContext, DbInitializer (доработки SQLite-схемы, демо-данные)
+  Migrations/        EF Core миграции SQLite; PostgreSql/ — миграции PostgreSQL
   Models/            10 сущностей БД
   Services/          уведомления, очередь, кэш лендинга, изображения, время, авторизация
   ViewModel/         модели представлений публичной части и админки

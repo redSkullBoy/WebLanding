@@ -37,7 +37,7 @@ flowchart LR
 | --- | --- | --- |
 | Точка входа и DI | `WebLanding/Program.cs` | Регистрация сервисов, аутентификация, rate limiter, БД, middleware, статика |
 | Контроллеры | `WebLanding/Controllers/` | `HomeController`, `AccountController`, `AdminController` (редиректы), `AdminBaseController`, `AdminLeadsController`, `AdminSettingsController`, `AdminContentController` |
-| Данные | `WebLanding/Data/` | `AppDbContext`, `DbInitializer`, миграции в `WebLanding/Migrations/` |
+| Данные | `WebLanding/Data/` | `AppDbContext`, `PostgreSqlAppDbContext` (+ design-time фабрика), `DbInitializer`; миграции в `WebLanding/Migrations/` (SQLite) и `WebLanding/Migrations/PostgreSql/` (PostgreSQL) |
 | Модели БД | `WebLanding/Models/` | 10 сущностей (`SiteSettings`, `StatItem`, `ServiceItem`, `GalleryPhoto`, `AdvantageItem`, `FaqItem`, `ReviewItem`, `LeadRequest`, `AdminUser`, `SocialLink`) |
 | ViewModel | `WebLanding/ViewModel/` | Модели лендинга (`LandingPageViewModel`, ...), формы (`BookingFormViewModel`, `LoginViewModel`, `ChangePasswordViewModel`), модели разделов админки (`Admin*ViewModel`) |
 | Сервисы | `WebLanding/Services/` | Кэш, уведомления и очередь, изображения, время, `AdminAuthHelper` |
@@ -211,7 +211,7 @@ sequenceDiagram
 
 ## 7. Конфигурация времени выполнения
 
-- `DatabaseProvider` — `Sqlite` (по умолчанию) или `PostgreSQL`.
+- `DatabaseProvider` — `Sqlite` (по умолчанию, `AppDbContext`, миграции `WebLanding/Migrations/`) или `PostgreSQL` (`PostgreSqlAppDbContext`, миграции `WebLanding/Migrations/PostgreSql/`; ADR 0009).
 - `ConnectionStrings:Sqlite` / `ConnectionStrings:PostgreSQL`.
 - `AdminDefaults:Username` / `AdminDefaults:Password` — только для первичного создания администратора; пароль в `appsettings*.json` не хранится (переменная окружения `AdminDefaults__Password` / User Secrets с `UserSecretsId` в `WebLanding.csproj`), если не задан — генерируется временный с `MustChangePassword = true`.
 - `DataProtection:KeysPath` — необязательный каталог key ring ASP.NET Core Data Protection для шифрования токенов ботов; по умолчанию используется ключевое хранилище профиля пользователя.
@@ -222,5 +222,5 @@ sequenceDiagram
 
 ## 8. Связанные решения и долги
 
-- ADR: `adr/0001`–`adr/0008`.
+- ADR: `adr/0001`–`adr/0009`.
 - Известные расхождения и риски: `tech-debt.md`.

@@ -6,7 +6,7 @@ namespace WebLanding.Data;
 /// <summary>
 /// Контекст базы данных приложения (поддерживает SQLite и PostgreSQL).
 /// </summary>
-public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+public class AppDbContext(DbContextOptions options) : DbContext(options)
 {
     public DbSet<SiteSettings> SiteSettings => Set<SiteSettings>();
     public DbSet<StatItem> StatItems => Set<StatItem>();

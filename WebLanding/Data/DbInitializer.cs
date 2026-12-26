@@ -17,19 +17,14 @@ public static class DbInitializer
         var logger = serviceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("DbInitializer");
         var tokenProtector = serviceProvider.GetRequiredService<ITokenProtector>();
 
-        if (context.Database.IsSqlite())
-            await context.Database.MigrateAsync();
-        else
-            await context.Database.EnsureCreatedAsync();
+        await BaselineLegacyPostgreSqlAsync(context);
+        await context.Database.MigrateAsync();
 
         await EnsureSecurityStampAndIndexesAsync(context);
         await MergeHeroTitleColumnsAsync(context);
         await MergeServicesTitleColumnsAsync(context);
         await MergeAboutColumnsAsync(context);
         await MergeGalleryTitleColumnsAsync(context);
-        await EnsurePostgreSqlMergedColumnsAsync(context);
-        await EnsurePostgreSqlTokenColumnsAsync(context);
-        await EnsurePostgreSqlConstraintsAsync(context);
         await SeedAdminUserAsync(context, configuration, logger);
         await SeedSiteSettingsAsync(context);
         await EncryptLegacyBotTokensAsync(context, tokenProtector, logger);
@@ -41,6 +36,63 @@ public static class DbInitializer
         await SeedReviewsAsync(context);
         await EnsureSocialLinksTableAsync(context);
         await SeedSocialLinksAsync(context);
+    }
+
+    /// <summary>
+    /// Для существующей PostgreSQL-БД, созданной ранее через EnsureCreatedAsync без истории миграций,
+    /// помечает первую миграцию как применённую (baseline), чтобы MigrateAsync не пытался создать таблицы заново.
+    /// </summary>
+    private static async Task BaselineLegacyPostgreSqlAsync(AppDbContext context)
+    {
+        if (!context.Database.IsNpgsql())
+            return;
+
+        var conn = context.Database.GetDbConnection();
+        var shouldClose = conn.State != System.Data.ConnectionState.Open;
+        if (shouldClose)
+            await conn.OpenAsync();
+        try
+        {
+            await using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = """SELECT to_regclass('"SiteSettings"') IS NOT NULL;""";
+                if (!Convert.ToBoolean(await cmd.ExecuteScalarAsync()))
+                    return;
+
+                cmd.CommandText = """SELECT to_regclass('"__EFMigrationsHistory"') IS NOT NULL;""";
+                if (Convert.ToBoolean(await cmd.ExecuteScalarAsync()))
+                {
+                    cmd.CommandText = """SELECT EXISTS (SELECT 1 FROM "__EFMigrationsHistory");""";
+                    if (Convert.ToBoolean(await cmd.ExecuteScalarAsync()))
+                        return;
+                }
+            }
+
+            var initialMigrationId = context.Database.GetMigrations().FirstOrDefault();
+            if (string.IsNullOrWhiteSpace(initialMigrationId))
+                return;
+
+            var productVersion = typeof(DbContext).Assembly.GetName().Version?.ToString() ?? "10.0.0";
+            await context.Database.ExecuteSqlRawAsync("""
+                CREATE TABLE IF NOT EXISTS "__EFMigrationsHistory" (
+                    "MigrationId" character varying(150) NOT NULL,
+                    "ProductVersion" character varying(32) NOT NULL,
+                    CONSTRAINT "PK___EFMigrationsHistory" PRIMARY KEY ("MigrationId")
+                );
+                """);
+            await context.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+                SELECT {initialMigrationId}, {productVersion}
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = {initialMigrationId}
+                );
+                """);
+        }
+        finally
+        {
+            if (shouldClose)
+                await conn.CloseAsync();
+        }
     }
 
     private static async Task SeedAdminUserAsync(AppDbContext context, IConfiguration configuration, ILogger logger)
@@ -390,19 +442,6 @@ public static class DbInitializer
                 );
                 """);
         }
-        else if (context.Database.IsNpgsql())
-        {
-            await context.Database.ExecuteSqlRawAsync("""
-                CREATE TABLE IF NOT EXISTS "SocialLinks" (
-                    "Id" SERIAL PRIMARY KEY,
-                    "NetworkKey" TEXT NOT NULL,
-                    "Title" TEXT NOT NULL,
-                    "Url" TEXT NOT NULL,
-                    "IsActive" BOOLEAN NOT NULL,
-                    "SortOrder" INTEGER NOT NULL
-                );
-                """);
-        }
     }
 
     private static async Task SeedSocialLinksAsync(AppDbContext context)
@@ -693,13 +732,6 @@ public static class DbInitializer
             await context.Database.ExecuteSqlRawAsync("""CREATE INDEX IF NOT EXISTS "IX_LeadRequests_CreatedAtUtc" ON "LeadRequests" ("CreatedAtUtc");""");
             await context.Database.ExecuteSqlRawAsync("""CREATE INDEX IF NOT EXISTS "IX_LeadRequests_Status" ON "LeadRequests" ("Status");""");
         }
-        else if (context.Database.IsNpgsql())
-        {
-            await context.Database.ExecuteSqlRawAsync("""ALTER TABLE "AdminUsers" ADD COLUMN IF NOT EXISTS "SecurityStamp" character varying(64) NOT NULL DEFAULT '';""");
-            await context.Database.ExecuteSqlRawAsync("""ALTER TABLE "AdminUsers" ADD COLUMN IF NOT EXISTS "MustChangePassword" boolean NOT NULL DEFAULT FALSE;""");
-            await context.Database.ExecuteSqlRawAsync("""CREATE INDEX IF NOT EXISTS "IX_LeadRequests_CreatedAtUtc" ON "LeadRequests" ("CreatedAtUtc");""");
-            await context.Database.ExecuteSqlRawAsync("""CREATE INDEX IF NOT EXISTS "IX_LeadRequests_Status" ON "LeadRequests" ("Status");""");
-        }
 
         var usersWithoutStamp = await context.AdminUsers.Where(u => u.SecurityStamp == "").ToListAsync();
         if (usersWithoutStamp.Count > 0)
@@ -710,142 +742,4 @@ public static class DbInitializer
         }
     }
 
-    /// <summary>
-    /// Для PostgreSQL увеличивает колонки токенов под зашифрованные значения Data Protection.
-    /// </summary>
-    private static async Task EnsurePostgreSqlTokenColumnsAsync(AppDbContext context)
-    {
-        if (!context.Database.IsNpgsql())
-            return;
-
-        await context.Database.ExecuteSqlRawAsync("""ALTER TABLE "SiteSettings" ALTER COLUMN "TelegramBotToken" TYPE character varying(2000);""");
-        await context.Database.ExecuteSqlRawAsync("""ALTER TABLE "SiteSettings" ALTER COLUMN "VkBotToken" TYPE character varying(2000);""");
-    }
-
-    /// <summary>
-    /// Для PostgreSQL создаёт ограничения singleton SiteSettings и единственной приоритетной услуги.
-    /// На SQLite эти ограничения создаются EF-миграцией.
-    /// </summary>
-    private static async Task EnsurePostgreSqlConstraintsAsync(AppDbContext context)
-    {
-        if (!context.Database.IsNpgsql())
-            return;
-
-        await context.Database.ExecuteSqlRawAsync("""
-            CREATE UNIQUE INDEX IF NOT EXISTS "IX_Services_IsFeatured_True"
-            ON "Services" ("IsFeatured")
-            WHERE "IsFeatured" = TRUE;
-            """);
-
-        await context.Database.ExecuteSqlRawAsync("""
-            DO $$
-            BEGIN
-                IF NOT EXISTS (
-                    SELECT 1
-                    FROM pg_constraint
-                    WHERE conname = 'CK_SiteSettings_Singleton'
-                      AND conrelid = '"SiteSettings"'::regclass
-                ) THEN
-                    ALTER TABLE "SiteSettings"
-                    ADD CONSTRAINT "CK_SiteSettings_Singleton" CHECK ("Id" = 1);
-                END IF;
-            END $$;
-            """);
-    }
-
-    /// <summary>
-    /// Для уже созданных БД PostgreSQL переносит и удаляет объединённые колонки SiteSettings.
-    /// </summary>
-    private static async Task EnsurePostgreSqlMergedColumnsAsync(AppDbContext context)
-    {
-        if (!context.Database.IsNpgsql())
-            return;
-
-        var conn = context.Database.GetDbConnection();
-        var shouldClose = conn.State != System.Data.ConnectionState.Open;
-        if (shouldClose)
-            await conn.OpenAsync();
-
-        var existingCols = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        try
-        {
-            await using var cmd = conn.CreateCommand();
-            cmd.CommandText = """
-                SELECT column_name
-                FROM information_schema.columns
-                WHERE table_schema = current_schema() AND table_name = 'SiteSettings';
-                """;
-            await using var reader = await cmd.ExecuteReaderAsync();
-            while (await reader.ReadAsync())
-                existingCols.Add(reader.GetString(0));
-        }
-        finally
-        {
-            if (shouldClose)
-                await conn.CloseAsync();
-        }
-
-        if (existingCols.Contains("HeroTitleMuted"))
-        {
-            await context.Database.ExecuteSqlRawAsync("""
-                UPDATE "SiteSettings"
-                SET "HeroTitle" = TRIM(COALESCE(TRIM("HeroTitle"), '') || ' ' || TRIM("HeroTitleMuted"))
-                WHERE COALESCE(TRIM("HeroTitleMuted"), '') <> '';
-                ALTER TABLE "SiteSettings" DROP COLUMN "HeroTitleMuted";
-                """);
-        }
-
-        if (existingCols.Contains("HeroTitleEnding"))
-        {
-            await context.Database.ExecuteSqlRawAsync("""
-                UPDATE "SiteSettings"
-                SET "HeroTitle" = TRIM(COALESCE(TRIM("HeroTitle"), '') || ' ' || TRIM("HeroTitleEnding"))
-                WHERE COALESCE(TRIM("HeroTitleEnding"), '') <> '';
-                ALTER TABLE "SiteSettings" DROP COLUMN "HeroTitleEnding";
-                """);
-        }
-
-        if (existingCols.Contains("ServicesTitleMuted"))
-        {
-            await context.Database.ExecuteSqlRawAsync("""
-                UPDATE "SiteSettings"
-                SET "ServicesTitle" = TRIM(COALESCE(TRIM("ServicesTitle"), '') || ' ' || TRIM("ServicesTitleMuted"))
-                WHERE COALESCE(TRIM("ServicesTitleMuted"), '') <> '';
-                ALTER TABLE "SiteSettings" DROP COLUMN "ServicesTitleMuted";
-                """);
-        }
-
-        if (existingCols.Contains("AboutTitleMuted"))
-        {
-            await context.Database.ExecuteSqlRawAsync("""
-                UPDATE "SiteSettings"
-                SET "AboutTitle" = TRIM(COALESCE(TRIM("AboutTitle"), '') || ' ' || TRIM("AboutTitleMuted"))
-                WHERE COALESCE(TRIM("AboutTitleMuted"), '') <> '';
-                ALTER TABLE "SiteSettings" DROP COLUMN "AboutTitleMuted";
-                """);
-        }
-
-        if (existingCols.Contains("AboutLead"))
-        {
-            await context.Database.ExecuteSqlRawAsync("""
-                UPDATE "SiteSettings"
-                SET "AboutDescription" = CASE
-                    WHEN COALESCE(TRIM("AboutDescription"), '') = '' THEN TRIM("AboutLead")
-                    ELSE TRIM("AboutLead") || E'\n\n' || TRIM("AboutDescription")
-                END
-                WHERE COALESCE(TRIM("AboutLead"), '') <> '';
-                ALTER TABLE "SiteSettings" DROP COLUMN "AboutLead";
-                """);
-        }
-
-        if (existingCols.Contains("GalleryTitleMuted"))
-        {
-            await context.Database.ExecuteSqlRawAsync("""
-                UPDATE "SiteSettings"
-                SET "GalleryTitle" = TRIM(COALESCE(TRIM("GalleryTitle"), '') || ' ' || TRIM("GalleryTitleMuted"))
-                WHERE COALESCE(TRIM("GalleryTitleMuted"), '') <> '';
-                ALTER TABLE "SiteSettings" DROP COLUMN "GalleryTitleMuted";
-                """);
-        }
-    }
 }

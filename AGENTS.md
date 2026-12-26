@@ -31,8 +31,8 @@
 - Кэш лендинга: `LandingCacheService` (`IMemoryCache`, 30 минут, сброс на POST в `AdminSettingsController`/`AdminContentController`).
 
 ### База данных и конфигурация
-- **SQLite** по умолчанию (`Data Source=weblanding.db`), **PostgreSQL** — переключением `DatabaseProvider` в `appsettings.json`; 10 таблиц в `AppDbContext`.
-- `DbInitializer.InitializeAsync` при старте: SQLite — `MigrateAsync`, PostgreSQL — `EnsureCreatedAsync`; безопасные доработки схемы; демо-данные только в пустые таблицы; администратор из `AdminDefaults` (если пароль не задан — генерируется временный и логируется).
+- **SQLite** по умолчанию (`Data Source=weblanding.db`), **PostgreSQL** — переключением `DatabaseProvider` в `appsettings.json`; 10 таблиц в `AppDbContext` (для PostgreSQL — производный `PostgreSqlAppDbContext`).
+- `DbInitializer.InitializeAsync` при старте: для SQLite и PostgreSQL — `MigrateAsync` (у PostgreSQL отдельный контекст `PostgreSqlAppDbContext` и миграции `Migrations/PostgreSql`, legacy-БД без истории получают baseline первой миграции); доработки старых SQLite-БД; демо-данные только в пустые таблицы; администратор из `AdminDefaults` (если пароль не задан — генерируется временный и логируется).
 - `TimeZoneId` (по умолчанию `Europe/Moscow`) + `AppTimeService`; rate limiting `booking` 3/мин и `login` 5/мин; заголовки безопасности; `UseForwardedHeaders`; `UseStaticFiles()` (все физические файлы `wwwroot`, включая `uploads`) + `MapStaticAssets()` (остальная статика).
 
 ## 3. Ключевые файлы

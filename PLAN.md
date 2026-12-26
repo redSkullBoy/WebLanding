@@ -10,6 +10,7 @@
 - **TD-03** закрыт 2026-12-26: токены Telegram/ВК шифруются ASP.NET Core Data Protection (`dp:v1:`), не выводятся в HTML админки, legacy-токены мигрируют при старте; добавлен ADR 0008.
 - **TD-09** закрыт 2026-12-26: вне Development auth-cookie получает `Secure` всегда (`CookieSecurePolicy.Always`), в Development оставлен `SameAsRequest` для локального HTTP.
 - **TD-06** закрыт 2026-12-26: добавлены CHECK `CK_SiteSettings_Singleton` (`Id = 1`) и уникальный фильтруемый индекс `IX_Services_IsFeatured_True` для приоритетной услуги; `SaveService` снимает флаг с остальных услуг в транзакции до записи выбранной.
+- **TD-05** закрыт 2026-12-26: PostgreSQL переведён на EF-миграции через `PostgreSqlAppDbContext` и набор `Migrations/PostgreSql` (`MigrateAsync`), legacy-БД получают baseline первой миграции; ручные PostgreSQL-доработки из `DbInitializer` удалены, добавлен ADR 0009.
 - **Документация** актуализирована 2026-12-26 (см. `PROGRESS.md`).
 
 ## Выполненные этапы (свёрнуто)
@@ -51,7 +52,7 @@
 - [x] Защитить токены ботов в БД (шифрование/Data Protection) и ограничить их показ — выполнено 2026-12-26, TD-03 закрыт (Data Protection `dp:v1:`, токены не выводятся в HTML, legacy-значения мигрируют при старте, ADR 0008).
 - [x] Удалить неиспользуемый каркас `_Layout.cshtml`, `_ViewStart.cshtml`, `_ValidationScriptsPartial.cshtml`, `site.css`, `site.js`, `_Layout.cshtml.css` — выполнено 2026-12-25, TD-07 закрыт.
 - [x] Исправить fallback-URL загрузки в `content.js` (`/Admin/UploadImage` → `/AdminContent/UploadImage`) — выполнено 2026-12-26, TD-08 закрыт.
-- [ ] Перевести PostgreSQL на EF Core миграции вместо `EnsureCreatedAsync` + ручных доработок схемы.
+- [x] Перевести PostgreSQL на EF Core миграции вместо `EnsureCreatedAsync` + ручных доработок схемы — выполнено 2026-12-26, TD-05 закрыт (`PostgreSqlAppDbContext`, `Migrations/PostgreSql/InitialCreate`, baseline legacy-БД, ADR 0009).
 - [x] Добавить БД-ограничение/инвариант единственной приоритетной услуги и singleton `SiteSettings` — выполнено 2026-12-26, TD-06 закрыт (`CK_SiteSettings_Singleton`, `IX_Services_IsFeatured_True`, транзакционный `SaveService`).
 - [x] `SecurePolicy = Always` для cookie вне Development — выполнено 2026-12-26, TD-09 закрыт (в Development — `SameAsRequest` для локального HTTP).
 - [ ] Multi-instance стратегия кэша/очереди (TD-04; для production с несколькими экземплярами).

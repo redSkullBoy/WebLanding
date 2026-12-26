@@ -140,21 +140,19 @@ internal class Program
         });
 
         var databaseProvider = builder.Configuration["DatabaseProvider"] ?? "Sqlite";
-        builder.Services.AddDbContext<AppDbContext>(options =>
+        if (string.Equals(databaseProvider, "PostgreSQL", StringComparison.OrdinalIgnoreCase))
         {
-            if (string.Equals(databaseProvider, "PostgreSQL", StringComparison.OrdinalIgnoreCase))
-            {
-                var pgConnection = builder.Configuration.GetConnectionString("PostgreSQL")
-                    ?? throw new InvalidOperationException("Строка подключения 'PostgreSQL' не задана.");
-                options.UseNpgsql(pgConnection);
-            }
-            else
-            {
-                var sqliteConnection = builder.Configuration.GetConnectionString("Sqlite")
-                    ?? "Data Source=weblanding.db";
-                options.UseSqlite(sqliteConnection);
-            }
-        });
+            var pgConnection = builder.Configuration.GetConnectionString("PostgreSQL")
+                ?? throw new InvalidOperationException("Строка подключения 'PostgreSQL' не задана.");
+            builder.Services.AddDbContext<PostgreSqlAppDbContext>(options => options.UseNpgsql(pgConnection));
+            builder.Services.AddScoped<AppDbContext>(sp => sp.GetRequiredService<PostgreSqlAppDbContext>());
+        }
+        else
+        {
+            var sqliteConnection = builder.Configuration.GetConnectionString("Sqlite")
+                ?? "Data Source=weblanding.db";
+            builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(sqliteConnection));
+        }
 
         var app = builder.Build();
 

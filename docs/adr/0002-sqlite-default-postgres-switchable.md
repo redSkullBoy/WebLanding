@@ -4,4 +4,4 @@
 
 **Considered Options:** только SQLite — не подходит для многопользовательской нагрузки и масштабирования; только PostgreSQL — усложняет первый запуск и тестирование.
 
-**Consequences:** для SQLite при старте применяются EF-миграции (`MigrateAsync`), для PostgreSQL — `EnsureCreatedAsync` и ручные идемпотентные доработки схемы в `DbInitializer` (см. TD-05). Автоматического переноса данных между провайдерами нет.
+**Consequences:** для SQLite при старте применяются EF-миграции (`MigrateAsync`, `AppDbContext`), для PostgreSQL — тоже EF-миграции (`MigrateAsync` через `PostgreSqlAppDbContext`, отдельный набор `Migrations/PostgreSql`, см. ADR 0009); ручные PostgreSQL-доработки схемы больше не используются. Автоматического переноса данных между провайдерами нет.

@@ -169,20 +169,17 @@ erDiagram
 `DbInitializer.InitializeAsync` вызывается при старте приложения в отдельном scope:
 
 1. **Создание/обновление схемы:**
-   - SQLite — `context.Database.MigrateAsync()` (применяет миграции, включая `InitialCreate`, `AddAdminMustChangePassword`, `ExpandBotTokenColumns`, `AddSingletonAndFeaturedConstraints`);
-   - PostgreSQL — `context.Database.EnsureCreatedAsync()` (EF-миграции не применяются).
-2. **Доработки существующей схемы (идемпотентно):**
+   - SQLite — `context.Database.MigrateAsync()` (миграции в `WebLanding/Migrations/`: `InitialCreate`, `AddAdminMustChangePassword`, `ExpandBotTokenColumns`, `AddSingletonAndFeaturedConstraints`);
+   - PostgreSQL — `context.Database.MigrateAsync()` через `PostgreSqlAppDbContext` (миграции в `WebLanding/Migrations/PostgreSql/`: `InitialCreate`); для legacy-БД без истории миграций `BaselineLegacyPostgreSqlAsync` создаёт `__EFMigrationsHistory` и помечает первую миграцию как применённую.
+2. **Доработки существующей схемы (идемпотентно, только SQLite):**
    - `EnsureSecurityStampAndIndexesAsync` — добавляет колонки `SecurityStamp` и `MustChangePassword` (если нет), создаёт индексы `IX_LeadRequests_CreatedAtUtc` и `IX_LeadRequests_Status`, заполняет пустые `SecurityStamp`;
-   - `MergeHeroTitleColumnsAsync`, `MergeServicesTitleColumnsAsync`, `MergeAboutColumnsAsync`, `MergeGalleryTitleColumnsAsync` — для SQLite объединяют устаревшие колонки (`HeroTitleMuted`, `HeroTitleEnding`, `ServicesTitleMuted`, `AboutTitleMuted`, `AboutLead`, `GalleryTitleMuted`) в актуальные поля и удаляют старые;
-   - `EnsurePostgreSqlMergedColumnsAsync` — аналогичное объединение устаревших колонок для PostgreSQL через `information_schema.columns`;
-   - `EnsurePostgreSqlTokenColumnsAsync` — для PostgreSQL расширяет колонки `TelegramBotToken`/`VkBotToken` до `varchar(2000)` под зашифрованные значения;
-   - `EnsurePostgreSqlConstraintsAsync` — для PostgreSQL идемпотентно создаёт уникальный индекс `IX_Services_IsFeatured_True` и CHECK `CK_SiteSettings_Singleton` (`"Id" = 1`).
+   - `MergeHeroTitleColumnsAsync`, `MergeServicesTitleColumnsAsync`, `MergeAboutColumnsAsync`, `MergeGalleryTitleColumnsAsync` — для SQLite объединяют устаревшие колонки (`HeroTitleMuted`, `HeroTitleEnding`, `ServicesTitleMuted`, `AboutTitleMuted`, `AboutLead`, `GalleryTitleMuted`) в актуальные поля и удаляют старые.
 3. **Сидирование (только если таблица пуста):**
    - `SeedAdminUserAsync` — создаёт администратора из `AdminDefaults:Username` (по умолчанию `admin`) и `AdminDefaults:Password` (переменная окружения/User Secrets, в `appsettings*.json` пароля нет); если пароль не задан, генерирует случайный временный, ставит `MustChangePassword = true`, логирует пароль и сохраняет;
    - `SeedSiteSettingsAsync` — демо-настройки «АВГ Сервис»;
    - `EncryptLegacyBotTokensAsync` — шифрует открытые токены `TelegramBotToken`/`VkBotToken` через `ITokenProtector` (значения с префиксом `dp:v1:` пропускаются);
    - `SeedStatsAsync`, `SeedServicesAsync`, `SeedGalleryAsync`, `SeedAdvantagesAsync`, `SeedFaqsAsync`, `SeedReviewsAsync` — демо-контент;
-   - `EnsureSocialLinksTableAsync` — создаёт таблицу `SocialLinks`, если её нет (SQLite/PostgreSQL);
+   - `EnsureSocialLinksTableAsync` — создаёт таблицу `SocialLinks`, если её нет (только SQLite; в PostgreSQL таблица создаётся миграцией);
    - `SeedSocialLinksAsync` — три неактивные ссылки: Telegram, ВКонтакте, MAX.
 
 Порядок вызова методов в `InitializeAsync` фиксирован; каждое сидирование проверяет наличие данных и не перезаписывает существующий контент.
@@ -192,9 +189,10 @@ erDiagram
 | Аспект | SQLite (по умолчанию) | PostgreSQL |
 | --- | --- | --- |
 | Строка подключения | `ConnectionStrings:Sqlite` → `Data Source=weblanding.db` | `ConnectionStrings:PostgreSQL` |
-| Создание/обновление схемы | `MigrateAsync()` + доработки | `EnsureCreatedAsync()` + доработки |
-| Миграции EF | Применяются автоматически при старте | Не используются; схема создаётся по модели |
-| Типы | `INTEGER`/`TEXT` | `SERIAL`/`TEXT`/`BOOLEAN` и т. п. |
+| Контекст | `AppDbContext` | `PostgreSqlAppDbContext : AppDbContext` (design-time фабрика `PostgreSqlAppDbContextFactory`) |
+| Создание/обновление схемы | `MigrateAsync()` (миграции в `WebLanding/Migrations/`) + доработки старых SQLite-БД | `MigrateAsync()` (миграции в `WebLanding/Migrations/PostgreSql/`); для legacy-БД без истории — baseline первой миграции |
+| Миграции EF | Применяются автоматически при старте | Применяются автоматически при старте (отдельный набор и снапшот, ADR 0009) |
+| Типы | `INTEGER`/`TEXT` | `integer`/`boolean`/`character varying`/`timestamp with time zone` и т. п. |
 | Особенность | Файл БД `weblanding.db` в рабочем каталоге приложения; в `.gitignore` | Требуется внешний сервер PostgreSQL |
 
 Данные между провайдерами приложением не переносятся — переключение меняет только используемую БД.

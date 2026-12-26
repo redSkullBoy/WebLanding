@@ -62,8 +62,8 @@ dotnet run --project WebLanding
 
 ### 4.1. Инициализация при старте
 
-- **SQLite:** `Database.MigrateAsync()` применяет EF-миграции (создаёт 10 таблиц и индексы, последующие миграции обновляют схему и снапшот модели: `AddAdminMustChangePassword`, `ExpandBotTokenColumns` — увеличение длины колонок токенов в модели, для SQLite схема остаётся `TEXT`, `AddSingletonAndFeaturedConstraints` — CHECK `CK_SiteSettings_Singleton` и индекс `IX_Services_IsFeatured_True`); затем `DbInitializer` выполняет идемпотентные доработки (`EnsureSecurityStampAndIndexesAsync`, объединение устаревших колонок `SiteSettings`), сидирование и `EncryptLegacyBotTokensAsync` (шифрует устаревшие открытые токены ботов).
-- **PostgreSQL:** `Database.EnsureCreatedAsync()` создаёт схему по текущей модели (включая `varchar(2000)` для токенов, CHECK `CK_SiteSettings_Singleton` и индекс `IX_Services_IsFeatured_True`); EF-миграции не применяются; доработки колонок (`SecurityStamp`, `MustChangePassword`, длин токенов `TelegramBotToken`/`VkBotToken` до `varchar(2000)`), индексов и таблицы `SocialLinks`, ограничений (`EnsurePostgreSqlConstraintsAsync`), а также шифрование legacy-токенов выполняются в `DbInitializer`.
+- **SQLite:** `Database.MigrateAsync()` применяет EF-миграции из `WebLanding/Migrations/` (создаёт 10 таблиц и индексы, последующие миграции обновляют схему и снапшот модели: `AddAdminMustChangePassword`, `ExpandBotTokenColumns` — увеличение длины колонок токенов в модели, для SQLite схема остаётся `TEXT`, `AddSingletonAndFeaturedConstraints` — CHECK `CK_SiteSettings_Singleton` и индекс `IX_Services_IsFeatured_True`); затем `DbInitializer` выполняет идемпотентные доработки старых SQLite-БД (`EnsureSecurityStampAndIndexesAsync`, объединение устаревших колонок `SiteSettings`), сидирование и `EncryptLegacyBotTokensAsync` (шифрует устаревшие открытые токены ботов).
+- **PostgreSQL:** `Database.MigrateAsync()` через `PostgreSqlAppDbContext` применяет EF-миграции из `WebLanding/Migrations/PostgreSql/` (начальная `InitialCreate` создаёт все 10 таблиц, индексы, CHECK `CK_SiteSettings_Singleton` и уникальный фильтруемый индекс `IX_Services_IsFeatured_True`); ручные PostgreSQL-доработки в `DbInitializer` удалены. Для существующей PostgreSQL-БД без истории миграций `BaselineLegacyPostgreSqlAsync` создаёт `__EFMigrationsHistory` и помечает первую миграцию как применённую (baseline), после чего применяются последующие. Затем — сидирование и шифрование legacy-токенов.
 
 Файл SQLite `*.db` (а также `-shm`, `-wal`, `*.sqlite`, `*.sqlite3`) исключён из Git в корневом `.gitignore`.
 
@@ -72,22 +72,27 @@ dotnet run --project WebLanding
 1. Создать базу и пользователя в PostgreSQL.
 2. Задать строку подключения `ConnectionStrings:PostgreSQL` (например, через переменные окружения `ConnectionStrings__PostgreSQL` или `appsettings.Production.json`).
 3. Установить `DatabaseProvider` = `PostgreSQL`.
-4. Запустить приложение — `EnsureCreatedAsync` создаст таблицы, `DbInitializer` выполнит доработки и сидирование.
+4. Запустить приложение — `MigrateAsync` применит миграции `WebLanding/Migrations/PostgreSql/` (создаст таблицы и ограничения), `DbInitializer` выполнит сидирование и шифрование legacy-токенов.
 
 Ограничения:
-- EF-миграции для PostgreSQL не ведутся; при изменении модели схемы необходимо вручную синхронизировать существующую БД (или пересоздать её).
+- Для существующей PostgreSQL-БД, созданной ранее через `EnsureCreatedAsync` без истории миграций, выполняется baseline первой миграции; предполагается, что её схема соответствует текущей модели. Если схема старше (не хватает колонок/ограничений), базу нужно обновить вручную или пересоздать.
 - Данные из SQLite в PostgreSQL приложением не переносятся.
 
-### 4.3. Добавление EF-миграции (SQLite)
+### 4.3. Добавление EF-миграций
 
 Команды выполняются из корня репозитория (где находится манифест `.config/dotnet-tools.json`):
 
 ```powershell
 dotnet tool restore
-dotnet ef migrations add <Name> --project WebLanding
+
+# SQLite
+dotnet ef migrations add <Name> --context AppDbContext --project WebLanding
+
+# PostgreSQL
+dotnet ef migrations add <Name> --context PostgreSqlAppDbContext --project WebLanding --output-dir Migrations/PostgreSql
 ```
 
-После этого миграция применится автоматически при следующем старте SQLite-версии. Для PostgreSQL соответствующее изменение схемы нужно продублировать в `DbInitializer` (как это сделано для `SecurityStamp`, `MustChangePassword`, индексов, объединённых колонок, длины колонок токенов `ExpandBotTokenColumns`/`EnsurePostgreSqlTokenColumnsAsync` и ограничений `EnsurePostgreSqlConstraintsAsync`).
+Миграция применится автоматически при следующем старте приложения для соответствующего провайдера. Изменения схемы нужно выпускать двумя миграциями (SQLite и PostgreSQL); ручные доработки для PostgreSQL не требуются. Для PostgreSQL design-time команда использует фабрику `PostgreSqlAppDbContextFactory` и не зависит от выбранного в `appsettings.json` провайдера.
 
 ### 4.4. Бэкапы
 
