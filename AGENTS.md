@@ -26,9 +26,9 @@
 - Cookie-авторизация (`/Account/Login`, `/Account/Logout`, 7 дней, скользящее продление), `SecurityStamp`-валидация на каждом запросе, rate limiting входа, пароль администратора хранится открытым текстом по решению владельца (см. `docs/adr/0007-plaintext-admin-password.md`; не «исправлять» без согласования).
 - 3 пункта навигации: **Заявки** (`/AdminLeads`), **Настройки и боты** (`/AdminSettings`), **Контент сайта ▾** (выпадающий список из 10 разделов `/AdminContent/*`: Brand, Hero, Services, About, Gallery, Why, Faq, Reviews, Contacts, Socials).
 - Контроллеры разделены: `AdminBaseController` (авторизация, сброс кэша на POST), `AdminLeadsController`, `AdminSettingsController`, `AdminContentController`; `AdminController` — редиректы совместимости.
-- Уведомления владельцу: Telegram Bot API и VK API через `NotificationBackgroundQueue` + `NotificationBackgroundService` и `NotificationService`; ошибки не мешают сохранению заявки.
+- Уведомления владельцу: Telegram Bot API и VK API; очередь уведомлений хранится в БД (outbox-поля `LeadRequests`), `NotificationBackgroundService` опрашивает её и вызывает `NotificationService`; ошибки не мешают сохранению заявки.
 - Изображения: `ImageStorageService`, AJAX-загрузка `POST /AdminContent/UploadImage` в `WebLanding/wwwroot/uploads/` (расширения JPG/PNG/WEBP/GIF, до 10 МБ, проверка сигнатуры, GUID-имена, старые файлы не удаляются; очистка неиспользуемых — вручную в настройках).
-- Кэш лендинга: `LandingCacheService` (`IMemoryCache`, 30 минут, сброс на POST в `AdminSettingsController`/`AdminContentController`).
+- Кэш лендинга: `LandingCacheService` (`IMemoryCache`, 30 минут) сверяет `SiteSettings.CacheVersion` в БД; `Invalidate()` после POST в `AdminSettingsController`/`AdminContentController` увеличивает версию в БД и сбрасывает локальный ключ.
 
 ### База данных и конфигурация
 - **SQLite** по умолчанию (`Data Source=weblanding.db`), **PostgreSQL** — переключением `DatabaseProvider` в `appsettings.json`; 10 таблиц в `AppDbContext` (для PostgreSQL — производный `PostgreSqlAppDbContext`).

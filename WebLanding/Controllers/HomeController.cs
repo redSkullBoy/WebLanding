@@ -11,8 +11,7 @@ namespace WebLanding.Controllers;
 
 public class HomeController(
     AppDbContext db,
-    ILandingCacheService landingCache,
-    NotificationBackgroundQueue notificationQueue) : Controller
+    ILandingCacheService landingCache) : Controller
 {
     public async Task<IActionResult> Index()
     {
@@ -175,8 +174,7 @@ public class HomeController(
         db.LeadRequests.Add(lead);
         await db.SaveChangesAsync();
 
-        notificationQueue.Enqueue(lead);
-
+        // Уведомление уйдёт фоновой службе из outbox-полей сохранённой заявки в БД.
         return Ok(new { success = true, id = lead.Id });
     }
 

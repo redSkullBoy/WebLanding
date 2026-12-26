@@ -152,6 +152,18 @@ namespace WebLanding.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("NotificationAttempts")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("NotificationLockedUntilUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("NotificationNextAttemptAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("NotificationProcessedAtUtc")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Phone")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -167,6 +179,8 @@ namespace WebLanding.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedAtUtc");
+
+                    b.HasIndex("NotificationProcessedAtUtc");
 
                     b.HasIndex("Status");
 
@@ -381,6 +395,9 @@ namespace WebLanding.Migrations
                         .IsRequired()
                         .HasMaxLength(10)
                         .HasColumnType("TEXT");
+
+                    b.Property<long>("CacheVersion")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("ContactBookButtonText")
                         .IsRequired()

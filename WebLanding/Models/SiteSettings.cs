@@ -12,6 +12,12 @@ public class SiteSettings
     /// </summary>
     public int Id { get; set; } = 1;
 
+    /// <summary>
+    /// Версия контента для инвалидации кэша лендинга между экземплярами приложения:
+    /// увеличивается после каждого POST в админке; экземпляры сверяют её перед отдачей IMemoryCache.
+    /// </summary>
+    public long CacheVersion { get; set; }
+
     // Метаданные и бренд
     [MaxLength(200)]
     public string PageTitle { get; set; } = string.Empty;

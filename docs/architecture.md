@@ -9,13 +9,12 @@ flowchart LR
     V["Посетитель<br/>браузер"] -->|"GET /, GET /Home/Privacy"| WEB["ASP.NET Core MVC<br/>(WebLanding)"]
     A["Администратор<br/>браузер"] -->|"/Account/Login, /Admin*"| WEB
 
-    subgraph APP["WebLanding (один процесс)"]
+    subgraph APP["WebLanding (процесс; допускается несколько экземпляров)"]
         WEB --> CTRL["Controllers<br/>Home, Account, Admin*"]
-        CTRL --> CACHE["LandingCacheService<br/>IMemoryCache"]
+        CTRL --> CACHE["LandingCacheService<br/>IMemoryCache + CacheVersion в БД"]
         CTRL --> DB[("AppDbContext<br/>SQLite / PostgreSQL")]
-        CTRL --> QUEUE["NotificationBackgroundQueue<br/>Channel (500)"]
         CTRL --> IMG["ImageStorageService"]
-        QUEUE --> BG["NotificationBackgroundService<br/>(HostedService)"]
+        DB --> BG["NotificationBackgroundService<br/>(HostedService, polling БД)"]
         BG --> NOTIFY["NotificationService"]
         NOTIFY --> DB
         CTRL --> VIEWS["Razor Views<br/>+ landing.js / content.js"]
@@ -29,7 +28,7 @@ flowchart LR
     NOTIFY -->|"HTTPS POST"| VK["VK API"]
 ```
 
-Один веб-процесс ASP.NET Core MVC. SPA и отдельной сборки фронтенда нет: страницы рендерятся Razor-представлениями, интерактивность — Vanilla JS в `wwwroot/js/landing.js` и `wwwroot/js/content.js`.
+ASP.NET Core MVC без SPA и отдельной сборки фронтенда: страницы рендерятся Razor-представлениями, интерактивность — Vanilla JS в `wwwroot/js/landing.js` и `wwwroot/js/content.js`. Допускается несколько экземпляров приложения с общей БД: очередь уведомлений (outbox-поля `LeadRequests`) и версия кэша (`SiteSettings.CacheVersion`) хранятся в БД и разделяются между процессами.
 
 ## 2. Слои и каталоги
 
@@ -37,7 +36,7 @@ flowchart LR
 | --- | --- | --- |
 | Точка входа и DI | `WebLanding/Program.cs` | Регистрация сервисов, аутентификация, rate limiter, БД, middleware, статика |
 | Контроллеры | `WebLanding/Controllers/` | `HomeController`, `AccountController`, `AdminController` (редиректы), `AdminBaseController`, `AdminLeadsController`, `AdminSettingsController`, `AdminContentController` |
-| Данные | `WebLanding/Data/` | `AppDbContext`, `PostgreSqlAppDbContext` (+ design-time фабрика), `DbInitializer`; миграции в `WebLanding/Migrations/` (SQLite) и `WebLanding/Migrations/PostgreSql/` (PostgreSQL) |
+| Данные | `WebLanding/Data/` | `AppDbContext` (+ `AppDbContextFactory`), `PostgreSqlAppDbContext` (+ `PostgreSqlAppDbContextFactory`), `DbInitializer`; миграции в `WebLanding/Migrations/` (SQLite) и `WebLanding/Migrations/PostgreSql/` (PostgreSQL) |
 | Модели БД | `WebLanding/Models/` | 10 сущностей (`SiteSettings`, `StatItem`, `ServiceItem`, `GalleryPhoto`, `AdvantageItem`, `FaqItem`, `ReviewItem`, `LeadRequest`, `AdminUser`, `SocialLink`) |
 | ViewModel | `WebLanding/ViewModel/` | Модели лендинга (`LandingPageViewModel`, ...), формы (`BookingFormViewModel`, `LoginViewModel`, `ChangePasswordViewModel`), модели разделов админки (`Admin*ViewModel`) |
 | Сервисы | `WebLanding/Services/` | Кэш, уведомления и очередь, изображения, время, `AdminAuthHelper` |
@@ -55,13 +54,13 @@ flowchart LR
 
 - **`HomeController`**
   - `Index()` — получает `LandingPageViewModel` через `ILandingCacheService.GetOrCreateAsync(BuildLandingModelAsync)`.
-  - `SubmitBooking(BookingFormViewModel form)` — `POST /api/booking`, `[ValidateAntiForgeryToken]`, `[EnableRateLimiting("booking")]`; проверяет honeypot, `ModelState`, сохраняет `LeadRequest`, ставит заявку в очередь уведомлений, возвращает JSON.
+  - `SubmitBooking(BookingFormViewModel form)` — `POST /api/booking`, `[ValidateAntiForgeryToken]`, `[EnableRateLimiting("booking")]`; проверяет honeypot, `ModelState`, сохраняет `LeadRequest` с pending-полями уведомления (outbox в БД) и возвращает JSON; отправку выполняет `NotificationBackgroundService`.
   - `Privacy()` — рендерит `Views/Home/Privacy.cshtml` с настройками сайта (тоже через кэш).
   - `Error(int? statusCode)` — русскоязычная страница ошибки: `statusCode` из `UseStatusCodePagesWithReExecute` (404 и др.) или 500 по умолчанию; `ErrorViewModel.StatusCode` управляет текстом/кодом, `Views/Shared/Error.cshtml` подключает `landing.css` и использует `Layout = null`.
 - **`AccountController`**
   - `Login` (GET/POST), `Logout` (POST). Вход сверяет логин и пароль с `AdminUsers` (открытый текст, см. ADR 0007), создаёт cookie через `AdminAuthHelper.SignInAdminAsync`; поддерживает локальный `ReturnUrl` и `RememberMe`. При `MustChangePassword = true` после входа перенаправляет на `/AdminSettings` (до смены пароля остальные разделы админки недоступны). POST входа ограничен политикой `login`.
 - **`AdminController`** — `[Authorize]`, только `GET`-редиректы совместимости: `Index → AdminLeads/Index`, `Settings → AdminSettings/Index`, `Content → AdminContent/Brand`.
-- **`AdminBaseController`** — абстрактный `[Authorize]`-контроллер: в `OnActionExecuting` при claim `MustChangePassword = "true"` перенаправляет любой раздел, кроме `AdminSettings`, на `/AdminSettings` с `TempData["AdminError"]`; в `OnActionExecuted` сбрасывает кэш лендинга при любом `POST`, если `InvalidateLandingCacheOnPost = true` (по умолчанию); `AdminLeadsController` переопределяет в `false`. Также содержит `SetFirstModelError`.
+- **`AdminBaseController`** — абстрактный `[Authorize]`-контроллер: в `OnActionExecuting` при claim `MustChangePassword = "true"` перенаправляет любой раздел, кроме `AdminSettings`, на `/AdminSettings` с `TempData["AdminError"]`; в `OnActionExecuted` вызывает `ILandingCacheService.Invalidate()` при любом `POST`, если `InvalidateLandingCacheOnPost = true` (по умолчанию) — увеличивается `SiteSettings.CacheVersion` в БД и сбрасывается локальный ключ; `AdminLeadsController` переопределяет в `false`. Также содержит `SetFirstModelError`.
 - **`AdminLeadsController`** — `/AdminLeads`: список/фильтр/пагинация, смена статуса, удаление.
 - **`AdminSettingsController`** — `/AdminSettings`: уведомления Telegram/ВК (токены шифруются и не выводятся в HTML), тестовые отправки, смена пароля, статистика и очистка загрузок.
 - **`AdminContentController`** — `/AdminContent/*`: 10 разделов контента и `UploadImage`; `SaveService` в транзакции гарантирует единственность приоритетной услуги (уникальный фильтруемый индекс `IX_Services_IsFeatured_True`), `SiteSettings` защищён CHECK `CK_SiteSettings_Singleton` (`Id = 1`).
@@ -71,10 +70,9 @@ flowchart LR
 | Регистрация | Интерфейс / класс | Назначение |
 | --- | --- | --- |
 | Singleton | `IAppTimeService` / `AppTimeService` | Перевод UTC в часовой пояс `TimeZoneId` (fallback: `Europe/Moscow`, `Russian Standard Time`, фиксированный UTC+3) |
-| Singleton | `ILandingCacheService` / `LandingCacheService` | Кэш `LandingPageViewModel` в `IMemoryCache` |
+| Singleton | `ILandingCacheService` / `LandingCacheService` | Кэш `LandingPageViewModel` в `IMemoryCache` с проверкой `SiteSettings.CacheVersion` из БД; `Invalidate()` увеличивает версию в БД и сбрасывает локальный ключ |
 | Singleton | `ITokenProtector` / `TokenProtector` | Шифрование/расшифровка токенов ботов (ASP.NET Core Data Protection, префикс `dp:v1:`) |
-| Singleton | `NotificationBackgroundQueue` | Ограниченный `Channel<LeadRequest>` (500, `DropOldest`, один читатель) |
-| HostedService | `NotificationBackgroundService` | Чтение очереди, вызов `INotificationService`; до 2 попыток с паузой 2 с при неуспешном `NotificationResult` или исключении |
+| HostedService | `NotificationBackgroundService` | Polling БД-очереди (outbox-поля `LeadRequests`) раз в 2 с, атомарный захват до 10 заявок (`ExecuteUpdate`, блокировка 30 с) и вызов `INotificationService`; до 2 попыток с паузой 2 с при неуспешном `NotificationResult` или исключении |
 | Scoped | `IImageStorageService` / `ImageStorageService` | Валидация, сохранение, статистика и очистка изображений в `wwwroot/uploads` |
 | Scoped | `ITelegramNotificationService` / `TelegramNotificationService` | Telegram Bot API `sendMessage` |
 | Scoped | `IVkNotificationService` / `VkNotificationService` | VK API `messages.send` |
@@ -96,21 +94,23 @@ sequenceDiagram
     participant DB as AppDbContext
     B->>HC: GET /
     HC->>C: GetOrCreateAsync(BuildLandingModelAsync)
-    alt ключ "LandingPageViewModel" есть в кэше
+    C->>DB: SELECT SiteSettings.CacheVersion
+    DB-->>C: версия
+    alt в IMemoryCache есть модель с актуальной версией
         C-->>HC: закэшированная модель
-    else кэш пуст
+    else кэша нет или версия устарела
         C->>C: SemaphoreSlim.WaitAsync()
-        C->>C: повторная проверка кэша
+        C->>C: повторная проверка версии и кэша
         C->>DB: запросы SiteSettings, StatItems, Services, GalleryPhotos, Advantages, Faqs, Reviews, SocialLinks(IsActive && Url != "")
         DB-->>C: данные
-        C->>C: cache.Set(..., AbsoluteExpiration = 30 мин)
+        C->>C: cache.Set(model + CacheVersion, AbsoluteExpiration = 30 мин)
         C-->>HC: модель
     end
     HC-->>B: Razor Index.cshtml
 ```
 
-- Кэш хранит одну модель `LandingPageViewModel`; `SemaphoreSlim` защищает от cache stampede.
-- `Invalidate()` удаляет ключ; вызывается из `AdminBaseController` после `POST` в `AdminContentController` и `AdminSettingsController`. Изменения заявок (`AdminLeadsController`) кэш не сбрасывают.
+- Кэш хранит модель `LandingPageViewModel` вместе с номером `SiteSettings.CacheVersion`; перед отдачей каждый экземпляр сверяет версию в БД; `SemaphoreSlim` защищает от cache stampede.
+- `Invalidate()` увеличивает `SiteSettings.CacheVersion` в БД и удаляет локальный ключ; вызывается из `AdminBaseController` после `POST` в `AdminContentController` и `AdminSettingsController`. Другие экземпляры увидят новую версию на следующем запросе; изменения заявок (`AdminLeadsController`) кэш не сбрасывают.
 
 ### 4.2. Отправка заявки и уведомления
 
@@ -119,7 +119,6 @@ sequenceDiagram
     participant B as Браузер (landing.js)
     participant HC as HomeController
     participant DB as AppDbContext
-    participant Q as NotificationBackgroundQueue
     participant BG as NotificationBackgroundService
     participant NS as NotificationService
     participant API as Telegram / VK API
@@ -130,20 +129,27 @@ sequenceDiagram
     else ModelState невалиден
         HC-->>B: 400 { success: false, message }
     else валидно
-        HC->>DB: INSERT LeadRequest (Status=New, CreatedAtUtc=UTC)
-        HC->>Q: Enqueue(lead)
+        HC->>DB: INSERT LeadRequest (Status=New, CreatedAtUtc=UTC, NotificationProcessedAtUtc=NULL)
         HC-->>B: 200 { success: true, id }
         Note over B: form.reset(), закрытие модалки, toast
-        Q->>BG: ReadAllAsync()
-        loop до 2 попыток (пауза 2 с между)
-            BG->>NS: NotifyNewLeadAsync(lead)
-            NS->>DB: SiteSettings
-            NS->>API: параллельно включённым и заполненным каналам (timeout 10 с)
+    end
+    loop polling каждые 2 с
+        BG->>DB: SELECT pending LeadRequests (processed IS NULL, срок/блокировка истекли)
+        BG->>DB: атомарный UPDATE: LockedUntilUtc=now+30с, Attempts+1
+        BG->>NS: NotifyNewLeadAsync(lead)
+        NS->>DB: SiteSettings
+        NS->>API: параллельно включённым и заполненным каналам (timeout 10 с)
+        alt успех
+            BG->>DB: NotificationProcessedAtUtc=now, LockedUntilUtc=NULL
+        else ошибка и попыток < 2
+            BG->>DB: LockedUntilUtc=NULL, NextAttemptAtUtc=now+2с
+        else ошибок >= 2
+            BG->>DB: NotificationProcessedAtUtc=now, LockedUntilUtc=NULL
         end
     end
 ```
 
-- Очередь живёт в памяти процесса: при перезапуске необработанные уведомления теряются; при переполнении вытесняются самые старые (`DropOldest`).
+- Очередь уведомлений хранится в БД (outbox-поля `LeadRequests`): необработанные заявки переживают перезапуск; атомарный захват через `ExecuteUpdate` с 30-секундной блокировкой не даёт нескольким экземплярам обработать одну заявку повторно; при удалении заявки её pending-уведомление исчезает. При миграции старые заявки помечаются обработанными.
 - `NotificationService.NotifyNewLeadAsync` возвращает `NotificationResult(false, ...)`, если хотя бы один включённый канал не доставил сообщение; исключения инфраструктуры не перехватываются. `NotificationBackgroundService` повторяет попытку при неуспешном результате или исключении, повторяя отправку по всем включённым каналам (возможен дубль в уже успешный канал).
 - Тестовые отправки в `/AdminSettings` выполняются синхронно и напрямую вызывают `ITelegramNotificationService` / `IVkNotificationService`; результат `NotificationResult` используется контроллером для выбора строки в `TempData["AdminMessage"]` / `TempData["AdminError"]`.
 
@@ -151,8 +157,8 @@ sequenceDiagram
 
 1. Администратор отправляет `POST`-форму Razor с антифоржери-токеном.
 2. Контроллер (`AdminContentController` / `AdminSettingsController`) сохраняет изменения в БД, пишет `TempData["AdminMessage"]` и делает `RedirectToAction`.
-3. `AdminBaseController.OnActionExecuted` после выполнения действия сбрасывает кэш лендинга (`ILandingCacheService.Invalidate()`).
-4. Следующий `GET /` пересобирает `LandingPageViewModel` из БД.
+3. `AdminBaseController.OnActionExecuted` после выполнения действия сбрасывает кэш лендинга (`ILandingCacheService.Invalidate()`): увеличивает `SiteSettings.CacheVersion` в БД и удаляет локальный ключ.
+4. Следующий `GET /` на любом экземпляре видит новую `CacheVersion` и пересобирает `LandingPageViewModel` из БД.
 
 ### 4.4. Загрузка изображения
 
@@ -164,7 +170,7 @@ sequenceDiagram
    - `service` — `Services.ImagePath` по `id`;
    - `gallery` с `id = 0` — добавляет `GalleryPhoto` (и `TempData` сообщение) и возвращает `reload = true`; с `id != 0` — заменяет `GalleryPhotos.ImagePath`.
 5. Ответ JSON `{ ok, path, reload, message }`; `content.js` обновляет превью или перезагружает страницу при `reload = true`.
-6. `AdminBaseController` сбрасывает кэш лендинга после POST.
+6. `AdminBaseController` увеличивает `SiteSettings.CacheVersion` в БД и сбрасывает локальный кэш лендинга после POST.
 
 ### 4.5. Отображение изображений
 
@@ -223,5 +229,5 @@ sequenceDiagram
 
 ## 8. Связанные решения и долги
 
-- ADR: `adr/0001`–`adr/0009`.
+- ADR: `adr/0001`–`adr/0010`.
 - Известные расхождения и риски: `tech-debt.md`.

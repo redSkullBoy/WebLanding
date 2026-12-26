@@ -20,7 +20,6 @@ public partial class Program
         builder.Services.AddMemoryCache();
         builder.Services.AddSingleton<IAppTimeService, AppTimeService>();
         builder.Services.AddSingleton<ILandingCacheService, LandingCacheService>();
-        builder.Services.AddSingleton<NotificationBackgroundQueue>();
         builder.Services.AddHostedService<NotificationBackgroundService>();
         builder.Services.AddScoped<IImageStorageService, ImageStorageService>();
         builder.Services.AddHttpClient("TelegramBot", c => c.Timeout = TimeSpan.FromSeconds(10))

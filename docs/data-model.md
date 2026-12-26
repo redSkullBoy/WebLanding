@@ -103,6 +103,7 @@ erDiagram
 | Раздел «Отзывы» и рейтинг | `ReviewsEyebrow`, `ReviewsToplineNote`, `ReviewsTitle`, `ReviewsTitleMuted`, `ReviewsSubtitle`, `RatingScore`, `RatingSummaryText`, `RatingSourceText`, `ExternalReviewsUrl`, `ReviewsBottomNote`, `ReviewsBottomLinkText` |
 | Контакты и CTA | `CtaEyebrow`, `CtaTitle`, `CtaDescription`, `CtaButtonText`, `CtaOrbitCaption`, `Address`, `AddressShort`, `MapUrl`, `WorkingHours`, `Phone`, `PhoneRaw`, `WebsiteText`, `WebsiteUrl`, `ContactBookButtonText` |
 | Модальная форма записи | `ModalKicker`, `ModalTitle`, `ModalTitleMuted`, `ModalDescription`, `ExtraFieldLabel`, `ExtraFieldPlaceholder`, `ModalSuccessTitle`, `ModalSuccessMessage` |
+| Служебное | `CacheVersion` (`long`; версия контента для инвалидации кэша лендинга между экземплярами, увеличивается после POST в админке) |
 | Уведомления Telegram | `TelegramEnabled`, `TelegramBotToken` (≤ 2000, шифруется `dp:v1:`), `TelegramChatId` |
 | Уведомления ВКонтакте | `VkEnabled`, `VkBotToken` (≤ 2000, шифруется `dp:v1:`), `VkChatId` |
 
@@ -143,8 +144,12 @@ erDiagram
 | `Comment` | string?, ≤ 1000 | |
 | `Status` | `LeadStatus` (int) | `New = 0`, `InProgress = 1`, `Completed = 2`, `Cancelled = 3`; по умолчанию `New` |
 | `CreatedAtUtc` | DateTime (UTC) | |
+| `NotificationAttempts` | int | счётчик попыток фоновой отправки уведомления (БД-очередь/outbox) |
+| `NotificationNextAttemptAtUtc` | DateTime? (UTC) | время следующей попытки; `null` — можно отправлять сразу |
+| `NotificationLockedUntilUtc` | DateTime? (UTC) | блокировка захвата заявки экземпляром (30 с) |
+| `NotificationProcessedAtUtc` | DateTime? (UTC) | время успешной обработки или исчерпания попыток; `null` — уведомление ожидает отправки |
 
-Индексы: `IX_LeadRequests_CreatedAtUtc`, `IX_LeadRequests_Status`. В БД `Status` хранится как `int` (`.HasConversion<int>()`).
+Индексы: `IX_LeadRequests_CreatedAtUtc`, `IX_LeadRequests_Status`, `IX_LeadRequests_NotificationProcessedAtUtc`. В БД `Status` хранится как `int` (`.HasConversion<int>()`). Outbox-поля используются `NotificationBackgroundService` для БД-очереди уведомлений: старые заявки при миграции помечаются `NotificationProcessedAtUtc = CreatedAtUtc`, чтобы не отправляться повторно.
 
 ### `AdminUser` (`AdminUsers`)
 **Администратор**: `Username` (обяз., ≤ 100, уникальный индекс), `Password` (обяз., ≤ 500, открытый текст), `SecurityStamp` (обяз., ≤ 64, `Guid.NewGuid().ToString("N")`), `MustChangePassword` (`bool`; `true` для сгенерированного временного пароля, сбрасывается при смене пароля), `CreatedAtUtc`.
@@ -163,14 +168,15 @@ erDiagram
 5. **Пути к изображениям** — либо демо-пути `/img/...`, либо `/uploads/{guid}{ext}`. Очистка `wwwroot/uploads` учитывает только пути с префиксом `/uploads/`.
 6. **Пароль администратора** — хранится открытым текстом (осознанное решение, ADR 0007); при смене пароля обновляется `SecurityStamp`, что инвалидирует остальные cookie-сессии. Пароля по умолчанию в конфигурации нет; временный пароль (генерируется, если `AdminDefaults:Password` не задан) требует смены при первом входе через `MustChangePassword`.
 7. **Время** — в БД заявки хранятся в UTC; отображение и текст уведомлений переводятся в `TimeZoneId` через `IAppTimeService`.
+8. **Очередь уведомлений** — outbox-поля `LeadRequests`: заявка ожидает отправки, пока `NotificationProcessedAtUtc IS NULL`; `NotificationBackgroundService` захватывает строки атомарным условным `UPDATE` (блокировка 30 с), делает до 2 попыток с паузой 2 с и помечает `NotificationProcessedAtUtc`; удаление заявки убирает её из очереди.
 
 ## 4. Инициализация и обновление схемы
 
 `DbInitializer.InitializeAsync` вызывается при старте приложения в отдельном scope:
 
 1. **Создание/обновление схемы:**
-   - SQLite — `context.Database.MigrateAsync()` (миграции в `WebLanding/Migrations/`: `InitialCreate`, `AddAdminMustChangePassword`, `ExpandBotTokenColumns`, `AddSingletonAndFeaturedConstraints`);
-   - PostgreSQL — `context.Database.MigrateAsync()` через `PostgreSqlAppDbContext` (миграции в `WebLanding/Migrations/PostgreSql/`: `InitialCreate`); для legacy-БД без истории миграций `BaselineLegacyPostgreSqlAsync` создаёт `__EFMigrationsHistory` и помечает первую миграцию как применённую.
+   - SQLite — `context.Database.MigrateAsync()` (миграции в `WebLanding/Migrations/`: `InitialCreate`, `AddAdminMustChangePassword`, `ExpandBotTokenColumns`, `AddSingletonAndFeaturedConstraints`, `AddDbNotificationQueueAndCacheVersion`);
+   - PostgreSQL — `context.Database.MigrateAsync()` через `PostgreSqlAppDbContext` (миграции в `WebLanding/Migrations/PostgreSql/`: `InitialCreate`, `AddPostgreSqlNotificationQueueAndCacheVersion`); для legacy-БД без истории миграций `BaselineLegacyPostgreSqlAsync` создаёт `__EFMigrationsHistory` и помечает первую миграцию как применённую.
 2. **Доработки существующей схемы (идемпотентно, только SQLite):**
    - `EnsureSecurityStampAndIndexesAsync` — добавляет колонки `SecurityStamp` и `MustChangePassword` (если нет), создаёт индексы `IX_LeadRequests_CreatedAtUtc` и `IX_LeadRequests_Status`, заполняет пустые `SecurityStamp`;
    - `MergeHeroTitleColumnsAsync`, `MergeServicesTitleColumnsAsync`, `MergeAboutColumnsAsync`, `MergeGalleryTitleColumnsAsync` — для SQLite объединяют устаревшие колонки (`HeroTitleMuted`, `HeroTitleEnding`, `ServicesTitleMuted`, `AboutTitleMuted`, `AboutLead`, `GalleryTitleMuted`) в актуальные поля и удаляют старые.
@@ -189,7 +195,7 @@ erDiagram
 | Аспект | SQLite (по умолчанию) | PostgreSQL |
 | --- | --- | --- |
 | Строка подключения | `ConnectionStrings:Sqlite` → `Data Source=weblanding.db` | `ConnectionStrings:PostgreSQL` |
-| Контекст | `AppDbContext` | `PostgreSqlAppDbContext : AppDbContext` (design-time фабрика `PostgreSqlAppDbContextFactory`) |
+| Контекст | `AppDbContext` (design-time `AppDbContextFactory`) | `PostgreSqlAppDbContext : AppDbContext` (design-time `PostgreSqlAppDbContextFactory`) |
 | Создание/обновление схемы | `MigrateAsync()` (миграции в `WebLanding/Migrations/`) + доработки старых SQLite-БД | `MigrateAsync()` (миграции в `WebLanding/Migrations/PostgreSql/`); для legacy-БД без истории — baseline первой миграции |
 | Миграции EF | Применяются автоматически при старте | Применяются автоматически при старте (отдельный набор и снапшот, ADR 0009) |
 | Типы | `INTEGER`/`TEXT` | `integer`/`boolean`/`character varying`/`timestamp with time zone` и т. п. |

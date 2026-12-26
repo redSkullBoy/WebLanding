@@ -167,6 +167,18 @@ namespace WebLanding.Migrations.PostgreSql
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<int>("NotificationAttempts")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("NotificationLockedUntilUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("NotificationNextAttemptAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("NotificationProcessedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Phone")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -182,6 +194,8 @@ namespace WebLanding.Migrations.PostgreSql
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedAtUtc");
+
+                    b.HasIndex("NotificationProcessedAtUtc");
 
                     b.HasIndex("Status");
 
@@ -402,6 +416,9 @@ namespace WebLanding.Migrations.PostgreSql
                         .IsRequired()
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)");
+
+                    b.Property<long>("CacheVersion")
+                        .HasColumnType("bigint");
 
                     b.Property<string>("ContactBookButtonText")
                         .IsRequired()

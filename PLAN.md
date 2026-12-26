@@ -12,13 +12,14 @@
 - **TD-06** закрыт 2026-12-26: добавлены CHECK `CK_SiteSettings_Singleton` (`Id = 1`) и уникальный фильтруемый индекс `IX_Services_IsFeatured_True` для приоритетной услуги; `SaveService` снимает флаг с остальных услуг в транзакции до записи выбранной.
 - **TD-05** закрыт 2026-12-26: PostgreSQL переведён на EF-миграции через `PostgreSqlAppDbContext` и набор `Migrations/PostgreSql` (`MigrateAsync`), legacy-БД получают baseline первой миграции; ручные PostgreSQL-доработки из `DbInitializer` удалены, добавлен ADR 0009.
 - **TD-10** закрыт 2026-12-26: добавлен проект интеграционных тестов `WebLanding.Tests` (xUnit + `WebApplicationFactory`, 8 тестов: booking, auth, админка) и GitHub Actions CI (`.github/workflows/ci.yml`).
+- **TD-04** закрыт 2026-12-26: очередь уведомлений переведена в БД (outbox-поля `LeadRequests`, polling `NotificationBackgroundService` с атомарным захватом), инвалидация кэша лендинга — через `SiteSettings.CacheVersion` в БД для нескольких экземпляров; добавлен ADR 0010.
 - **Документация** актуализирована 2026-12-26 (см. `PROGRESS.md`).
 
 ## Выполненные этапы (свёрнуто)
 
 1. **Инфраструктура, БД и модели** — EF Core (SQLite + PostgreSQL), 10 сущностей, `DbInitializer`, миграция `InitialCreate`, демо-данные «АВГ Сервис».
 2. **Публичный лендинг и приём заявок** — `HomeController`, Razor-лендинг, `POST /api/booking`, модальная форма, лайтбокс, FAQ, мобильное меню, страница политики конфиденциальности.
-3. **Уведомления владельцу** — Telegram Bot API, VK API, `NotificationService`, фоновая очередь `NotificationBackgroundQueue` + `NotificationBackgroundService`.
+3. **Уведомления владельцу** — Telegram Bot API, VK API, `NotificationService`, `NotificationBackgroundService` (БД-очередь в outbox-полях `LeadRequests`).
 4. **Админка** — cookie-авторизация, `AdminLeadsController`, `AdminSettingsController`, `AdminContentController` (10 разделов контента в выпадающем меню), `AdminBaseController`, загрузка изображений через `ImageStorageService`, кэш лендинга, смена пароля и `SecurityStamp`, защита от CSRF/брутфорса/спама.
 
 ## Этап 5. Ручная проверка готовности (выполнено 2026-12-25)
@@ -56,7 +57,7 @@
 - [x] Перевести PostgreSQL на EF Core миграции вместо `EnsureCreatedAsync` + ручных доработок схемы — выполнено 2026-12-26, TD-05 закрыт (`PostgreSqlAppDbContext`, `Migrations/PostgreSql/InitialCreate`, baseline legacy-БД, ADR 0009).
 - [x] Добавить БД-ограничение/инвариант единственной приоритетной услуги и singleton `SiteSettings` — выполнено 2026-12-26, TD-06 закрыт (`CK_SiteSettings_Singleton`, `IX_Services_IsFeatured_True`, транзакционный `SaveService`).
 - [x] `SecurePolicy = Always` для cookie вне Development — выполнено 2026-12-26, TD-09 закрыт (в Development — `SameAsRequest` для локального HTTP).
-- [ ] Multi-instance стратегия кэша/очереди (TD-04; для production с несколькими экземплярами).
+- [x] Multi-instance стратегия кэша/очереди (TD-04) — выполнено 2026-12-26: очередь уведомлений в БД (outbox-поля `LeadRequests`, polling и атомарный захват), общая версия кэша `SiteSettings.CacheVersion` (ADR 0010).
 - [x] Автоматизировать сборку/проверки в CI — выполнено 2026-12-26, TD-10 закрыт (`WebLanding.Tests`: 8 интеграционных тестов; `.github/workflows/ci.yml`: restore/build/test).
 - [x] UX-пакет P2 (touch-цели, мобильное меню и лайтбокс, таблица заявок на планшете, заголовок настроек, размеры фото/favicon/OG, self-host шрифтов) — выполнено 2026-12-26, TD-14 закрыт.
 

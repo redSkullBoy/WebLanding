@@ -2,7 +2,7 @@
 
 ## Текущий статус
 
-- **Текущий этап:** Этапы 1–5 завершены; Этап 6 — закрыты TD-07, TD-14, TD-08, TD-02, TD-03, TD-09, TD-06, TD-05, TD-10; TD-01 оставлен открытым по решению владельца; далее оставшийся бэклог.
+- **Текущий этап:** Этапы 1–5 завершены; Этап 6 — закрыты TD-07, TD-14, TD-08, TD-02, TD-03, TD-09, TD-06, TD-05, TD-10, TD-04; TD-01 оставлен открытым по решению владельца; остались TD-12, TD-13.
 - **Последнее обновление:** 2026-12-26
 - **Продукт:** WebLanding — CMS для сайта-лендинга сферы услуг.
 - **Подробная история изменений:** в Git; здесь — актуальное состояние и ключевые вехи.
@@ -71,9 +71,17 @@
   - добавлен CI-workflow `.github/workflows/ci.yml` (restore, build, test для push в `main` и pull request);
   - документация: обновлены `SPEC.md`, `PLAN.md`, `PROGRESS.md`, `README.md`, `AGENTS.md`, `docs/architecture.md`, `docs/operations.md`, `docs/tech-debt.md`.
 
+- **TD-04 закрыт (2026-12-26):**
+  - очередь уведомлений перенесена в БД: у `LeadRequest` добавлены outbox-поля `NotificationAttempts`, `NotificationNextAttemptAtUtc`, `NotificationLockedUntilUtc`, `NotificationProcessedAtUtc` и индекс `IX_LeadRequests_NotificationProcessedAtUtc`; `NotificationBackgroundQueue` удалён;
+  - `NotificationBackgroundService` опрашивает БД каждые 2 с (до 10 заявок за цикл), атомарно захватывает заявки через `ExecuteUpdate` с 30-секундной блокировкой, делает до 2 попыток с задержкой 2 с; успех или исчерпание попыток ставит `NotificationProcessedAtUtc`, ошибка переносит `NotificationNextAttemptAtUtc`;
+  - кэш лендинга: `SiteSettings.CacheVersion` сверяется в БД перед отдачей `IMemoryCache`; `ILandingCacheService.Invalidate()` увеличивает `CacheVersion` в БД и сбрасывает локальный ключ, поэтому другие экземпляры пересобирают модель на следующем запросе;
+  - добавлены миграции SQLite `20261226152113_AddDbNotificationQueueAndCacheVersion` и PostgreSQL `20261226152116_AddPostgreSqlNotificationQueueAndCacheVersion` (старые заявки помечаются обработанными); добавлены design-time фабрики `AppDbContextFactory` и `PostgreSqlAppDbContextFactory`, чтобы команды `dotnet ef` однозначно выбирали контекст;
+  - добавлены 4 интеграционных теста (очередь в БД, обработка pending-заявки, изменение `CacheVersion`, рост версии после POST в админке), всего 12 тестов;
+  - добавлен `docs/adr/0010-db-notification-queue-and-cache-version.md`; обновлены `SPEC.md`, `PLAN.md`, `PROGRESS.md`, `README.md`, `AGENTS.md`, `docs/architecture.md`, `docs/data-model.md`, `docs/operations.md`, `docs/tech-debt.md`, ADR 0004/0005.
+
 ## Что дальше (следующая задача)
 
-- [ ] **Этап 6 — бэклог (по очереди):** оставшиеся задачи — TD-04 (multi-instance кэш/очередь), TD-12, TD-13; TD-01 оставлен открытым по решению владельца.
+- [ ] **Этап 6 — бэклог:** остались TD-12 и TD-13 (вынос захардкоженных текста политики и подписей — требует расширения рамок `SPEC.md`); TD-01 оставлен открытым по решению владельца.
 
 ## План по этапам
 

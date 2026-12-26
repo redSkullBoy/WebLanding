@@ -25,6 +25,15 @@ public class LeadRequest
     [MaxLength(30)]
     public string Phone { get; set; } = string.Empty;
 
+    // Outbox-поля фоновой отправки уведомлений (очередь в БД, переживает перезапуск и общая для экземпляров)
+    public int NotificationAttempts { get; set; }
+
+    public DateTime? NotificationNextAttemptAtUtc { get; set; }
+
+    public DateTime? NotificationLockedUntilUtc { get; set; }
+
+    public DateTime? NotificationProcessedAtUtc { get; set; }
+
     [MaxLength(150)]
     public string? Service { get; set; }
 

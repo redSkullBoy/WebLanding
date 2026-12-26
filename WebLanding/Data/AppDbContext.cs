@@ -37,6 +37,9 @@ public class AppDbContext(DbContextOptions options) : DbContext(options)
         modelBuilder.Entity<LeadRequest>()
             .HasIndex(l => l.Status);
 
+        modelBuilder.Entity<LeadRequest>()
+            .HasIndex(l => l.NotificationProcessedAtUtc);
+
         // Singleton SiteSettings: допустима только строка с Id = 1.
         modelBuilder.Entity<SiteSettings>()
             .ToTable(t => t.HasCheckConstraint("CK_SiteSettings_Singleton", "\"Id\" = 1"));

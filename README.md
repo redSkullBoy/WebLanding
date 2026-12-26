@@ -7,7 +7,7 @@
 - **Публичный лендинг:** hero с полосой статистики, услуги (приоритетная карточка + сетка), «О нас», фото сервиса с лайтбоксом, «Почему мы», FAQ, отзывы со сводным рейтингом, контакты, CTA, подвал с активными соцсетями и страница политики конфиденциальности.
 - **Форма записи:** модальная форма с валидацией, CSRF-защитой, honeypot-полем и ограничением частоты запросов; заявка сохраняется в БД, форма закрывается, показывается toast.
 - **Админка:** cookie-авторизация, заявки (фильтр, статусы, пагинация, удаление), настройки уведомлений Telegram/ВКонтакте, смена пароля, очистка неиспользуемых изображений и 10 разделов управления контентом.
-- **Уведомления владельцу:** Telegram Bot API и VK API через фоновую очередь, чтобы ответ формы не зависел от внешних сервисов. Токены ботов хранятся в БД зашифрованными (ASP.NET Core Data Protection) и не выводятся в HTML админки.
+- **Уведомления владельцу:** Telegram Bot API и VK API; очередь уведомлений хранится в БД (outbox-поля `LeadRequests`), переживает перезапуск и распределяется между экземплярами через атомарный захват. Токены ботов хранятся в БД зашифрованными (ASP.NET Core Data Protection) и не выводятся в HTML админки.
 - **Изображения:** AJAX-загрузка в `wwwroot/uploads` с проверкой расширения, размера и сигнатуры файла.
 - **База данных:** SQLite по умолчанию, переключение на PostgreSQL через `appsettings.json`; EF-миграции для обоих провайдеров (SQLite — `WebLanding/Migrations/`, PostgreSQL — `WebLanding/Migrations/PostgreSql/`).
 
@@ -38,7 +38,7 @@ dotnet test WebLanding.slnx
 WebLanding.slnx
 WebLanding/
   Controllers/       Home, Account, Admin, AdminLeads, AdminSettings, AdminContent, AdminBase
-  Data/              AppDbContext, PostgreSqlAppDbContext, DbInitializer (доработки SQLite-схемы, демо-данные)
+  Data/              AppDbContext, PostgreSqlAppDbContext, AppDbContextFactory, PostgreSqlAppDbContextFactory, DbInitializer
   Migrations/        EF Core миграции SQLite; PostgreSql/ — миграции PostgreSQL
   Models/            10 сущностей БД
   Services/          уведомления, очередь, кэш лендинга, изображения, время, авторизация
