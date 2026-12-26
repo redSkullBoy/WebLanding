@@ -38,7 +38,9 @@
 
 Маршрут `/AdminContent` обрабатывается `AdminContentController.Index` и перенаправляет на `/AdminContent/Brand` (не является действием `AdminController`).
 
-В `_AdminLayout.cshtml` подключены `~/css/admin.css` и `~/js/content.js` (`data-upload-url="@Url.Action("UploadImage", "AdminContent")"` → `/AdminContent/UploadImage`).
+В `_AdminLayout.cshtml` подключены `~/css/fonts.css`, `~/css/admin.css`, `~/js/content.js` (`data-upload-url="@Url.Action("UploadImage", "AdminContent")"` → `/AdminContent/UploadImage`) и `~/favicon.ico`; Google Fonts не используются.
+
+Адаптивность и доступность админки: при ширине до 1080px таблица заявок отображается карточками (`.leads-table`), без горизонтального скролла; на сенсорных устройствах и экранах до 760px цели навигации, кнопок, фильтров, селектов, чекбоксов и пунктов выпадающего меню не меньше 44px, а поля ввода имеют `font-size: 16px` (против автозума iOS). Превью загруженных фото имеют `width="96" height="68"`.
 
 ## 3. Заявки (`AdminLeadsController`, `/AdminLeads`)
 
@@ -52,8 +54,11 @@
 - `InvalidateLandingCacheOnPost => false` — заявки не влияют на кэш лендинга.
 - Статусы: `New` (Новая), `InProgress` (В работе), `Completed` (Выполнена), `Cancelled` (Отменена).
 - При пустом списке выводится заглушка «Заявок пока нет».
+- Таблица переходит в карточный вид при ширине экрана ≤1080px; действия в карточке (смена статуса, сохранение, удаление) получают touch-цели 44px на сенсорных/узких экранах.
 
 ## 4. Настройки и боты (`AdminSettingsController`, `/AdminSettings`)
+
+Заголовок страницы — «Настройки и боты» (совпадает с пунктом меню); подзаголовок перечисляет уведомления, пароль администратора и очистку изображений.
 
 | Метод | Маршрут | Назначение |
 | --- | --- | --- |
@@ -70,6 +75,7 @@ UI-детали:
 - Поля токенов (`TelegramBotToken`, `VkBotToken`) рендерятся как `type="text"` с классом `is-masked` (визуальное сокрытие) и кнопкой «Показать/Скрыть» (`content.js`, `data-toggle-password` + `data-token-input`).
 - Парольные поля смены пароля — `type="password"` с `minlength="8"`.
 - Форма очистки загрузок имеет `data-confirm`.
+- На сенсорных/узких экранах переключатели, кнопки и поля имеют цели не меньше 44px и `font-size: 16px`; кнопка закрытия плашки `.admin-flash-close` также 44×44px.
 
 ## 5. Контент сайта (`AdminContentController`, `/AdminContent/*`)
 

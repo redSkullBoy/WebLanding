@@ -42,9 +42,11 @@ flowchart LR
 | ViewModel | `WebLanding/ViewModel/` | Модели лендинга (`LandingPageViewModel`, ...), формы (`BookingFormViewModel`, `LoginViewModel`, `ChangePasswordViewModel`), модели разделов админки (`Admin*ViewModel`) |
 | Сервисы | `WebLanding/Services/` | Кэш, уведомления и очередь, изображения, время, `AdminAuthHelper` |
 | Представления | `WebLanding/Views/` | `Home`, `Account`, `AdminLeads`, `AdminSettings`, `AdminContent`, `Shared` (`_AdminLayout`, `Error`) |
-| Клиент | `WebLanding/wwwroot/` | `css/landing.css`, `css/admin.css`, `js/landing.js`, `js/content.js`, `img/`, `uploads/` |
+| Клиент | `WebLanding/wwwroot/` | `css/fonts.css`, `css/landing.css`, `css/admin.css`, `js/landing.js`, `js/content.js`, `fonts/` (Manrope, DM Sans woff2), `img/`, `uploads/` |
 
 > Все представления задают `Layout` явно (`null` для публичных страниц, входа и ошибок; `_AdminLayout` для админки). Остатки стандартного шаблона MVC (`_Layout.cshtml`, `_ViewStart.cshtml`, `_ValidationScriptsPartial.cshtml`, `site.css`, `site.js`) удалены, TD-07 закрыт.
+>
+> Шрифты Manrope (cyrillic + latin) и DM Sans (latin + latin-ext) подключены локально через `css/fonts.css` и `wwwroot/fonts/*.woff2`; страницы лендинга, политики, входа, ошибок и админки не обращаются к Google Fonts. `favicon.ico` подключён во всех головах страниц, на лендинге дополнительно выведены `canonical` и Open Graph.
 
 ## 3. Компоненты
 
@@ -164,7 +166,7 @@ sequenceDiagram
 
 ### 4.5. Отображение изображений
 
-- `app.UseStaticFiles()` без опций отдаёт любые физические файлы из `wwwroot` (включая `wwwroot/uploads`), затем `app.MapStaticAssets()` обслуживает остальную статику приложения.
+- `app.UseStaticFiles()` без опций отдаёт любые физические файлы из `wwwroot` (включая `wwwroot/uploads` и `wwwroot/fonts`), затем `app.MapStaticAssets()` обслуживает остальную статику приложения.
 - Старые файлы при замене не удаляются. `CleanupUnusedUploadsAsync` собирает используемые имена файлов из `SiteSettings.HeroImagePath`, `AboutMainImagePath`, `AboutSmallImagePath`, `Services.ImagePath`, `GalleryPhotos.ImagePath` (только пути, начинающиеся с `/uploads/`) и удаляет из `wwwroot/uploads` всё остальное.
 
 ## 5. Безопасность
@@ -188,12 +190,12 @@ sequenceDiagram
 ## 6. Клиентские скрипты
 
 ### `wwwroot/js/landing.js`
-- Модальное окно записи: открытие по `[data-open-modal]` и `.service-tile[data-service]` (предзаполнение услуги), закрытие по `[data-close-modal]`, Escape и клику по backdrop; focus trap по Tab; возврат фокуса.
+- Модальное окно записи: открытие по `[data-open-modal]` и `.service-tile[data-service]` (предзаполнение услуги), закрытие по `[data-close-modal]`, Escape и клику по backdrop; фон (`header`, `main`, `footer`) получает `inert`, focus trap по Tab удерживает фокус внутри окна, после закрытия фокус возвращается на триггер.
 - Маска телефона `+7 (___) ___-__-__` и inline-валидация формы (имя, телефон 11 цифр, согласие): сообщения `.field-error` под полями, `aria-invalid`/`aria-describedby`, фокус на первом невалидном поле; форма с `novalidate`.
 - Отправка `FormData` на `/api/booking` с преобразованием `consent` в `true/false`, показ ошибок и успеха через `#toast` (`data-success-message`, `role="alert"`/`status`).
 - FAQ-аккордеон: одновременно открыт только один `details`; флаг «Открыт по умолчанию» при сохранении снимается с остальных вопросов, при рендере открыт только первый отмеченный, а JS закрывает остальные при переключении.
-- Лайтбокс галереи `#lightbox`.
-- Мобильное меню.
+- Лайтбокс галереи `#lightbox`: при открытии фон получает `inert`, фокус переходит на кнопку закрытия и удерживается внутри, закрытие/Escape возвращает фокус на открывшее фото.
+- Мобильное меню: переключает `.is-open`, `aria-expanded` и `aria-label`; в закрытом состоянии меню имеет `visibility: hidden` и `pointer-events: none` (недоступно для фокуса); Escape закрывает меню, сбрасывает `aria-label` и возвращает фокус на `.menu-toggle`.
 - Опциональные цели Яндекс.Метрики: `reachGoal` вызывается только если заданы `body[data-metrika-id]` и `window.ym` (в текущей разметке счётчик не подключается).
 
 ### `wwwroot/js/content.js`

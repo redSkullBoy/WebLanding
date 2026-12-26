@@ -71,7 +71,7 @@
       <div class="form-group full">
         <label for="admin-about-main-photo">Файл основного фото</label>
         <div class="inline-actions upload-box" data-upload-target="aboutMain" data-upload-id="0">
-          <img class="thumb-preview" data-upload-preview src="@Model.AboutMainImagePath" alt="" hidden="@(string.IsNullOrWhiteSpace(Model.AboutMainImagePath) ? "hidden" : null)" />
+          <img class="thumb-preview" width="96" height="68" data-upload-preview src="@Model.AboutMainImagePath" alt="" hidden="@(string.IsNullOrWhiteSpace(Model.AboutMainImagePath) ? "hidden" : null)" />
           <input id="admin-about-main-photo" type="file" accept="image/*" data-upload-file />
           <button class="btn btn-dark btn-sm" type="button" data-upload-button>Загрузить</button>
           <span class="upload-status" data-upload-status aria-live="polite"></span>
@@ -92,7 +92,7 @@
       <div class="form-group full">
         <label for="admin-about-small-photo">Файл дополнительного фото</label>
         <div class="inline-actions upload-box" data-upload-target="aboutSmall" data-upload-id="0">
-          <img class="thumb-preview" data-upload-preview src="@Model.AboutSmallImagePath" alt="" hidden="@(string.IsNullOrWhiteSpace(Model.AboutSmallImagePath) ? "hidden" : null)" />
+          <img class="thumb-preview" width="96" height="68" data-upload-preview src="@Model.AboutSmallImagePath" alt="" hidden="@(string.IsNullOrWhiteSpace(Model.AboutSmallImagePath) ? "hidden" : null)" />
           <input id="admin-about-small-photo" type="file" accept="image/*" data-upload-file />
           <button class="btn btn-dark btn-sm" type="button" data-upload-button>Загрузить</button>
           <span class="upload-status" data-upload-status aria-live="polite"></span>

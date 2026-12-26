@@ -101,7 +101,7 @@
           <div class="form-group full">
             <label for="admin-service-photo-@item.Id">Фото приоритетной услуги</label>
             <div class="inline-actions upload-box" data-upload-target="service" data-upload-id="@item.Id">
-              <img class="thumb-preview" data-upload-preview src="@item.ImagePath" alt="" hidden="@(string.IsNullOrWhiteSpace(item.ImagePath) ? "hidden" : null)" />
+              <img class="thumb-preview" width="96" height="68" data-upload-preview src="@item.ImagePath" alt="" hidden="@(string.IsNullOrWhiteSpace(item.ImagePath) ? "hidden" : null)" />
               <input id="admin-service-photo-@item.Id" type="file" accept="image/*" data-upload-file />
               <button class="btn btn-dark btn-sm" type="button" data-upload-button>Загрузить</button>
               <span class="upload-status" data-upload-status aria-live="polite"></span>

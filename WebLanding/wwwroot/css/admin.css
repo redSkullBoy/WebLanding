@@ -63,7 +63,7 @@ a { color: inherit; text-decoration: none; }
 .admin-brand-badge {
   background: var(--ink);
   color: #fff;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   padding: 3px 8px;
   border-radius: 999px;
@@ -248,7 +248,7 @@ a { color: inherit; text-decoration: none; }
 
 .leads-table th {
   text-align: left;
-  font-size: 11px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--muted);
@@ -390,7 +390,7 @@ a { color: inherit; text-decoration: none; }
   font-weight: 600;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 1080px) {
   .leads-table thead { display: none; }
   .leads-table, .leads-table tbody, .leads-table tr, .leads-table td { display: block; width: 100%; }
   .leads-table tr { padding: 14px 16px; border-bottom: 1px solid var(--line); }
@@ -400,6 +400,31 @@ a { color: inherit; text-decoration: none; }
     font-weight: 700;
     color: var(--muted);
     font-size: 12px;
+  }
+}
+
+
+@media (max-width: 1080px), (pointer: coarse) {
+  .form-control, .status-select { font-size: 16px; }
+}
+
+@media (pointer: coarse), (max-width: 760px) {
+  .admin-brand, .admin-nav-link, .btn, .filter-pill, .status-select, .admin-dropdown-item,
+  .checkbox-row, .switch-card, .content-item-head label, .inline-actions label {
+    min-height: 44px;
+  }
+  .admin-nav-link, .filter-pill, .admin-dropdown-item, .checkbox-row {
+    display: inline-flex;
+    align-items: center;
+  }
+  .admin-dropdown-item { width: 100%; padding: 10px 12px; }
+  .status-select { padding-top: 8px; padding-bottom: 8px; }
+  .content-item-head label, .inline-actions label { display: inline-flex; align-items: center; gap: 8px; padding: 0 2px; cursor: pointer; }
+  .admin-brand { display: inline-flex; align-items: center; }
+  .admin-flash-close { width: 44px; height: 44px; margin: -10px -10px -10px 0; }
+  .switch-card input[type="checkbox"], .checkbox-row input[type="checkbox"], .inline-actions input[type="checkbox"], .content-item-head input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
   }
 }
 
@@ -632,7 +657,7 @@ a { color: inherit; text-decoration: none; }
 }
 
 .admin-dropdown-caret {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1;
   transition: transform .15s ease;
 }

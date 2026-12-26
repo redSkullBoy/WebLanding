@@ -74,7 +74,7 @@
       <div class="form-group full">
         <label for="admin-hero-photo">Главное фото</label>
         <div class="inline-actions upload-box" data-upload-target="hero" data-upload-id="0">
-          <img class="thumb-preview" data-upload-preview src="@Model.HeroImagePath" alt="" hidden="@(string.IsNullOrWhiteSpace(Model.HeroImagePath) ? "hidden" : null)" />
+          <img class="thumb-preview" width="96" height="68" data-upload-preview src="@Model.HeroImagePath" alt="" hidden="@(string.IsNullOrWhiteSpace(Model.HeroImagePath) ? "hidden" : null)" />
           <input id="admin-hero-photo" type="file" accept="image/*" data-upload-file />
           <button class="btn btn-dark btn-sm" type="button" data-upload-button>Загрузить</button>
           <span class="upload-status" data-upload-status aria-live="polite"></span>

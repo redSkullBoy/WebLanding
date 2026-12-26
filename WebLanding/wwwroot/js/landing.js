@@ -14,8 +14,20 @@
   const mainNav = document.getElementById('mainNav');
   const toast = document.getElementById('toast');
   const lightbox = document.getElementById('lightbox');
+  const backgroundRegions = [...document.querySelectorAll('.site-header, #main, .site-footer')];
   let lastFocusedElement = null;
+  let lightboxLastFocusedElement = null;
   let toastTimer = null;
+
+  const anyOverlayOpen = () => Boolean(
+    modal?.classList.contains('is-open') || lightbox?.classList.contains('is-open')
+  );
+
+  const syncOverlayState = () => {
+    const isOpen = anyOverlayOpen();
+    document.body.classList.toggle('modal-open', isOpen);
+    backgroundRegions.forEach((region) => region.toggleAttribute('inert', isOpen));
+  };
 
   const openModal = () => {
     if (!modal) return;
@@ -27,16 +39,16 @@
     clearErrors();
     modal.classList.add('is-open');
     modal.setAttribute('aria-hidden', 'false');
-    document.body.classList.add('modal-open');
+    syncOverlayState();
     reachGoal('modal_open');
     window.setTimeout(() => modal.querySelector('input[name="name"]')?.focus(), 80);
   };
 
   const closeModal = () => {
-    if (!modal) return;
+    if (!modal || !modal.classList.contains('is-open')) return;
     modal.classList.remove('is-open');
     modal.setAttribute('aria-hidden', 'true');
-    document.body.classList.remove('modal-open');
+    syncOverlayState();
     lastFocusedElement?.focus?.();
   };
 
@@ -237,10 +249,11 @@
 
   // Gallery lightbox
   const closeLightbox = () => {
-    if (!lightbox) return;
+    if (!lightbox || !lightbox.classList.contains('is-open')) return;
     lightbox.classList.remove('is-open');
     lightbox.setAttribute('aria-hidden', 'true');
-    document.body.classList.remove('modal-open');
+    syncOverlayState();
+    lightboxLastFocusedElement?.focus?.();
   };
   document.querySelectorAll('.gallery-item').forEach((item) => {
     item.addEventListener('click', () => {
@@ -249,10 +262,11 @@
       image.src = item.dataset.image;
       image.alt = item.dataset.alt || '';
       lightbox.querySelector('.lightbox-caption').textContent = item.dataset.alt || '';
+      lightboxLastFocusedElement = item;
       lightbox.classList.add('is-open');
       lightbox.setAttribute('aria-hidden', 'false');
-      document.body.classList.add('modal-open');
-      lightbox.querySelector('.lightbox-close')?.focus();
+      syncOverlayState();
+      window.requestAnimationFrame(() => lightbox.querySelector('.lightbox-close')?.focus());
     });
   });
   lightbox?.querySelector('.lightbox-close')?.addEventListener('click', closeLightbox);
@@ -265,18 +279,30 @@
     if (event.key === 'Escape') {
       closeModal();
       closeLightbox();
-      mainNav?.classList.remove('is-open');
-      menuToggle?.setAttribute('aria-expanded', 'false');
+      if (mainNav?.classList.contains('is-open')) {
+        mainNav.classList.remove('is-open');
+        menuToggle?.setAttribute('aria-expanded', 'false');
+        menuToggle?.setAttribute('aria-label', 'Открыть меню');
+        menuToggle?.focus();
+      }
     }
-    if (event.key === 'Tab' && modal?.classList.contains('is-open')) {
-      const focusable = [...modal.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]')]
-        .filter((element) => element.offsetParent !== null);
-      if (!focusable.length) return;
+    if (event.key === 'Tab') {
+      const activeOverlay = modal?.classList.contains('is-open')
+        ? modal
+        : (lightbox?.classList.contains('is-open') ? lightbox : null);
+      if (!activeOverlay) return;
+      const focusable = [...activeOverlay.querySelectorAll('button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), a[href]')]
+        .filter((element) => element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden');
+      if (!focusable.length) {
+        event.preventDefault();
+        return;
+      }
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
+      const focusOutside = !activeOverlay.contains(document.activeElement);
+      if (event.shiftKey && (document.activeElement === first || focusOutside)) {
         event.preventDefault(); last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
+      } else if (!event.shiftKey && (document.activeElement === last || focusOutside)) {
         event.preventDefault(); first.focus();
       }
     }

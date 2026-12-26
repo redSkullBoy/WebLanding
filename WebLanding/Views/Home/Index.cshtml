@@ -3,6 +3,15 @@
     Layout = null;
     var s = Model.Settings;
     var phoneHref = string.IsNullOrWhiteSpace(s.PhoneRaw) ? "#" : $"tel:{s.PhoneRaw}";
+    var request = Context.Request;
+    var baseUrl = $"{request.Scheme}://{request.Host}{request.PathBase}";
+    var canonicalUrl = $"{baseUrl}{request.Path}";
+    var heroPath = s.HeroImagePath ?? "";
+    var heroImageUrl = heroPath.StartsWith("http", StringComparison.OrdinalIgnoreCase)
+        ? heroPath
+        : $"{baseUrl}{(heroPath.StartsWith("/") ? "" : "/")}{heroPath}";
+    var brandFull = $"{s.BrandName} {s.BrandAccent}".Trim();
+    if (string.IsNullOrWhiteSpace(brandFull)) brandFull = "WebLanding";
 }
 <!doctype html>
 <html lang="ru">
@@ -12,9 +21,22 @@
   <meta name="theme-color" content="#f7f7f5">
   <meta name="description" content="@s.MetaDescription">
   <title>@s.PageTitle</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="canonical" href="@canonicalUrl">
+  <link rel="icon" href="~/favicon.ico" sizes="any">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:site_name" content="@brandFull">
+  <meta property="og:title" content="@s.PageTitle">
+  <meta property="og:description" content="@s.MetaDescription">
+  <meta property="og:url" content="@canonicalUrl">
+  @if (!string.IsNullOrWhiteSpace(heroPath))
+  {
+    <meta property="og:image" content="@heroImageUrl">
+    <meta property="og:image:width" content="1100">
+    <meta property="og:image:height" content="825">
+  }
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="~/css/fonts.css" asp-append-version="true">
   <link rel="stylesheet" href="~/css/landing.css" asp-append-version="true">
 </head>
 <body>
@@ -63,7 +85,7 @@
 
           <div class="hero-visual">
             <div class="hero-image-wrap">
-              <img src="@s.HeroImagePath" alt="@s.HeroImageAlt" fetchpriority="high">
+              <img src="@s.HeroImagePath" alt="@s.HeroImageAlt" width="1100" height="825" fetchpriority="high">
               <div class="image-label"><span class="image-label-mark">@s.BrandShortLetter</span><span><b>@s.BrandName @s.BrandAccent</b><small>@s.AddressShort</small></span><span class="label-arrow">↗</span></div>
             </div>
             <div class="floating-tag"><span class="tag-icon">✳</span><span><b>@s.RatingBadgeValue</b><small>@s.RatingBadgeLabel</small></span></div>
@@ -121,7 +143,7 @@
               <button class="text-link js-open-modal" type="button" data-service="@featured.Title">@(featured.ActionText ?? "Записаться") <span>↗</span></button>
             </div>
             <div class="featured-service-image">
-              <img src="@featured.ImagePath" alt="@featured.ImageAlt" loading="lazy">
+              <img src="@featured.ImagePath" alt="@featured.ImageAlt" width="1100" height="825" loading="lazy">
               <div class="image-index">01 <span> / @((Model.Services.Count + 1).ToString("D2"))</span></div>
               @if (!string.IsNullOrWhiteSpace(featured.ImageCaption))
               {
@@ -155,8 +177,8 @@
     <section class="about section-pad" id="about">
       <div class="container about-grid">
         <div class="about-image-column">
-          <div class="about-image-main"><img src="@s.AboutMainImagePath" alt="@s.AboutMainImageAlt" loading="lazy"></div>
-          <div class="about-image-small"><img src="@s.AboutSmallImagePath" alt="@s.AboutSmallImageAlt" loading="lazy"></div>
+          <div class="about-image-main"><img src="@s.AboutMainImagePath" alt="@s.AboutMainImageAlt" width="1100" height="825" loading="lazy"></div>
+          <div class="about-image-small"><img src="@s.AboutSmallImagePath" alt="@s.AboutSmallImageAlt" width="500" height="500" loading="lazy"></div>
           <div class="experience-stamp"><strong>@s.AboutStampNumber</strong><span>@s.AboutStampLabel</span></div>
         </div>
         <div class="about-copy">
@@ -191,7 +213,7 @@
             @foreach (var photo in Model.Gallery)
             {
               <button class="gallery-item @(photo.IsLarge ? "gallery-large" : null)" type="button" data-image="@photo.ImagePath" data-alt="@photo.AltText" aria-label="Открыть фото: @photo.AltText">
-                <img src="@photo.ImagePath" alt="@photo.AltText" loading="lazy">
+                <img src="@photo.ImagePath" alt="@photo.AltText" width="@(photo.IsLarge ? 1100 : 500)" height="@(photo.IsLarge ? 825 : 500)" loading="lazy">
                 <span class="gallery-plus">↗</span>
               </button>
             }
