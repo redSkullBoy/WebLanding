@@ -59,13 +59,11 @@ public class SiteSettingsViewModel
     public string WhyEyebrow { get; set; } = "04 / ПОЧЕМУ МЫ";
     public string WhyToplineNote { get; set; } = string.Empty;
     public string WhyTitle { get; set; } = string.Empty;
-    public string WhyTitleAccent { get; set; } = string.Empty;
     public string WhySubtitle { get; set; } = string.Empty;
 
     // Блок 05: Частые вопросы (заголовок)
     public string FaqEyebrow { get; set; } = "05 / FAQ";
     public string FaqTitle { get; set; } = string.Empty;
-    public string FaqTitleMuted { get; set; } = string.Empty;
     public string FaqSubtitle { get; set; } = string.Empty;
     public string FaqButtonText { get; set; } = string.Empty;
 
@@ -73,7 +71,6 @@ public class SiteSettingsViewModel
     public string ReviewsEyebrow { get; set; } = "06 / ОТЗЫВЫ";
     public string ReviewsToplineNote { get; set; } = string.Empty;
     public string ReviewsTitle { get; set; } = string.Empty;
-    public string ReviewsTitleMuted { get; set; } = string.Empty;
     public string ReviewsSubtitle { get; set; } = string.Empty;
     public string RatingScore { get; set; } = string.Empty;
     public string RatingSummaryText { get; set; } = string.Empty;
@@ -94,8 +91,6 @@ public class SiteSettingsViewModel
     public string WorkingHours { get; set; } = string.Empty;
     public string Phone { get; set; } = string.Empty;
     public string PhoneRaw { get; set; } = string.Empty;
-    public string WebsiteText { get; set; } = string.Empty;
-    public string WebsiteUrl { get; set; } = string.Empty;
     public string ContactBookButtonText { get; set; } = "Записаться";
 
     // Модальное окно записи

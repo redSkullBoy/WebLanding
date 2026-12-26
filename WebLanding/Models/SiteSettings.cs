@@ -150,11 +150,8 @@ public class SiteSettings
     [MaxLength(200)]
     public string WhyToplineNote { get; set; } = string.Empty;
 
-    [MaxLength(200)]
+    [MaxLength(500)]
     public string WhyTitle { get; set; } = string.Empty;
-
-    [MaxLength(200)]
-    public string WhyTitleAccent { get; set; } = string.Empty;
 
     [MaxLength(500)]
     public string WhySubtitle { get; set; } = string.Empty;
@@ -163,11 +160,8 @@ public class SiteSettings
     [MaxLength(100)]
     public string FaqEyebrow { get; set; } = "05 / FAQ";
 
-    [MaxLength(200)]
+    [MaxLength(500)]
     public string FaqTitle { get; set; } = string.Empty;
-
-    [MaxLength(200)]
-    public string FaqTitleMuted { get; set; } = string.Empty;
 
     [MaxLength(500)]
     public string FaqSubtitle { get; set; } = string.Empty;
@@ -182,11 +176,8 @@ public class SiteSettings
     [MaxLength(200)]
     public string ReviewsToplineNote { get; set; } = string.Empty;
 
-    [MaxLength(200)]
+    [MaxLength(500)]
     public string ReviewsTitle { get; set; } = string.Empty;
-
-    [MaxLength(200)]
-    public string ReviewsTitleMuted { get; set; } = string.Empty;
 
     [MaxLength(500)]
     public string ReviewsSubtitle { get; set; } = string.Empty;
@@ -242,12 +233,6 @@ public class SiteSettings
 
     [MaxLength(30)]
     public string PhoneRaw { get; set; } = string.Empty;
-
-    [MaxLength(200)]
-    public string WebsiteText { get; set; } = string.Empty;
-
-    [MaxLength(500)]
-    public string WebsiteUrl { get; set; } = string.Empty;
 
     [MaxLength(60)]
     public string ContactBookButtonText { get; set; } = "Записаться";

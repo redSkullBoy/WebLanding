@@ -512,13 +512,8 @@ namespace WebLanding.Migrations.PostgreSql
 
                     b.Property<string>("FaqTitle")
                         .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<string>("FaqTitleMuted")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.Property<string>("GalleryEyebrow")
                         .IsRequired()
@@ -712,13 +707,8 @@ namespace WebLanding.Migrations.PostgreSql
 
                     b.Property<string>("ReviewsTitle")
                         .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<string>("ReviewsTitleMuted")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.Property<string>("ReviewsToplineNote")
                         .IsRequired()
@@ -767,16 +757,6 @@ namespace WebLanding.Migrations.PostgreSql
                     b.Property<bool>("VkEnabled")
                         .HasColumnType("boolean");
 
-                    b.Property<string>("WebsiteText")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<string>("WebsiteUrl")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
                     b.Property<string>("WhyEyebrow")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -789,13 +769,8 @@ namespace WebLanding.Migrations.PostgreSql
 
                     b.Property<string>("WhyTitle")
                         .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<string>("WhyTitleAccent")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.Property<string>("WhyToplineNote")
                         .IsRequired()

@@ -7,7 +7,6 @@ public class AdminReviewsViewModel
     public string ReviewsEyebrow { get; set; } = string.Empty;
     public string ReviewsToplineNote { get; set; } = string.Empty;
     public string ReviewsTitle { get; set; } = string.Empty;
-    public string ReviewsTitleMuted { get; set; } = string.Empty;
     public string ReviewsSubtitle { get; set; } = string.Empty;
     public string RatingScore { get; set; } = string.Empty;
     public string RatingSummaryText { get; set; } = string.Empty;

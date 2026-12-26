@@ -254,19 +254,16 @@ public class HomeController(
             WhyEyebrow = s.WhyEyebrow,
             WhyToplineNote = s.WhyToplineNote,
             WhyTitle = s.WhyTitle,
-            WhyTitleAccent = s.WhyTitleAccent,
             WhySubtitle = s.WhySubtitle,
 
             FaqEyebrow = s.FaqEyebrow,
             FaqTitle = s.FaqTitle,
-            FaqTitleMuted = s.FaqTitleMuted,
             FaqSubtitle = s.FaqSubtitle,
             FaqButtonText = s.FaqButtonText,
 
             ReviewsEyebrow = s.ReviewsEyebrow,
             ReviewsToplineNote = s.ReviewsToplineNote,
             ReviewsTitle = s.ReviewsTitle,
-            ReviewsTitleMuted = s.ReviewsTitleMuted,
             ReviewsSubtitle = s.ReviewsSubtitle,
             RatingScore = s.RatingScore,
             RatingSummaryText = s.RatingSummaryText,
@@ -286,8 +283,6 @@ public class HomeController(
             WorkingHours = s.WorkingHours,
             Phone = s.Phone,
             PhoneRaw = s.PhoneRaw,
-            WebsiteText = s.WebsiteText,
-            WebsiteUrl = s.WebsiteUrl,
             ContactBookButtonText = s.ContactBookButtonText,
 
             ModalKicker = s.ModalKicker,

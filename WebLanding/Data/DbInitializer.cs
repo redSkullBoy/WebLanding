@@ -292,20 +292,17 @@ public static class DbInitializer
 
             WhyEyebrow = "04 / ПОЧЕМУ МЫ",
             WhyToplineNote = "ЧЕСТНАЯ ЦЕНА — СПОКОЙНЫЙ ВОДИТЕЛЬ",
-            WhyTitle = "Честный ремонт",
-            WhyTitleAccent = "без скрытых услуг.",
+            WhyTitle = "Честный ремонт без скрытых услуг.",
             WhySubtitle = "Объясняем, что происходит с автомобилем, и не начинаем дополнительные работы без согласования. Цена — без наценок.",
 
             FaqEyebrow = "05 / FAQ",
-            FaqTitle = "Частые вопросы",
-            FaqTitleMuted = "перед визитом.",
+            FaqTitle = "Частые вопросы перед визитом.",
             FaqSubtitle = "Не нашли ответ? Позвоните — расскажем по телефону.",
             FaqButtonText = "Позвонить в автосервис",
 
             ReviewsEyebrow = "06 / ОТЗЫВЫ",
             ReviewsToplineNote = "ОПЫТ НАШИХ КЛИЕНТОВ",
-            ReviewsTitle = "Что говорят",
-            ReviewsTitleMuted = "клиенты.",
+            ReviewsTitle = "Что говорят клиенты.",
             ReviewsSubtitle = "Реальные отзывы об АВГ Сервисе с Яндекс.Карт.",
             RatingScore = "4,9",
             RatingSummaryText = "1 109 оценок · 596 отзывов",
@@ -325,8 +322,6 @@ public static class DbInitializer
             WorkingHours = "ежедневно 08:00–20:00 без выходных",
             Phone = "+7 (953) 899-49-96",
             PhoneRaw = "+79538994996",
-            WebsiteText = "авгсервис.рф",
-            WebsiteUrl = "https://авгсервис.рф/",
             ContactBookButtonText = "Записаться",
 
             ModalKicker = "ЗАПИСЬ В АВТОСЕРВИС",

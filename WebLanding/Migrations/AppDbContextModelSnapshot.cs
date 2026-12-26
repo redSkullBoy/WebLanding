@@ -491,12 +491,7 @@ namespace WebLanding.Migrations
 
                     b.Property<string>("FaqTitle")
                         .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("FaqTitleMuted")
-                        .IsRequired()
-                        .HasMaxLength(200)
+                        .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("GalleryEyebrow")
@@ -691,12 +686,7 @@ namespace WebLanding.Migrations
 
                     b.Property<string>("ReviewsTitle")
                         .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("ReviewsTitleMuted")
-                        .IsRequired()
-                        .HasMaxLength(200)
+                        .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("ReviewsToplineNote")
@@ -746,16 +736,6 @@ namespace WebLanding.Migrations
                     b.Property<bool>("VkEnabled")
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("WebsiteText")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("WebsiteUrl")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("WhyEyebrow")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -768,12 +748,7 @@ namespace WebLanding.Migrations
 
                     b.Property<string>("WhyTitle")
                         .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("WhyTitleAccent")
-                        .IsRequired()
-                        .HasMaxLength(200)
+                        .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("WhyToplineNote")

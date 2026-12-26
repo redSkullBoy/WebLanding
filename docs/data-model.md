@@ -98,10 +98,10 @@ erDiagram
 | Шапка раздела «Услуги» | `ServicesEyebrow`, `ServicesToplineNote`, `ServicesTitle`, `ServicesSubtitle` |
 | «О нас» | `AboutEyebrow`, `AboutToplineNote`, `AboutTitle`, `AboutDescription`, `AboutMainImagePath`, `AboutMainImageAlt`, `AboutSmallImagePath`, `AboutSmallImageAlt`, `AboutStampNumber`, `AboutStampLabel`, `AboutTagsRaw`, `AboutLinkText` |
 | Шапка раздела «Фото сервиса» | `GalleryEyebrow`, `GalleryToplineNote`, `GalleryTitle`, `GallerySubtitle` |
-| Шапка раздела «Почему мы» | `WhyEyebrow`, `WhyToplineNote`, `WhyTitle`, `WhyTitleAccent`, `WhySubtitle` |
-| Шапка раздела FAQ | `FaqEyebrow`, `FaqTitle`, `FaqTitleMuted`, `FaqSubtitle`, `FaqButtonText` |
-| Раздел «Отзывы» и рейтинг | `ReviewsEyebrow`, `ReviewsToplineNote`, `ReviewsTitle`, `ReviewsTitleMuted`, `ReviewsSubtitle`, `RatingScore`, `RatingSummaryText`, `RatingSourceText`, `ExternalReviewsUrl`, `ReviewsBottomNote`, `ReviewsBottomLinkText` |
-| Контакты и CTA | `CtaEyebrow`, `CtaTitle`, `CtaDescription`, `CtaButtonText`, `CtaOrbitCaption`, `Address`, `AddressShort`, `MapUrl`, `WorkingHours`, `Phone`, `PhoneRaw`, `WebsiteText`, `WebsiteUrl`, `ContactBookButtonText` |
+| Шапка раздела «Почему мы» | `WhyEyebrow`, `WhyToplineNote`, `WhyTitle`, `WhySubtitle` |
+| Шапка раздела FAQ | `FaqEyebrow`, `FaqTitle`, `FaqSubtitle`, `FaqButtonText` |
+| Раздел «Отзывы» и рейтинг | `ReviewsEyebrow`, `ReviewsToplineNote`, `ReviewsTitle`, `ReviewsSubtitle`, `RatingScore`, `RatingSummaryText`, `RatingSourceText`, `ExternalReviewsUrl`, `ReviewsBottomNote`, `ReviewsBottomLinkText` |
+| Контакты и CTA | `CtaEyebrow`, `CtaTitle`, `CtaDescription`, `CtaButtonText`, `CtaOrbitCaption`, `Address`, `AddressShort`, `MapUrl`, `WorkingHours`, `Phone`, `PhoneRaw`, `ContactBookButtonText` |
 | Модальная форма записи | `ModalKicker`, `ModalTitle`, `ModalTitleMuted`, `ModalDescription`, `ExtraFieldLabel`, `ExtraFieldPlaceholder`, `ModalSuccessTitle`, `ModalSuccessMessage` |
 | Политика конфиденциальности | `PrivacyPolicyTitle` (≤ 200), `PrivacyPolicyHtml` (≤ 20000, HTML с токенами `{{brand}}`, `{{extra_field_label}}`, `{{contacts}}`) |
 | Подписи контактов и подвала | `ContactAddressLabel` (≤ 100), `ContactWorkingHoursLabel` (≤ 100), `ContactCommunicationLabel` (≤ 100), `PrivacyLinkText` (≤ 150), `DeveloperCreditText` (≤ 200), `DeveloperCreditUrl` (≤ 500) |
@@ -179,8 +179,8 @@ erDiagram
 `DbInitializer.InitializeAsync` вызывается при старте приложения в отдельном scope:
 
 1. **Создание/обновление схемы:**
-   - SQLite — `context.Database.MigrateAsync()` (миграции в `WebLanding/Migrations/`: `InitialCreate`, `AddAdminMustChangePassword`, `ExpandBotTokenColumns`, `AddSingletonAndFeaturedConstraints`, `AddDbNotificationQueueAndCacheVersion`, `AddPrivacyPolicyContent`, `AddPublicCaptions`);
-   - PostgreSQL — `context.Database.MigrateAsync()` через `PostgreSqlAppDbContext` (миграции в `WebLanding/Migrations/PostgreSql/`: `InitialCreate`, `AddPostgreSqlNotificationQueueAndCacheVersion`, `AddPostgreSqlPrivacyPolicyContent`, `AddPostgreSqlPublicCaptions`); для legacy-БД без истории миграций `BaselineLegacyPostgreSqlAsync` создаёт `__EFMigrationsHistory` и помечает первую миграцию как применённую.
+   - SQLite — `context.Database.MigrateAsync()` (миграции в `WebLanding/Migrations/`: `InitialCreate`, `AddAdminMustChangePassword`, `ExpandBotTokenColumns`, `AddSingletonAndFeaturedConstraints`, `AddDbNotificationQueueAndCacheVersion`, `AddPrivacyPolicyContent`, `AddPublicCaptions`, `RemoveWebsiteFields`, `MergeWhyTitle`, `MergeFaqAndReviewsTitles`);
+   - PostgreSQL — `context.Database.MigrateAsync()` через `PostgreSqlAppDbContext` (миграции в `WebLanding/Migrations/PostgreSql/`: `InitialCreate`, `AddPostgreSqlNotificationQueueAndCacheVersion`, `AddPostgreSqlPrivacyPolicyContent`, `AddPostgreSqlPublicCaptions`, `AddPostgreSqlRemoveWebsiteFields`, `AddPostgreSqlMergeWhyTitle`, `AddPostgreSqlMergeFaqAndReviewsTitles`); для legacy-БД без истории миграций `BaselineLegacyPostgreSqlAsync` создаёт `__EFMigrationsHistory` и помечает первую миграцию как применённую.
 2. **Доработки существующей схемы (идемпотентно, только SQLite):**
    - `EnsureSecurityStampAndIndexesAsync` — добавляет колонки `SecurityStamp` и `MustChangePassword` (если нет), создаёт индексы `IX_LeadRequests_CreatedAtUtc` и `IX_LeadRequests_Status`, заполняет пустые `SecurityStamp`;
    - `MergeHeroTitleColumnsAsync`, `MergeServicesTitleColumnsAsync`, `MergeAboutColumnsAsync`, `MergeGalleryTitleColumnsAsync` — для SQLite объединяют устаревшие колонки (`HeroTitleMuted`, `HeroTitleEnding`, `ServicesTitleMuted`, `AboutTitleMuted`, `AboutLead`, `GalleryTitleMuted`) в актуальные поля и удаляют старые.

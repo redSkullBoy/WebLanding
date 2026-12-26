@@ -68,8 +68,6 @@ public class AdminContentController(
             AddressShort = settings.AddressShort,
             WorkingHours = settings.WorkingHours,
             MapUrl = settings.MapUrl,
-            WebsiteText = settings.WebsiteText,
-            WebsiteUrl = settings.WebsiteUrl,
             CtaEyebrow = settings.CtaEyebrow,
             CtaTitle = settings.CtaTitle,
             CtaDescription = settings.CtaDescription,
@@ -117,8 +115,6 @@ public class AdminContentController(
         settings.AddressShort = input.AddressShort;
         settings.WorkingHours = input.WorkingHours;
         settings.MapUrl = input.MapUrl;
-        settings.WebsiteText = input.WebsiteText;
-        settings.WebsiteUrl = input.WebsiteUrl;
         settings.CtaEyebrow = input.CtaEyebrow;
         settings.CtaTitle = input.CtaTitle;
         settings.CtaDescription = input.CtaDescription;
@@ -388,7 +384,6 @@ public class AdminContentController(
             WhyEyebrow = settings.WhyEyebrow,
             WhyToplineNote = settings.WhyToplineNote,
             WhyTitle = settings.WhyTitle,
-            WhyTitleAccent = settings.WhyTitleAccent,
             WhySubtitle = settings.WhySubtitle,
             Advantages = await db.Advantages.AsNoTracking().OrderBy(x => x.SortOrder).ToListAsync()
         };
@@ -409,7 +404,6 @@ public class AdminContentController(
         settings.WhyEyebrow = input.WhyEyebrow;
         settings.WhyToplineNote = input.WhyToplineNote;
         settings.WhyTitle = input.WhyTitle;
-        settings.WhyTitleAccent = input.WhyTitleAccent;
         settings.WhySubtitle = input.WhySubtitle;
 
         await db.SaveChangesAsync();
@@ -425,7 +419,6 @@ public class AdminContentController(
         {
             FaqEyebrow = settings.FaqEyebrow,
             FaqTitle = settings.FaqTitle,
-            FaqTitleMuted = settings.FaqTitleMuted,
             FaqSubtitle = settings.FaqSubtitle,
             FaqButtonText = settings.FaqButtonText,
             Faqs = await db.Faqs.AsNoTracking().OrderBy(x => x.SortOrder).ToListAsync()
@@ -446,7 +439,6 @@ public class AdminContentController(
 
         settings.FaqEyebrow = input.FaqEyebrow;
         settings.FaqTitle = input.FaqTitle;
-        settings.FaqTitleMuted = input.FaqTitleMuted;
         settings.FaqSubtitle = input.FaqSubtitle;
         settings.FaqButtonText = input.FaqButtonText;
 
@@ -464,7 +456,6 @@ public class AdminContentController(
             ReviewsEyebrow = settings.ReviewsEyebrow,
             ReviewsToplineNote = settings.ReviewsToplineNote,
             ReviewsTitle = settings.ReviewsTitle,
-            ReviewsTitleMuted = settings.ReviewsTitleMuted,
             ReviewsSubtitle = settings.ReviewsSubtitle,
             RatingScore = settings.RatingScore,
             RatingSummaryText = settings.RatingSummaryText,
@@ -491,7 +482,6 @@ public class AdminContentController(
         settings.ReviewsEyebrow = input.ReviewsEyebrow;
         settings.ReviewsToplineNote = input.ReviewsToplineNote;
         settings.ReviewsTitle = input.ReviewsTitle;
-        settings.ReviewsTitleMuted = input.ReviewsTitleMuted;
         settings.ReviewsSubtitle = input.ReviewsSubtitle;
         settings.RatingScore = input.RatingScore;
         settings.RatingSummaryText = input.RatingSummaryText;

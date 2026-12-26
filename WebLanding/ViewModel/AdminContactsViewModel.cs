@@ -8,8 +8,6 @@ public class AdminContactsViewModel
     public string AddressShort { get; set; } = string.Empty;
     public string WorkingHours { get; set; } = string.Empty;
     public string MapUrl { get; set; } = string.Empty;
-    public string WebsiteText { get; set; } = string.Empty;
-    public string WebsiteUrl { get; set; } = string.Empty;
 
     public string CtaEyebrow { get; set; } = string.Empty;
     public string CtaTitle { get; set; } = string.Empty;

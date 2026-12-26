@@ -227,7 +227,7 @@
         <div class="why-panel">
           <div class="why-head">
             <div class="section-topline"><span class="eyebrow">@s.WhyEyebrow</span><span class="topline-note">@s.WhyToplineNote</span></div>
-            <h2>@s.WhyTitle<br><span>@s.WhyTitleAccent</span></h2>
+            <h2>@s.WhyTitle</h2>
             <p>@s.WhySubtitle</p>
           </div>
           @if (Model.Advantages.Count > 0)
@@ -252,7 +252,7 @@
       <div class="container faq-grid">
         <div class="faq-intro">
           <div class="section-topline"><span class="eyebrow">@s.FaqEyebrow</span></div>
-          <h2>@s.FaqTitle<br><span class="muted-heading">@s.FaqTitleMuted</span></h2>
+          <h2>@s.FaqTitle</h2>
           <p>@s.FaqSubtitle</p>
           <a class="button button-light" href="@phoneHref">@s.FaqButtonText <span>↗</span></a>
         </div>
@@ -276,7 +276,7 @@
       <div class="container">
         <div class="section-topline"><span class="eyebrow">@s.ReviewsEyebrow</span><span class="topline-note">@s.ReviewsToplineNote</span></div>
         <div class="reviews-heading">
-          <div><h2>@s.ReviewsTitle<br><span class="muted-heading">@s.ReviewsTitleMuted</span></h2><p>@s.ReviewsSubtitle</p></div>
+          <div><h2>@s.ReviewsTitle</h2><p>@s.ReviewsSubtitle</p></div>
           <a class="rating-card" href="@s.ExternalReviewsUrl" target="_blank" rel="noopener">
             <strong>@s.RatingScore <span>★</span></strong>
             <span class="rating-stars" aria-label="5 звёзд">★★★★★</span>
@@ -336,10 +336,6 @@
           <div class="contact-detail">
             <span class="detail-label">@s.ContactCommunicationLabel</span>
             <strong><a class="contact-phone" href="@phoneHref">@s.Phone</a></strong>
-            @if (!string.IsNullOrWhiteSpace(s.WebsiteUrl))
-            {
-              <a href="@s.WebsiteUrl" target="_blank" rel="noopener">@s.WebsiteText ↗</a>
-            }
           </div>
           <button class="button button-dark contact-booking js-open-modal" type="button">@s.ContactBookButtonText <span>↗</span></button>
         </div>
