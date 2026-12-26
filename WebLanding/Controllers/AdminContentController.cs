@@ -89,7 +89,13 @@ public class AdminContentController(
                 : settings.PrivacyPolicyTitle,
             PrivacyPolicyHtml = string.IsNullOrWhiteSpace(settings.PrivacyPolicyHtml)
                 ? PrivacyPolicyContent.DefaultHtml
-                : settings.PrivacyPolicyHtml
+                : settings.PrivacyPolicyHtml,
+            ContactAddressLabel = settings.ContactAddressLabel,
+            ContactWorkingHoursLabel = settings.ContactWorkingHoursLabel,
+            ContactCommunicationLabel = settings.ContactCommunicationLabel,
+            PrivacyLinkText = settings.PrivacyLinkText,
+            DeveloperCreditText = settings.DeveloperCreditText,
+            DeveloperCreditUrl = settings.DeveloperCreditUrl
         };
         return View(model);
     }
@@ -159,6 +165,35 @@ public class AdminContentController(
 
         await db.SaveChangesAsync();
         TempData["AdminMessage"] = "Политика конфиденциальности сохранена.";
+        return RedirectToAction(nameof(Contacts));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveCaptions(AdminPublicCaptionsViewModel input)
+    {
+        if (!ModelState.IsValid)
+        {
+            SetFirstModelError("Проверьте корректность подписей.");
+            return RedirectToAction(nameof(Contacts));
+        }
+
+        var settings = await db.SiteSettings.FirstOrDefaultAsync();
+        if (settings is null)
+        {
+            settings = new SiteSettings();
+            db.SiteSettings.Add(settings);
+        }
+
+        settings.ContactAddressLabel = input.ContactAddressLabel?.Trim() ?? string.Empty;
+        settings.ContactWorkingHoursLabel = input.ContactWorkingHoursLabel?.Trim() ?? string.Empty;
+        settings.ContactCommunicationLabel = input.ContactCommunicationLabel?.Trim() ?? string.Empty;
+        settings.PrivacyLinkText = input.PrivacyLinkText?.Trim() ?? string.Empty;
+        settings.DeveloperCreditText = input.DeveloperCreditText?.Trim() ?? string.Empty;
+        settings.DeveloperCreditUrl = input.DeveloperCreditUrl?.Trim() ?? string.Empty;
+
+        await db.SaveChangesAsync();
+        TempData["AdminMessage"] = "Подписи контактов и подвала сохранены.";
         return RedirectToAction(nameof(Contacts));
     }
 

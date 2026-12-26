@@ -399,9 +399,24 @@ namespace WebLanding.Migrations
                     b.Property<long>("CacheVersion")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("ContactAddressLabel")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("ContactBookButtonText")
                         .IsRequired()
                         .HasMaxLength(60)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ContactCommunicationLabel")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ContactWorkingHoursLabel")
+                        .IsRequired()
+                        .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("CopyrightText")
@@ -432,6 +447,16 @@ namespace WebLanding.Migrations
                     b.Property<string>("CtaTitle")
                         .IsRequired()
                         .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DeveloperCreditText")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DeveloperCreditUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("ExternalReviewsUrl")
@@ -602,6 +627,11 @@ namespace WebLanding.Migrations
                     b.Property<string>("PhoneRaw")
                         .IsRequired()
                         .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PrivacyLinkText")
+                        .IsRequired()
+                        .HasMaxLength(150)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("PrivacyPolicyHtml")

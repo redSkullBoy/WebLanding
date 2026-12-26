@@ -3,7 +3,7 @@
 ## Статус
 
 - **Этапы 1–5** реализованы (инфраструктура и БД, лендинг и приём заявок, уведомления, админка, ручная проверка готовности).
-- **Этап 5** (ручная проверка готовности) пройден 2026-12-25; следующий шаг — Этап 6 (бэклог, согласование с владельцем).
+- **Этап 5** (ручная проверка готовности) пройден 2026-12-25; **Этап 6** завершён 2026-12-26 (TD-01 оставлен открытым по решению владельца).
 - **UX-пакет P1** (контраст/типографика лендинга, inline-валидация формы, доступность форм админки, dirty-guard/прокрутка/сообщения, страницы ошибок 404/500) выполнен 2026-12-25.
 - **UX-пакет P2** (touch-цели 44px, доступность меню/модалки/лайтбокса, карточки заявок до 1080px, заголовок настроек, подписи 11–12px, `width/height` фото, favicon/canonical/OG, self-host шрифтов) выполнен 2026-12-26; TD-14 закрыт.
 - **TD-08 и TD-02** закрыты 2026-12-26: исправлен fallback-URL загрузки в `content.js`; дефолтный пароль убран из `appsettings*.json`, секрет передаётся через переменные окружения/User Secrets, временный пароль требует смены при первом входе.
@@ -11,9 +11,10 @@
 - **TD-09** закрыт 2026-12-26: вне Development auth-cookie получает `Secure` всегда (`CookieSecurePolicy.Always`), в Development оставлен `SameAsRequest` для локального HTTP.
 - **TD-06** закрыт 2026-12-26: добавлены CHECK `CK_SiteSettings_Singleton` (`Id = 1`) и уникальный фильтруемый индекс `IX_Services_IsFeatured_True` для приоритетной услуги; `SaveService` снимает флаг с остальных услуг в транзакции до записи выбранной.
 - **TD-05** закрыт 2026-12-26: PostgreSQL переведён на EF-миграции через `PostgreSqlAppDbContext` и набор `Migrations/PostgreSql` (`MigrateAsync`), legacy-БД получают baseline первой миграции; ручные PostgreSQL-доработки из `DbInitializer` удалены, добавлен ADR 0009.
-- **TD-10** закрыт 2026-12-26: добавлен проект интеграционных тестов `WebLanding.Tests` (xUnit + `WebApplicationFactory`, 8 тестов: booking, auth, админка) и GitHub Actions CI (`.github/workflows/ci.yml`).
+- **TD-10** закрыт 2026-12-26: добавлен проект интеграционных тестов `WebLanding.Tests` (xUnit + `WebApplicationFactory`: booking, auth, админка, очередь/кэш, политика, подписи; 15 тестов) и GitHub Actions CI (`.github/workflows/ci.yml`).
 - **TD-04** закрыт 2026-12-26: очередь уведомлений переведена в БД (outbox-поля `LeadRequests`, polling `NotificationBackgroundService` с атомарным захватом), инвалидация кэша лендинга — через `SiteSettings.CacheVersion` в БД для нескольких экземпляров; добавлен ADR 0010.
 - **TD-12** закрыт 2026-12-26: текст и стили политики конфиденциальности вынесены в `SiteSettings` (`PrivacyPolicyTitle`, `PrivacyPolicyHtml`) и `landing.css`, редактор — в `/AdminContent/Contacts` (`SavePrivacyPolicy`), токены подставляются с HTML-кодированием.
+- **TD-13** закрыт 2026-12-26: подписи контактного блока (`ContactAddressLabel`, `ContactWorkingHoursLabel`, `ContactCommunicationLabel`), текст ссылки на политику (`PrivacyLinkText`) и подпись разработчика (`DeveloperCreditText`, `DeveloperCreditUrl`) вынесены в `SiteSettings` и `/AdminContent/Contacts` (`SaveCaptions`); `Index.cshtml` берёт их из настроек; миграции `AddPublicCaptions`/`AddPostgreSqlPublicCaptions`, бэкфилл пустых значений, тест `PublicCaptionsTests` (всего 15 тестов).
 - **Документация** актуализирована 2026-12-26 (см. `PROGRESS.md`).
 
 ## Выполненные этапы (свёрнуто)
@@ -69,4 +70,4 @@
 - [x] **Этап 3.** Уведомления владельцу в Telegram и ВКонтакте
 - [x] **Этап 4.** Личный кабинет администратора
 - [x] **Этап 5.** Ручная проверка готовности
-- [ ] **Этап 6.** Техдолг и развитие (бэклог)
+- [x] **Этап 6.** Техдолг и развитие (бэклог) — TD-01 оставлен открытым по решению владельца

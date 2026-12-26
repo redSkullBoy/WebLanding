@@ -2,7 +2,7 @@
 
 ## Текущий статус
 
-- **Текущий этап:** Этапы 1–5 завершены; Этап 6 — закрыты TD-07, TD-14, TD-08, TD-02, TD-03, TD-09, TD-06, TD-05, TD-10, TD-04, TD-12; TD-01 оставлен открытым по решению владельца; осталась TD-13.
+- **Текущий этап:** Этапы 1–5 завершены; Этап 6 — закрыты TD-07, TD-14, TD-08, TD-02, TD-03, TD-09, TD-06, TD-05, TD-10, TD-04, TD-12, TD-13; TD-01 оставлен открытым по решению владельца; активных задач бэклога не осталось.
 - **Последнее обновление:** 2026-12-26
 - **Продукт:** WebLanding — CMS для сайта-лендинга сферы услуг.
 - **Подробная история изменений:** в Git; здесь — актуальное состояние и ключевые вехи.
@@ -79,16 +79,22 @@
   - добавлены 4 интеграционных теста (очередь в БД, обработка pending-заявки, изменение `CacheVersion`, рост версии после POST в админке), всего 12 тестов;
   - добавлен `docs/adr/0010-db-notification-queue-and-cache-version.md`; обновлены `SPEC.md`, `PLAN.md`, `PROGRESS.md`, `README.md`, `AGENTS.md`, `docs/architecture.md`, `docs/data-model.md`, `docs/operations.md`, `docs/tech-debt.md`, ADR 0004/0005.
 
-- **TD-12 закрыт (2026-12-26):**
+- [x] **TD-12 закрыт (2026-12-26):**
   - текст и заголовок политики конфиденциальности перенесены в `SiteSettings` (`PrivacyPolicyTitle`, `PrivacyPolicyHtml`), стили `.privacy-*` из `<style>` представления — в `wwwroot/css/landing.css`;
   - добавлены `PrivacyPolicyContent` (HTML по умолчанию и подстановка токенов `{{brand}}`, `{{extra_field_label}}`, `{{contacts}}` с HTML-кодированием значений), `AdminPrivacyPolicyViewModel` и POST-действие `AdminContentController.SavePrivacyPolicy`; в `/AdminContent/Contacts` добавлена форма «Политика конфиденциальности»;
   - `DbInitializer` заполняет поля в сидировании и идемпотентно бэкфиллит пустые значения после миграции (`EnsurePrivacyPolicyContentAsync`); добавлены миграции SQLite `AddPrivacyPolicyContent` и PostgreSQL `AddPostgreSqlPrivacyPolicyContent`;
   - добавлены 2 интеграционных теста (политика по умолчанию и сохранение/подстановка токенов), всего 14 тестов;
   - документация: обновлены `SPEC.md`, `PLAN.md`, `PROGRESS.md`, `AGENTS.md`, `docs/architecture.md`, `docs/admin-panel.md`, `docs/data-model.md`, `docs/operations.md`, `docs/tech-debt.md`.
 
+- [x] **TD-13 закрыт (2026-12-26):**
+  - в `SiteSettings` добавлены `ContactAddressLabel`, `ContactWorkingHoursLabel`, `ContactCommunicationLabel`, `PrivacyLinkText`, `DeveloperCreditText`, `DeveloperCreditUrl` (дефолты «АДРЕС», «ГРАФИК РАБОТЫ», «СВЯЗЬ», «Политика конфиденциальности», «Сайт сделал Дмитрий Техник», `https://vk.ru/domitoritexnik`); `EnsureContactCaptionDefaultsAsync` заполняет пустые значения после миграции;
+  - в `/AdminContent/Contacts` добавлена карточка «Подписи контактов и подвала» и действие `SaveCaptions` (`AdminPublicCaptionsViewModel`); `Index.cshtml` выводит подписи/ссылку/подпись разработчика из настроек (подпись скрывается при пустом тексте, ссылка — при заданном URL);
+  - добавлены миграции SQLite `AddPublicCaptions` и PostgreSQL `AddPostgreSqlPublicCaptions`; добавлен интеграционный тест `PublicCaptionsTests` (всего 15 тестов);
+  - документация: обновлены `SPEC.md` (исключения универсальности убраны), `PLAN.md`, `PROGRESS.md`, `AGENTS.md`, `docs/architecture.md`, `docs/admin-panel.md`, `docs/data-model.md`, `docs/operations.md`, `docs/tech-debt.md`.
+
 ## Что дальше (следующая задача)
 
-- [ ] **Этап 6 — бэклог:** последняя задача — **TD-13** (вынос подписей контактного блока, ссылки «Политика конфиденциальности» и подписи разработчика в `SiteSettings`/админку); TD-01 оставлен открытым по решению владельца.
+- [x] **Этап 6 — бэклог:** закрыты TD-07, TD-14, TD-08, TD-02, TD-03, TD-09, TD-06, TD-05, TD-10, TD-04, TD-12, TD-13; TD-01 оставлен открытым по решению владельца.
 
 ## План по этапам
 
@@ -97,4 +103,4 @@
 - [x] **Этап 3.** Уведомления владельцу в Telegram и ВКонтакте
 - [x] **Этап 4.** Личный кабинет администратора
 - [x] **Этап 5.** Ручная проверка готовности
-- [ ] **Этап 6.** Техдолг и развитие (бэклог)
+- [x] **Этап 6.** Техдолг и развитие (бэклог) — TD-01 оставлен открытым по решению владельца

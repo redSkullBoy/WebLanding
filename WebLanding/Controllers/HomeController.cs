@@ -302,7 +302,14 @@ public class HomeController(
             PrivacyPolicyTitle = string.IsNullOrWhiteSpace(s.PrivacyPolicyTitle)
                 ? PrivacyPolicyContent.DefaultTitle
                 : s.PrivacyPolicyTitle,
-            PrivacyPolicyHtml = string.Empty
+            PrivacyPolicyHtml = string.Empty,
+
+            ContactAddressLabel = s.ContactAddressLabel,
+            ContactWorkingHoursLabel = s.ContactWorkingHoursLabel,
+            ContactCommunicationLabel = s.ContactCommunicationLabel,
+            PrivacyLinkText = s.PrivacyLinkText,
+            DeveloperCreditText = s.DeveloperCreditText,
+            DeveloperCreditUrl = s.DeveloperCreditUrl
         };
 
         model.PrivacyPolicyHtml = PrivacyPolicyContent.Render(s.PrivacyPolicyHtml, model);

@@ -95,3 +95,41 @@
     </div>
   </form>
 </div>
+
+<div class="section-card">
+  <h2>Подписи контактов и подвала</h2>
+  <p class="section-card-sub">Подписи контактного блока на лендинге, текст ссылки на политику конфиденциальности и подпись разработчика в подвале.</p>
+
+  <form asp-action="SaveCaptions" method="post">
+    @Html.AntiForgeryToken()
+    <div class="form-grid">
+      <div class="form-group">
+        <label asp-for="ContactAddressLabel">Подпись адреса</label>
+        <input class="form-control" asp-for="ContactAddressLabel" maxlength="100" />
+      </div>
+      <div class="form-group">
+        <label asp-for="ContactWorkingHoursLabel">Подпись графика работы</label>
+        <input class="form-control" asp-for="ContactWorkingHoursLabel" maxlength="100" />
+      </div>
+      <div class="form-group">
+        <label asp-for="ContactCommunicationLabel">Подпись связи</label>
+        <input class="form-control" asp-for="ContactCommunicationLabel" maxlength="100" />
+      </div>
+      <div class="form-group">
+        <label asp-for="PrivacyLinkText">Текст ссылки «Политика конфиденциальности»</label>
+        <input class="form-control" asp-for="PrivacyLinkText" maxlength="150" />
+      </div>
+      <div class="form-group">
+        <label asp-for="DeveloperCreditText">Подпись разработчика</label>
+        <input class="form-control" asp-for="DeveloperCreditText" maxlength="200" />
+      </div>
+      <div class="form-group">
+        <label asp-for="DeveloperCreditUrl">Ссылка подписи разработчика</label>
+        <input class="form-control" asp-for="DeveloperCreditUrl" maxlength="500" />
+      </div>
+    </div>
+    <div class="inline-actions" style="margin-top:16px;">
+      <button class="btn btn-dark" type="submit">Сохранить подписи</button>
+    </div>
+  </form>
+</div>

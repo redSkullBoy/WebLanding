@@ -28,6 +28,7 @@ public static class DbInitializer
         await SeedAdminUserAsync(context, configuration, logger);
         await SeedSiteSettingsAsync(context);
         await EnsurePrivacyPolicyContentAsync(context);
+        await EnsureContactCaptionDefaultsAsync(context);
         await EncryptLegacyBotTokensAsync(context, tokenProtector, logger);
         await SeedStatsAsync(context);
         await SeedServicesAsync(context);
@@ -149,6 +150,56 @@ public static class DbInitializer
         if (string.IsNullOrWhiteSpace(settings.PrivacyPolicyHtml))
         {
             settings.PrivacyPolicyHtml = PrivacyPolicyContent.DefaultHtml;
+            changed = true;
+        }
+
+        if (changed)
+            await context.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Заполняет пустые подписи контактного блока и подвала после миграции существующих БД.
+    /// </summary>
+    private static async Task EnsureContactCaptionDefaultsAsync(AppDbContext context)
+    {
+        var settings = await context.SiteSettings.FirstOrDefaultAsync();
+        if (settings is null)
+            return;
+
+        var changed = false;
+        if (string.IsNullOrWhiteSpace(settings.ContactAddressLabel))
+        {
+            settings.ContactAddressLabel = "АДРЕС";
+            changed = true;
+        }
+
+        if (string.IsNullOrWhiteSpace(settings.ContactWorkingHoursLabel))
+        {
+            settings.ContactWorkingHoursLabel = "ГРАФИК РАБОТЫ";
+            changed = true;
+        }
+
+        if (string.IsNullOrWhiteSpace(settings.ContactCommunicationLabel))
+        {
+            settings.ContactCommunicationLabel = "СВЯЗЬ";
+            changed = true;
+        }
+
+        if (string.IsNullOrWhiteSpace(settings.PrivacyLinkText))
+        {
+            settings.PrivacyLinkText = "Политика конфиденциальности";
+            changed = true;
+        }
+
+        if (string.IsNullOrWhiteSpace(settings.DeveloperCreditText))
+        {
+            settings.DeveloperCreditText = "Сайт сделал Дмитрий Техник";
+            changed = true;
+        }
+
+        if (string.IsNullOrWhiteSpace(settings.DeveloperCreditUrl))
+        {
+            settings.DeveloperCreditUrl = "https://vk.ru/domitoritexnik";
             changed = true;
         }
 
@@ -289,6 +340,13 @@ public static class DbInitializer
 
             PrivacyPolicyTitle = PrivacyPolicyContent.DefaultTitle,
             PrivacyPolicyHtml = PrivacyPolicyContent.DefaultHtml,
+
+            ContactAddressLabel = "АДРЕС",
+            ContactWorkingHoursLabel = "ГРАФИК РАБОТЫ",
+            ContactCommunicationLabel = "СВЯЗЬ",
+            PrivacyLinkText = "Политика конфиденциальности",
+            DeveloperCreditText = "Сайт сделал Дмитрий Техник",
+            DeveloperCreditUrl = "https://vk.ru/domitoritexnik",
 
             TelegramEnabled = false,
             VkEnabled = false

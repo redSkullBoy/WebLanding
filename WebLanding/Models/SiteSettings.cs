@@ -284,6 +284,25 @@ public class SiteSettings
     [MaxLength(20000)]
     public string PrivacyPolicyHtml { get; set; } = string.Empty;
 
+    // Подписи публичной страницы (контактный блок и подвал)
+    [MaxLength(100)]
+    public string ContactAddressLabel { get; set; } = "АДРЕС";
+
+    [MaxLength(100)]
+    public string ContactWorkingHoursLabel { get; set; } = "ГРАФИК РАБОТЫ";
+
+    [MaxLength(100)]
+    public string ContactCommunicationLabel { get; set; } = "СВЯЗЬ";
+
+    [MaxLength(150)]
+    public string PrivacyLinkText { get; set; } = "Политика конфиденциальности";
+
+    [MaxLength(200)]
+    public string DeveloperCreditText { get; set; } = "Сайт сделал Дмитрий Техник";
+
+    [MaxLength(500)]
+    public string DeveloperCreditUrl { get; set; } = "https://vk.ru/domitoritexnik";
+
     // Настройки уведомлений (Telegram и ВКонтакте)
     public bool TelegramEnabled { get; set; }
 

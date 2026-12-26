@@ -111,4 +111,12 @@ public class SiteSettingsViewModel
     // Политика конфиденциальности
     public string PrivacyPolicyTitle { get; set; } = "Политика конфиденциальности";
     public string PrivacyPolicyHtml { get; set; } = string.Empty;
+
+    // Подписи публичной страницы
+    public string ContactAddressLabel { get; set; } = "АДРЕС";
+    public string ContactWorkingHoursLabel { get; set; } = "ГРАФИК РАБОТЫ";
+    public string ContactCommunicationLabel { get; set; } = "СВЯЗЬ";
+    public string PrivacyLinkText { get; set; } = "Политика конфиденциальности";
+    public string DeveloperCreditText { get; set; } = "Сайт сделал Дмитрий Техник";
+    public string DeveloperCreditUrl { get; set; } = "https://vk.ru/domitoritexnik";
 }

@@ -29,4 +29,11 @@ public class AdminContactsViewModel
 
     public string PrivacyPolicyTitle { get; set; } = string.Empty;
     public string PrivacyPolicyHtml { get; set; } = string.Empty;
+
+    public string ContactAddressLabel { get; set; } = string.Empty;
+    public string ContactWorkingHoursLabel { get; set; } = string.Empty;
+    public string ContactCommunicationLabel { get; set; } = string.Empty;
+    public string PrivacyLinkText { get; set; } = string.Empty;
+    public string DeveloperCreditText { get; set; } = string.Empty;
+    public string DeveloperCreditUrl { get; set; } = string.Empty;
 }

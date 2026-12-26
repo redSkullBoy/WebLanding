@@ -325,16 +325,16 @@
         </div>
         <div class="contact-details">
           <div class="contact-detail">
-            <span class="detail-label">АДРЕС</span>
+            <span class="detail-label">@s.ContactAddressLabel</span>
             <strong>@s.Address</strong>
             <a href="@s.MapUrl" target="_blank" rel="noopener">Открыть на карте ↗</a>
           </div>
           <div class="contact-detail">
-            <span class="detail-label">ГРАФИК РАБОТЫ</span>
+            <span class="detail-label">@s.ContactWorkingHoursLabel</span>
             <strong>@s.WorkingHours</strong>
           </div>
           <div class="contact-detail">
-            <span class="detail-label">СВЯЗЬ</span>
+            <span class="detail-label">@s.ContactCommunicationLabel</span>
             <strong><a class="contact-phone" href="@phoneHref">@s.Phone</a></strong>
             @if (!string.IsNullOrWhiteSpace(s.WebsiteUrl))
             {
@@ -393,10 +393,20 @@
       <div class="footer-meta">
         <span>@s.CopyrightText</span>
         <div class="footer-meta-links">
-          <a asp-controller="Home" asp-action="Privacy" class="privacy-placeholder">Политика конфиденциальности</a>
+          <a asp-controller="Home" asp-action="Privacy" class="privacy-placeholder">@s.PrivacyLinkText</a>
           <a href="/Admin" class="footer-admin">Админка ↗</a>
         </div>
-        <a class="credit" href="https://vk.ru/domitoritexnik" target="_blank" rel="noopener noreferrer">Сайт сделал Дмитрий Техник ↗</a>
+        @if (!string.IsNullOrWhiteSpace(s.DeveloperCreditText))
+        {
+          if (!string.IsNullOrWhiteSpace(s.DeveloperCreditUrl))
+          {
+            <a class="credit" href="@s.DeveloperCreditUrl" target="_blank" rel="noopener noreferrer">@s.DeveloperCreditText ↗</a>
+          }
+          else
+          {
+            <span class="credit">@s.DeveloperCreditText</span>
+          }
+        }
       </div>
     </div>
   </footer>
