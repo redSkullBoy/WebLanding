@@ -61,6 +61,7 @@ public static class DbInitializer
             Username = username,
             Password = password,
             SecurityStamp = Guid.NewGuid().ToString("N"),
+            MustChangePassword = generated,
             CreatedAtUtc = DateTime.UtcNow
         };
 
@@ -68,7 +69,7 @@ public static class DbInitializer
         await context.SaveChangesAsync();
 
         if (generated)
-            logger.LogWarning("AdminDefaults:Password не задан. Сгенерирован временный пароль для '{Username}': {Password}", username, password);
+            logger.LogWarning("AdminDefaults:Password не задан. Сгенерирован временный пароль для '{Username}': {Password}. При первом входе потребуется сменить пароль.", username, password);
     }
 
     private static async Task SeedSiteSettingsAsync(AppDbContext context)
@@ -626,22 +627,25 @@ public static class DbInitializer
             try
             {
                 var hasStamp = false;
+                var hasMustChange = false;
                 await using (var cmd = conn.CreateCommand())
                 {
                     cmd.CommandText = "PRAGMA table_info('AdminUsers');";
                     await using var reader = await cmd.ExecuteReaderAsync();
                     while (await reader.ReadAsync())
                     {
-                        if (string.Equals(reader.GetString(1), "SecurityStamp", StringComparison.OrdinalIgnoreCase))
-                        {
+                        var colName = reader.GetString(1);
+                        if (string.Equals(colName, "SecurityStamp", StringComparison.OrdinalIgnoreCase))
                             hasStamp = true;
-                            break;
-                        }
+                        else if (string.Equals(colName, "MustChangePassword", StringComparison.OrdinalIgnoreCase))
+                            hasMustChange = true;
                     }
                 }
 
                 if (!hasStamp)
                     await context.Database.ExecuteSqlRawAsync("""ALTER TABLE "AdminUsers" ADD COLUMN "SecurityStamp" TEXT NOT NULL DEFAULT '';""");
+                if (!hasMustChange)
+                    await context.Database.ExecuteSqlRawAsync("""ALTER TABLE "AdminUsers" ADD COLUMN "MustChangePassword" INTEGER NOT NULL DEFAULT 0;""");
             }
             finally
             {
@@ -655,6 +659,7 @@ public static class DbInitializer
         else if (context.Database.IsNpgsql())
         {
             await context.Database.ExecuteSqlRawAsync("""ALTER TABLE "AdminUsers" ADD COLUMN IF NOT EXISTS "SecurityStamp" character varying(64) NOT NULL DEFAULT '';""");
+            await context.Database.ExecuteSqlRawAsync("""ALTER TABLE "AdminUsers" ADD COLUMN IF NOT EXISTS "MustChangePassword" boolean NOT NULL DEFAULT FALSE;""");
             await context.Database.ExecuteSqlRawAsync("""CREATE INDEX IF NOT EXISTS "IX_LeadRequests_CreatedAtUtc" ON "LeadRequests" ("CreatedAtUtc");""");
             await context.Database.ExecuteSqlRawAsync("""CREATE INDEX IF NOT EXISTS "IX_LeadRequests_Status" ON "LeadRequests" ("Status");""");
         }

@@ -40,10 +40,15 @@
   - админка: touch-цели 44px и поля 16px на сенсорных/узких экранах, превью фото `96×68`, таблица заявок переходит в карточки при ширине ≤1080px, заголовок `/AdminSettings` — «Настройки и боты»;
   - шрифты: вариативные Manrope (cyrillic, latin) и DM Sans (latin, latin-ext) перенесены в `wwwroot/fonts`, подключены через `wwwroot/css/fonts.css` на лендинге, политике, входе, ошибках и в админке; запросы к Google Fonts удалены;
   - документация: обновлены `SPEC.md`, `PLAN.md`, `docs/architecture.md`, `docs/admin-panel.md`, `docs/tech-debt.md` (TD-14 закрыт).
+- [x] **TD-08 и TD-02 закрыты (2026-12-26):**
+  - fallback-URL в `WebLanding/wwwroot/js/content.js` заменён на `/AdminContent/UploadImage`, комментарий актуализирован;
+  - `AdminDefaults:Password` и дефолтный `Admin123!` удалены из `appsettings.json` и `appsettings.Development.json`; в `WebLanding.csproj` добавлен `UserSecretsId`; пароль передаётся через переменную окружения `AdminDefaults__Password` или User Secrets либо генерируется временный с записью в лог;
+  - добавлено поле `AdminUser.MustChangePassword`, миграция `20261226142624_AddAdminMustChangePassword`, идемпотентная доработка схемы для SQLite/PostgreSQL и claim `MustChangePassword`; после входа с временным паролем доступна только `/AdminSettings`, остальные разделы перенаправляют туда с сообщением; смена пароля (новый должен отличаться от текущего) снимает флаг и обновляет `SecurityStamp`; на странице настроек выводится предупреждение;
+  - документация: обновлены `SPEC.md`, `PLAN.md`, `PROGRESS.md`, `README.md`, `docs/architecture.md`, `docs/admin-panel.md`, `docs/data-model.md`, `docs/operations.md`, `docs/tech-debt.md`.
 
 ## Что дальше (следующая задача)
 
-- [ ] **Этап 6 — бэклог:** согласовать с владельцем приоритетные задачи из `docs/tech-debt.md` (без закрытых TD-07 и TD-14: TD-01–TD-03, TD-08, TD-05, CI/тесты TD-10).
+- [ ] **Этап 6 — бэклог:** оставшиеся задачи из `docs/tech-debt.md`: TD-03 (шифрование токенов ботов), TD-01 (только после явного согласования владельца), TD-05 (EF-миграции PostgreSQL), TD-10 (CI/тесты), а также TD-04, TD-06, TD-09, TD-12, TD-13.
 
 ## План по этапам
 

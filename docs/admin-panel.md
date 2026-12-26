@@ -7,14 +7,14 @@
 | Метод | Маршрут | Действие | Описание |
 | --- | --- | --- | --- |
 | `GET` | `/Account/Login` | `AccountController.Login` | Форма входа; авторизованного редиректит на `/AdminLeads`. Поддерживает `returnUrl` и `rateLimited=1` (сообщение о превышении лимита) |
-| `POST` | `/Account/Login` | `AccountController.Login` | Проверка `Username`/`Password` (сравнение строк `Ordinal`), `RememberMe`, локальный `returnUrl`; `[ValidateAntiForgeryToken]`, `[EnableRateLimiting("login")]` (5/мин с IP) |
+| `POST` | `/Account/Login` | `AccountController.Login` | Проверка `Username`/`Password` (сравнение строк `Ordinal`), `RememberMe`, локальный `returnUrl`; при `MustChangePassword = true` — редирект на `/AdminSettings`; `[ValidateAntiForgeryToken]`, `[EnableRateLimiting("login")]` (5/мин с IP) |
 | `POST` | `/Account/Logout` | `AccountController.Logout` | `SignOutAsync` cookie-схемы → редирект на `/Account/Login`, CSRF-токен |
 
 - Схема cookie: `LoginPath=/Account/Login`, `LogoutPath=/Account/Logout`, `AccessDeniedPath=/Account/Login`, срок 7 дней, `SlidingExpiration=true`, `HttpOnly`, `SameSite=Lax`, `SecurePolicy=SameAsRequest`.
-- Claims: `NameIdentifier` (Id администратора), `Name` (Username), `Role=Admin`, `SecurityStamp`.
+- Claims: `NameIdentifier` (Id администратора), `Name` (Username), `Role=Admin`, `SecurityStamp`, `MustChangePassword` (`"true"`/`"false"`).
 - `OnValidatePrincipal` при каждом запросе загружает `SecurityStamp` из `AdminUsers`; при несовпадении отклоняет principal и разлогинивает.
-- Все контроллеры админки наследуют `AdminBaseController` с `[Authorize]` (кроме `AdminController`, у которого свой `[Authorize]`).
-- Пароль хранится открытым текстом (ADR 0007).
+- Все контроллеры админки, кроме `AdminController` (у него свой `[Authorize]`), наследуют `AdminBaseController` с `[Authorize]`. В `OnActionExecuting` при `MustChangePassword = "true"` любой раздел, кроме `AdminSettings`, перенаправляется на `/AdminSettings` с `TempData["AdminError"]`.
+- Пароль хранится открытым текстом (ADR 0007). В `appsettings*.json` пароля нет: `AdminDefaults:Password` задаётся через `AdminDefaults__Password`/User Secrets либо генерируется временный с `MustChangePassword = true` (§4).
 
 ## 2. Навигация (`Views/Shared/_AdminLayout.cshtml`)
 
@@ -62,11 +62,11 @@
 
 | Метод | Маршрут | Назначение |
 | --- | --- | --- |
-| `GET` | `/AdminSettings` (`Index`) | Модель `SiteSettings` + `ViewBag.UploadsCount`, `ViewBag.UploadsSizeMb` (статистика `wwwroot/uploads`) |
+| `GET` | `/AdminSettings` (`Index`) | Модель `SiteSettings` + `ViewBag.UploadsCount`, `ViewBag.UploadsSizeMb` (статистика `wwwroot/uploads`), `ViewBag.MustChangePassword` (предупреждение о временном пароле) |
 | `POST` | `/AdminSettings` (`Index`) | Сохраняет **только** поля уведомлений: `TelegramEnabled`, `TelegramBotToken`, `TelegramChatId`, `VkEnabled`, `VkBotToken`, `VkChatId` (значения обрезаются `Trim()`). Остальные поля `SiteSettings` из этой формы не обновляются |
 | `POST` | `/AdminSettings/TestTelegram` | Синхронная тестовая отправка через `ITelegramNotificationService`; проверяет наличие токена и chat id, пишет `TempData["AdminMessage"]` / `AdminError` с результатом API |
 | `POST` | `/AdminSettings/TestVk` | Синхронная тестовая отправка через `IVkNotificationService`; аналогично |
-| `POST` | `/AdminSettings/ChangePassword` | `ChangePasswordViewModel`: `CurrentPassword`, `NewPassword` (мин. 8), `ConfirmPassword`; проверяет текущий пароль, обновляет `Password`, генерирует новый `SecurityStamp` и переавторизует текущую сессию |
+| `POST` | `/AdminSettings/ChangePassword` | `ChangePasswordViewModel`: `CurrentPassword`, `NewPassword` (мин. 8), `ConfirmPassword`; проверяет текущий пароль, требует отличия нового от текущего, обновляет `Password`, сбрасывает `MustChangePassword`, генерирует новый `SecurityStamp` и переавторизует текущую сессию |
 | `POST` | `/AdminSettings/CleanupUnusedUploads` | `IImageStorageService.CleanupUnusedUploadsAsync()`; удаляет из `wwwroot/uploads` файлы, на которые нет ссылок в БД; результат в `TempData["AdminMessage"]` |
 
 Все POST защищены CSRF-токеном. Любой POST в этом контроллере сбрасывает кэш лендинга.
@@ -75,6 +75,7 @@ UI-детали:
 - Поля токенов (`TelegramBotToken`, `VkBotToken`) рендерятся как `type="text"` с классом `is-masked` (визуальное сокрытие) и кнопкой «Показать/Скрыть» (`content.js`, `data-toggle-password` + `data-token-input`).
 - Парольные поля смены пароля — `type="password"` с `minlength="8"`.
 - Форма очистки загрузок имеет `data-confirm`.
+- При `ViewBag.MustChangePassword == true` выводится предупреждение `.alert-danger`: остальные разделы админки недоступны до смены временного пароля.
 - На сенсорных/узких экранах переключатели, кнопки и поля имеют цели не меньше 44px и `font-size: 16px`; кнопка закрытия плашки `.admin-flash-close` также 44×44px.
 
 ## 5. Контент сайта (`AdminContentController`, `/AdminContent/*`)

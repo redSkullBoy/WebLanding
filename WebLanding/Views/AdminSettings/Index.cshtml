@@ -19,6 +19,10 @@
 {
   <div class="alert alert-danger">@err</div>
 }
+@if (ViewBag.MustChangePassword == true)
+{
+  <div class="alert alert-danger" role="alert">Вы используете временный пароль. Смените его в разделе «Безопасность» ниже — до смены пароля остальные разделы админки недоступны.</div>
+}
 
 <form id="testTelegramForm" asp-action="TestTelegram" method="post" style="display:none;">@Html.AntiForgeryToken()</form>
 <form id="testVkForm" asp-action="TestVk" method="post" style="display:none;">@Html.AntiForgeryToken()</form>
@@ -86,7 +90,7 @@
 
 <div class="section-card" style="margin-top:24px;">
   <h2>Безопасность: смена пароля администратора</h2>
-  <p class="section-card-sub">Рекомендуется сменить пароль по умолчанию перед публикацией сайта на хостинг.</p>
+  <p class="section-card-sub">Смените временный или первоначальный пароль администратора. После смены все остальные сессии завершаются.</p>
 
   <form asp-action="ChangePassword" method="post">
     @Html.AntiForgeryToken()

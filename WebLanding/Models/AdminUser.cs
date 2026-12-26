@@ -21,5 +21,11 @@ public class AdminUser
     [MaxLength(64)]
     public string SecurityStamp { get; set; } = Guid.NewGuid().ToString("N");
 
+    /// <summary>
+    /// Признак временного пароля, сгенерированного при первом запуске.
+    /// Пока установлен, другие разделы админки недоступны до смены пароля.
+    /// </summary>
+    public bool MustChangePassword { get; set; }
+
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 }

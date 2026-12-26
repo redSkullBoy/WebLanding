@@ -43,6 +43,9 @@ public class AccountController(AppDbContext db) : Controller
 
         await AdminAuthHelper.SignInAdminAsync(HttpContext, user, model.RememberMe);
 
+        if (user.MustChangePassword)
+            return RedirectToAction("Index", "AdminSettings");
+
         if (!string.IsNullOrWhiteSpace(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
             return Redirect(model.ReturnUrl);
 

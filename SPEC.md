@@ -64,10 +64,11 @@
 
 - Cookie-аутентификация: срок 7 дней, скользящее продление, `HttpOnly`, `SameSite=Lax`, `SecurePolicy=SameAsRequest`.
 - Вход `/Account/Login`: логин и пароль, опция «Запомнить меня», rate limiting `login` — 5 попыток в минуту с IP (редирект на `/Account/Login?rateLimited=1`).
-- Claims: `NameIdentifier`, `Name`, `Role=Admin`, `SecurityStamp`. При каждом запросе `OnValidatePrincipal` сверяет `SecurityStamp` с БД и отклоняет сессию при несовпадении.
-- Все действия `AdminBaseController` и `AdminController` защищены `[Authorize]`.
-- Смена пароля (`AdminSettings/ChangePassword`): текущий пароль, новый пароль (минимум 8 символов), подтверждение; меняет `SecurityStamp` (завершает остальные сессии) и переавторизует текущую.
-- Пароль администратора хранится в БД открытым текстом — осознанное решение, см. `docs/adr/0007-plaintext-admin-password.md` и `docs/tech-debt.md`.
+- Claims: `NameIdentifier`, `Name`, `Role=Admin`, `SecurityStamp`, `MustChangePassword`. При каждом запросе `OnValidatePrincipal` сверяет `SecurityStamp` с БД и отклоняет сессию при несовпадении.
+- Все действия `AdminBaseController` и `AdminController` защищены `[Authorize]`. Если установлен `MustChangePassword`, `AdminBaseController.OnActionExecuting` перенаправляет все разделы, кроме `/AdminSettings`, на `/AdminSettings` с сообщением в `TempData["AdminError"]`.
+- Смена пароля (`AdminSettings/ChangePassword`): текущий пароль, новый пароль (минимум 8 символов, должен отличаться от текущего), подтверждение; снимает `MustChangePassword`, меняет `SecurityStamp` (завершает остальные сессии) и переавторизует текущую. На странице настроек при активном `MustChangePassword` выводится предупреждение.
+- Вход с временным паролем (`MustChangePassword = true`) после успешной проверки перенаправляет на `/AdminSettings`; до смены пароля остальные разделы админки недоступны.
+- Пароль администратора хранится в БД открытым текстом — осознанное решение, см. `docs/adr/0007-plaintext-admin-password.md` и `docs/tech-debt.md`. Пароль по умолчанию в `appsettings*.json` отсутствует: `AdminDefaults:Password` передаётся через переменную окружения `AdminDefaults__Password` или User Secrets; если он не задан, при первом запуске генерируется временный пароль с `MustChangePassword = true`.
 
 ### 4.2. Навигация
 
@@ -93,7 +94,7 @@
 - Заголовок страницы «Настройки и боты»; подзаголовок охватывает уведомления, пароль администратора и очистку изображений.
 - Включение/выключение и параметры Telegram (`TelegramEnabled`, `TelegramBotToken`, `TelegramChatId`) и ВКонтакте (`VkEnabled`, `VkBotToken`, `VkChatId`).
 - Тестовые отправки `TestTelegram`, `TestVk` с выводом результата/ошибки API.
-- Смена пароля администратора (`ChangePassword`).
+- Смена пароля администратора (`ChangePassword`): новый пароль должен отличаться от текущего; сбрасывает `MustChangePassword`, меняет `SecurityStamp` и переавторизует сессию. При активном `MustChangePassword` на странице выводится предупреждение.
 - Статистика `wwwroot/uploads` (количество файлов, размер) и безопасная очистка файлов, на которые нет ссылок (`CleanupUnusedUploads`).
 
 ### 4.5. Разделы контента (`/AdminContent/*`)
@@ -113,6 +114,7 @@
 - Файл сохраняется в `wwwroot/uploads/{guid}{ext}`, в БД сразу пишется путь `/uploads/{filename}`.
 - Ответ: JSON `{ ok, path, reload, message }`; ошибки — `400/404` с `{ ok: false, message }`.
 - Старые файлы при замене не удаляются; очистка — только вручную в `/AdminSettings` (`CleanupUnusedUploads`).
+- Клиент `content.js` берёт URL из `data-upload-url` (`/AdminContent/UploadImage`), fallback-адрес в скрипте совпадает — `/AdminContent/UploadImage`.
 
 ## 5. Уведомления владельцу
 
@@ -126,7 +128,8 @@
 
 - **ORM:** EF Core 10. **Провайдеры:** SQLite (`Data Source=weblanding.db`) по умолчанию; PostgreSQL через `DatabaseProvider: "PostgreSQL"` и строку `ConnectionStrings:PostgreSQL`.
 - **10 таблиц:** `SiteSettings`, `StatItems`, `Services`, `GalleryPhotos`, `Advantages`, `Faqs`, `Reviews`, `LeadRequests`, `AdminUsers`, `SocialLinks`. Описание — в `docs/data-model.md`.
-- **Инициализация БД:** `DbInitializer.InitializeAsync` вызывается при старте; для SQLite — `MigrateAsync`, для PostgreSQL — `EnsureCreatedAsync`; затем безопасные доработки схемы, сидирование демо-данных (только для пустых таблиц) и создание администратора из `AdminDefaults`.
+- **Инициализация БД:** `DbInitializer.InitializeAsync` вызывается при старте; для SQLite — `MigrateAsync`, для PostgreSQL — `EnsureCreatedAsync`; затем безопасные доработки схемы, сидирование демо-данных (только для пустых таблиц) и создание администратора из `AdminDefaults:Username` с паролем из `AdminDefaults:Password` (переменная окружения / User Secrets); если пароль не задан, генерируется временный с `MustChangePassword = true` и предупреждением в лог.
+- **Секреты:** в `appsettings.json` и `appsettings.Development.json` пароля администратора нет; для локальной разработки можно использовать User Secrets (`UserSecretsId` в `WebLanding.csproj`). Токены Telegram/ВК по-прежнему хранятся в БД открытым текстом (TD-03).
 - **Кэш лендинга:** `IMemoryCache`, ключ `LandingPageViewModel`, абсолютное время жизни 30 минут, защита от cache stampede через `SemaphoreSlim`; сброс при любом POST в `AdminContentController` и `AdminSettingsController`.
 - **Rate limiting:** `booking` — 3/мин с IP, `login` — 5/мин с IP; при отказе для `/api/*` возвращается JSON, для входа — редирект.
 - **Безопасность HTTP:** HTTPS-редирект, HSTS вне Development, заголовки `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `UseForwardedHeaders` для reverse proxy.

@@ -14,7 +14,8 @@ public static class AdminAuthHelper
             new(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new(ClaimTypes.Name, user.Username),
             new(ClaimTypes.Role, "Admin"),
-            new("SecurityStamp", user.SecurityStamp)
+            new("SecurityStamp", user.SecurityStamp),
+            new("MustChangePassword", user.MustChangePassword ? "true" : "false")
         };
 
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var uploadUrl = (document.currentScript && document.currentScript.dataset.uploadUrl) || '/Admin/UploadImage';
+  var uploadUrl = (document.currentScript && document.currentScript.dataset.uploadUrl) || '/AdminContent/UploadImage';
 
   // Подтверждение удаления: <form data-confirm="Текст вопроса?">
   document.addEventListener('submit', function (event) {
@@ -42,7 +42,7 @@
   });
 
   // Загрузка фото по кнопке «Загрузить»: файл сохраняется в wwwroot/uploads
-  // и путь сразу пишется в базу (см. AdminController.UploadImage).
+  // и путь сразу пишется в базу (см. AdminContentController.UploadImage).
   (function initUploads() {
     var tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
 

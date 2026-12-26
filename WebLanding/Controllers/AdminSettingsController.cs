@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using WebLanding.Data;
@@ -23,6 +24,8 @@ public class AdminSettingsController(
         var stats = imageStorage.GetUploadsStats();
         ViewBag.UploadsCount = stats.Count;
         ViewBag.UploadsSizeMb = stats.SizeMb;
+        ViewBag.MustChangePassword = string.Equals(
+            User.FindFirstValue("MustChangePassword"), "true", StringComparison.Ordinal);
 
         return View(settings);
     }
@@ -126,7 +129,14 @@ public class AdminSettingsController(
             return RedirectToAction(nameof(Index));
         }
 
+        if (string.Equals(input.CurrentPassword, input.NewPassword, StringComparison.Ordinal))
+        {
+            TempData["AdminError"] = "Новый пароль должен отличаться от текущего.";
+            return RedirectToAction(nameof(Index));
+        }
+
         user.Password = input.NewPassword;
+        user.MustChangePassword = false;
         user.SecurityStamp = Guid.NewGuid().ToString("N");
         await db.SaveChangesAsync();
 

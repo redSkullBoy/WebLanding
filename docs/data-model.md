@@ -147,7 +147,7 @@ erDiagram
 Индексы: `IX_LeadRequests_CreatedAtUtc`, `IX_LeadRequests_Status`. В БД `Status` хранится как `int` (`.HasConversion<int>()`).
 
 ### `AdminUser` (`AdminUsers`)
-**Администратор**: `Username` (обяз., ≤ 100, уникальный индекс), `Password` (обяз., ≤ 500, открытый текст), `SecurityStamp` (обяз., ≤ 64, `Guid.NewGuid().ToString("N")`), `CreatedAtUtc`.
+**Администратор**: `Username` (обяз., ≤ 100, уникальный индекс), `Password` (обяз., ≤ 500, открытый текст), `SecurityStamp` (обяз., ≤ 64, `Guid.NewGuid().ToString("N")`), `MustChangePassword` (`bool`; `true` для сгенерированного временного пароля, сбрасывается при смене пароля), `CreatedAtUtc`.
 
 ### `SocialLink` (`SocialLinks`)
 **Социальная ссылка**: `NetworkKey` (по умолчанию `telegram`), `Title`, `Url`, `IsActive`, `SortOrder`.
@@ -161,7 +161,7 @@ erDiagram
 3. **Порядок вывода** — все списки (`StatItems`, `Services`, `GalleryPhotos`, `Advantages`, `Faqs`, `Reviews`, `SocialLinks`) сортируются по `SortOrder` (соцсети — затем по `Id`); уникальность `SortOrder` не требуется.
 4. **`LeadRequest.Service`** — денормализованный снимок названия услуги; переименование или удаление услуги не меняет уже созданные заявки.
 5. **Пути к изображениям** — либо демо-пути `/img/...`, либо `/uploads/{guid}{ext}`. Очистка `wwwroot/uploads` учитывает только пути с префиксом `/uploads/`.
-6. **Пароль администратора** — хранится открытым текстом (осознанное решение, ADR 0007); при смене пароля обновляется `SecurityStamp`, что инвалидирует остальные cookie-сессии.
+6. **Пароль администратора** — хранится открытым текстом (осознанное решение, ADR 0007); при смене пароля обновляется `SecurityStamp`, что инвалидирует остальные cookie-сессии. Пароля по умолчанию в конфигурации нет; временный пароль (генерируется, если `AdminDefaults:Password` не задан) требует смены при первом входе через `MustChangePassword`.
 7. **Время** — в БД заявки хранятся в UTC; отображение и текст уведомлений переводятся в `TimeZoneId` через `IAppTimeService`.
 
 ## 4. Инициализация и обновление схемы
@@ -172,11 +172,11 @@ erDiagram
    - SQLite — `context.Database.MigrateAsync()` (применяется миграция `20261213154619_InitialCreate`);
    - PostgreSQL — `context.Database.EnsureCreatedAsync()` (EF-миграции не применяются).
 2. **Доработки существующей схемы (идемпотентно):**
-   - `EnsureSecurityStampAndIndexesAsync` — добавляет колонку `SecurityStamp` (если нет), создаёт индексы `IX_LeadRequests_CreatedAtUtc` и `IX_LeadRequests_Status`, заполняет пустые `SecurityStamp`;
+   - `EnsureSecurityStampAndIndexesAsync` — добавляет колонки `SecurityStamp` и `MustChangePassword` (если нет), создаёт индексы `IX_LeadRequests_CreatedAtUtc` и `IX_LeadRequests_Status`, заполняет пустые `SecurityStamp`;
    - `MergeHeroTitleColumnsAsync`, `MergeServicesTitleColumnsAsync`, `MergeAboutColumnsAsync`, `MergeGalleryTitleColumnsAsync` — для SQLite объединяют устаревшие колонки (`HeroTitleMuted`, `HeroTitleEnding`, `ServicesTitleMuted`, `AboutTitleMuted`, `AboutLead`, `GalleryTitleMuted`) в актуальные поля и удаляют старые;
    - `EnsurePostgreSqlMergedColumnsAsync` — аналогичное объединение устаревших колонок для PostgreSQL через `information_schema.columns`.
 3. **Сидирование (только если таблица пуста):**
-   - `SeedAdminUserAsync` — создаёт администратора из `AdminDefaults:Username` (по умолчанию `admin`) и `AdminDefaults:Password`; если пароль не задан, генерирует случайный, логирует его и сохраняет;
+   - `SeedAdminUserAsync` — создаёт администратора из `AdminDefaults:Username` (по умолчанию `admin`) и `AdminDefaults:Password` (переменная окружения/User Secrets, в `appsettings*.json` пароля нет); если пароль не задан, генерирует случайный временный, ставит `MustChangePassword = true`, логирует пароль и сохраняет;
    - `SeedSiteSettingsAsync` — демо-настройки «АВГ Сервис»;
    - `SeedStatsAsync`, `SeedServicesAsync`, `SeedGalleryAsync`, `SeedAdvantagesAsync`, `SeedFaqsAsync`, `SeedReviewsAsync` — демо-контент;
    - `EnsureSocialLinksTableAsync` — создаёт таблицу `SocialLinks`, если её нет (SQLite/PostgreSQL);

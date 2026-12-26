@@ -58,9 +58,9 @@ flowchart LR
   - `Privacy()` — рендерит `Views/Home/Privacy.cshtml` с настройками сайта (тоже через кэш).
   - `Error(int? statusCode)` — русскоязычная страница ошибки: `statusCode` из `UseStatusCodePagesWithReExecute` (404 и др.) или 500 по умолчанию; `ErrorViewModel.StatusCode` управляет текстом/кодом, `Views/Shared/Error.cshtml` подключает `landing.css` и использует `Layout = null`.
 - **`AccountController`**
-  - `Login` (GET/POST), `Logout` (POST). Вход сверяет логин и пароль с `AdminUsers` (открытый текст, см. ADR 0007), создаёт cookie через `AdminAuthHelper.SignInAdminAsync`; поддерживает локальный `ReturnUrl` и `RememberMe`. POST входа ограничен политикой `login`.
+  - `Login` (GET/POST), `Logout` (POST). Вход сверяет логин и пароль с `AdminUsers` (открытый текст, см. ADR 0007), создаёт cookie через `AdminAuthHelper.SignInAdminAsync`; поддерживает локальный `ReturnUrl` и `RememberMe`. При `MustChangePassword = true` после входа перенаправляет на `/AdminSettings` (до смены пароля остальные разделы админки недоступны). POST входа ограничен политикой `login`.
 - **`AdminController`** — `[Authorize]`, только `GET`-редиректы совместимости: `Index → AdminLeads/Index`, `Settings → AdminSettings/Index`, `Content → AdminContent/Brand`.
-- **`AdminBaseController`** — абстрактный `[Authorize]`-контроллер: в `OnActionExecuted` сбрасывает кэш лендинга при любом `POST`, если `InvalidateLandingCacheOnPost = true` (по умолчанию); `AdminLeadsController` переопределяет в `false`. Также содержит `SetFirstModelError`.
+- **`AdminBaseController`** — абстрактный `[Authorize]`-контроллер: в `OnActionExecuting` при claim `MustChangePassword = "true"` перенаправляет любой раздел, кроме `AdminSettings`, на `/AdminSettings` с `TempData["AdminError"]`; в `OnActionExecuted` сбрасывает кэш лендинга при любом `POST`, если `InvalidateLandingCacheOnPost = true` (по умолчанию); `AdminLeadsController` переопределяет в `false`. Также содержит `SetFirstModelError`.
 - **`AdminLeadsController`** — `/AdminLeads`: список/фильтр/пагинация, смена статуса, удаление.
 - **`AdminSettingsController`** — `/AdminSettings`: уведомления Telegram/ВК, тестовые отправки, смена пароля, статистика и очистка загрузок.
 - **`AdminContentController`** — `/AdminContent/*`: 10 разделов контента и `UploadImage`.
@@ -80,7 +80,7 @@ flowchart LR
 | Named HttpClient | `"TelegramBot"`, `"VkBot"` | Таймаут 10 с каждый |
 | Scoped | `AppDbContext` | EF Core, провайдер по `DatabaseProvider` |
 
-`AdminAuthHelper` — статический helper для создания claims и cookie-сессии.
+`AdminAuthHelper` — статический helper для создания claims (включая `MustChangePassword`) и cookie-сессии.
 
 ## 4. Потоки
 
@@ -174,9 +174,9 @@ sequenceDiagram
 | Механизм | Реализация |
 | --- | --- |
 | Аутентификация | Cookie `CookieAuthenticationDefaults`, срок 7 дней, `SlidingExpiration`, `HttpOnly`, `SameSite=Lax`, `SecurePolicy=SameAsRequest` |
-| Claims | `NameIdentifier` (Id), `Name` (Username), `Role=Admin`, `SecurityStamp` |
+| Claims | `NameIdentifier` (Id), `Name` (Username), `Role=Admin`, `SecurityStamp`, `MustChangePassword` |
 | Проверка сессии | `OnValidatePrincipal` сверяет `SecurityStamp` из cookie с БД; при несовпадении отклоняет principal и выполняет `SignOutAsync` |
-| Смена пароля | `AdminSettings/ChangePassword` обновляет `Password` и генерирует новый `SecurityStamp`, затем переавторизует текущую сессию |
+| Смена пароля | `AdminSettings/ChangePassword` проверяет текущий пароль, требует отличия нового от текущего, обновляет `Password`, сбрасывает `MustChangePassword`, генерирует новый `SecurityStamp` и переавторизует текущую сессию |
 | Rate limiting | `booking` — 3/мин с IP (`/api/*` → `429` JSON); `login` — 5/мин с IP (`/Account/Login` → редирект с `rateLimited=1`) |
 | CSRF | `[ValidateAntiForgeryToken]` на всех POST-действиях (формы, Fetch с токеном из формы) |
 | Honeypot | Скрытое поле `Website` в форме записи; при заполнении заявка не создаётся |
@@ -185,7 +185,7 @@ sequenceDiagram
 | HTTPS | `UseHttpsRedirection`, `UseHsts` вне Development |
 | Страницы ошибок | `UseStatusCodePagesWithReExecute("/Home/Error", "?statusCode={0}")` (404 и др.), `UseExceptionHandler("/Home/Error")` вне Development; отдельный русскоязычный `Error.cshtml` (`Layout = null`, `landing.css`) |
 | Загрузки | Проверка расширения, размера и magic bytes; случайное GUID-имя; файлы в `wwwroot/uploads` |
-| Пароли и токены | Пароль администратора и токены ботов хранятся в БД открытым текстом; в UI токены маскируются CSS-классом `is-masked` с кнопкой «Показать/Скрыть». Риски — в `tech-debt.md`, решение по паролю — ADR 0007 |
+| Пароли и токены | Пароль администратора и токены ботов хранятся в БД открытым текстом (решение по паролю — ADR 0007); пароля по умолчанию в `appsettings*.json` нет — `AdminDefaults:Password` передаётся через `AdminDefaults__Password`/User Secrets или генерируется временный с `MustChangePassword = true` и блокировкой остальных разделов до смены. В UI токены маскируются CSS-классом `is-masked` с кнопкой «Показать/Скрыть». Риски токенов — в `tech-debt.md` (TD-03) |
 
 ## 6. Клиентские скрипты
 
@@ -202,7 +202,7 @@ sequenceDiagram
 - Подтверждение удаления для форм с `data-confirm`.
 - Показ/скрытие полей приоритетной услуги по `[data-featured-toggle]` (`[data-featured-fields]`).
 - Показ/скрытие паролей и токенов по `[data-toggle-password]`.
-- AJAX-загрузка изображений по `.upload-box` (URL из `data-upload-url` в `_AdminLayout.cshtml`, fallback `/Admin/UploadImage` — устаревший, см. `tech-debt.md`).
+- AJAX-загрузка изображений по `.upload-box` (URL из `data-upload-url` в `_AdminLayout.cshtml`, fallback `/AdminContent/UploadImage`).
 - Выпадающее меню «Контент сайта» (`[data-admin-dropdown]`): клик, закрытие вне меню и по Escape.
 - Защита от потери правок: `input`/`change` в формах `.admin-main` (кроме `[data-upload-file]`) помечают форму изменённой; `beforeunload` предупреждает, успешный `submit` снимает пометку.
 - Восстановление прокрутки после POST (`sessionStorage` `wl-admin-scroll:{path}`), фиксированные плашки `TempData` (`.admin-flash`).
@@ -212,7 +212,7 @@ sequenceDiagram
 
 - `DatabaseProvider` — `Sqlite` (по умолчанию) или `PostgreSQL`.
 - `ConnectionStrings:Sqlite` / `ConnectionStrings:PostgreSQL`.
-- `AdminDefaults:Username` / `AdminDefaults:Password` — только для первичного создания администратора.
+- `AdminDefaults:Username` / `AdminDefaults:Password` — только для первичного создания администратора; пароль в `appsettings*.json` не хранится (переменная окружения `AdminDefaults__Password` / User Secrets с `UserSecretsId` в `WebLanding.csproj`), если не задан — генерируется временный с `MustChangePassword = true`.
 - `TimeZoneId` — идентификатор часового пояса для отображения времени заявок.
 - `Logging` — стандартные уровни логирования ASP.NET Core.
 
