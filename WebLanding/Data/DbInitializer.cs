@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
 using WebLanding.Models;
+using WebLanding.Services;
 
 namespace WebLanding.Data;
 
@@ -14,6 +15,7 @@ public static class DbInitializer
         var context = serviceProvider.GetRequiredService<AppDbContext>();
         var configuration = serviceProvider.GetRequiredService<IConfiguration>();
         var logger = serviceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("DbInitializer");
+        var tokenProtector = serviceProvider.GetRequiredService<ITokenProtector>();
 
         if (context.Database.IsSqlite())
             await context.Database.MigrateAsync();
@@ -26,8 +28,10 @@ public static class DbInitializer
         await MergeAboutColumnsAsync(context);
         await MergeGalleryTitleColumnsAsync(context);
         await EnsurePostgreSqlMergedColumnsAsync(context);
+        await EnsurePostgreSqlTokenColumnsAsync(context);
         await SeedAdminUserAsync(context, configuration, logger);
         await SeedSiteSettingsAsync(context);
+        await EncryptLegacyBotTokensAsync(context, tokenProtector, logger);
         await SeedStatsAsync(context);
         await SeedServicesAsync(context);
         await SeedGalleryAsync(context);
@@ -70,6 +74,38 @@ public static class DbInitializer
 
         if (generated)
             logger.LogWarning("AdminDefaults:Password не задан. Сгенерирован временный пароль для '{Username}': {Password}. При первом входе потребуется сменить пароль.", username, password);
+    }
+
+    /// <summary>
+    /// Шифрует токены ботов, сохранённые ранее открытым текстом (без префикса Data Protection).
+    /// </summary>
+    private static async Task EncryptLegacyBotTokensAsync(AppDbContext context, ITokenProtector tokenProtector, ILogger logger)
+    {
+        var settings = await context.SiteSettings.FirstOrDefaultAsync();
+        if (settings is null)
+            return;
+
+        var changed = false;
+
+        var telegramToken = settings.TelegramBotToken?.Trim();
+        if (!string.IsNullOrWhiteSpace(telegramToken) && !tokenProtector.IsProtected(telegramToken))
+        {
+            settings.TelegramBotToken = tokenProtector.Protect(telegramToken);
+            changed = true;
+        }
+
+        var vkToken = settings.VkBotToken?.Trim();
+        if (!string.IsNullOrWhiteSpace(vkToken) && !tokenProtector.IsProtected(vkToken))
+        {
+            settings.VkBotToken = tokenProtector.Protect(vkToken);
+            changed = true;
+        }
+
+        if (!changed)
+            return;
+
+        await context.SaveChangesAsync();
+        logger.LogInformation("Открытые токены ботов в SiteSettings зашифрованы через Data Protection.");
     }
 
     private static async Task SeedSiteSettingsAsync(AppDbContext context)
@@ -671,6 +707,18 @@ public static class DbInitializer
                 u.SecurityStamp = Guid.NewGuid().ToString("N");
             await context.SaveChangesAsync();
         }
+    }
+
+    /// <summary>
+    /// Для PostgreSQL увеличивает колонки токенов под зашифрованные значения Data Protection.
+    /// </summary>
+    private static async Task EnsurePostgreSqlTokenColumnsAsync(AppDbContext context)
+    {
+        if (!context.Database.IsNpgsql())
+            return;
+
+        await context.Database.ExecuteSqlRawAsync("""ALTER TABLE "SiteSettings" ALTER COLUMN "TelegramBotToken" TYPE character varying(2000);""");
+        await context.Database.ExecuteSqlRawAsync("""ALTER TABLE "SiteSettings" ALTER COLUMN "VkBotToken" TYPE character varying(2000);""");
     }
 
     /// <summary>

@@ -663,7 +663,7 @@ namespace WebLanding.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("TelegramBotToken")
-                        .HasMaxLength(250)
+                        .HasMaxLength(2000)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("TelegramChatId")
@@ -674,7 +674,7 @@ namespace WebLanding.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("VkBotToken")
-                        .HasMaxLength(300)
+                        .HasMaxLength(2000)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("VkChatId")

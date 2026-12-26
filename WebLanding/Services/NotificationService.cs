@@ -12,6 +12,7 @@ public class NotificationService(
     AppDbContext db,
     ITelegramNotificationService telegramService,
     IVkNotificationService vkService,
+    ITokenProtector tokenProtector,
     IAppTimeService appTime) : INotificationService
 {
     public async Task<NotificationResult> NotifyNewLeadAsync(LeadRequest lead, CancellationToken cancellationToken = default)
@@ -21,25 +22,27 @@ public class NotificationService(
             return new NotificationResult(true);
 
         var message = BuildMessage(lead, settings, appTime);
+        var telegramToken = tokenProtector.Unprotect(settings.TelegramBotToken);
+        var vkToken = tokenProtector.Unprotect(settings.VkBotToken);
         var tasks = new List<Task<NotificationResult>>();
 
         if (settings.TelegramEnabled &&
-            !string.IsNullOrWhiteSpace(settings.TelegramBotToken) &&
+            !string.IsNullOrWhiteSpace(telegramToken) &&
             !string.IsNullOrWhiteSpace(settings.TelegramChatId))
         {
             tasks.Add(telegramService.SendMessageAsync(
-                settings.TelegramBotToken,
+                telegramToken,
                 settings.TelegramChatId,
                 message,
                 cancellationToken));
         }
 
         if (settings.VkEnabled &&
-            !string.IsNullOrWhiteSpace(settings.VkBotToken) &&
+            !string.IsNullOrWhiteSpace(vkToken) &&
             !string.IsNullOrWhiteSpace(settings.VkChatId))
         {
             tasks.Add(vkService.SendMessageAsync(
-                settings.VkBotToken,
+                vkToken,
                 settings.VkChatId,
                 message,
                 cancellationToken));

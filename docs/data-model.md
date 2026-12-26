@@ -103,14 +103,14 @@ erDiagram
 | Раздел «Отзывы» и рейтинг | `ReviewsEyebrow`, `ReviewsToplineNote`, `ReviewsTitle`, `ReviewsTitleMuted`, `ReviewsSubtitle`, `RatingScore`, `RatingSummaryText`, `RatingSourceText`, `ExternalReviewsUrl`, `ReviewsBottomNote`, `ReviewsBottomLinkText` |
 | Контакты и CTA | `CtaEyebrow`, `CtaTitle`, `CtaDescription`, `CtaButtonText`, `CtaOrbitCaption`, `Address`, `AddressShort`, `MapUrl`, `WorkingHours`, `Phone`, `PhoneRaw`, `WebsiteText`, `WebsiteUrl`, `ContactBookButtonText` |
 | Модальная форма записи | `ModalKicker`, `ModalTitle`, `ModalTitleMuted`, `ModalDescription`, `ExtraFieldLabel`, `ExtraFieldPlaceholder`, `ModalSuccessTitle`, `ModalSuccessMessage` |
-| Уведомления Telegram | `TelegramEnabled`, `TelegramBotToken`, `TelegramChatId` |
-| Уведомления ВКонтакте | `VkEnabled`, `VkBotToken`, `VkChatId` |
+| Уведомления Telegram | `TelegramEnabled`, `TelegramBotToken` (≤ 2000, шифруется `dp:v1:`), `TelegramChatId` |
+| Уведомления ВКонтакте | `VkEnabled`, `VkBotToken` (≤ 2000, шифруется `dp:v1:`), `VkChatId` |
 
 Примечания:
 - `AboutTagsRaw` хранит теги одной строкой через `|`; `HomeController` разбивает её в `AboutTags`.
 - `Phone` — отображаемый телефон, `PhoneRaw` — значение для `tel:`.
 - `AboutDescription` сохраняет переносы строк.
-- Токены и пароли не шифруются (см. `tech-debt.md`).
+- Пароль администратора хранится открытым текстом (ADR 0007); токены ботов шифруются ASP.NET Core Data Protection (`ITokenProtector`, префикс `dp:v1:`), поэтому колонки увеличены до 2000 символов; устаревшие открытые значения шифруются `DbInitializer` при старте.
 
 ### `StatItem` (`StatItems`)
 Показатель полосы статистики под Hero: `Value` (обяз., ≤ 50), `ValueSuffix` (≤ 30), `Label` (обяз., ≤ 150), `SortOrder`.
@@ -169,15 +169,17 @@ erDiagram
 `DbInitializer.InitializeAsync` вызывается при старте приложения в отдельном scope:
 
 1. **Создание/обновление схемы:**
-   - SQLite — `context.Database.MigrateAsync()` (применяется миграция `20261213154619_InitialCreate`);
+   - SQLite — `context.Database.MigrateAsync()` (применяет миграции, включая `InitialCreate`, `AddAdminMustChangePassword`, `ExpandBotTokenColumns`);
    - PostgreSQL — `context.Database.EnsureCreatedAsync()` (EF-миграции не применяются).
 2. **Доработки существующей схемы (идемпотентно):**
    - `EnsureSecurityStampAndIndexesAsync` — добавляет колонки `SecurityStamp` и `MustChangePassword` (если нет), создаёт индексы `IX_LeadRequests_CreatedAtUtc` и `IX_LeadRequests_Status`, заполняет пустые `SecurityStamp`;
    - `MergeHeroTitleColumnsAsync`, `MergeServicesTitleColumnsAsync`, `MergeAboutColumnsAsync`, `MergeGalleryTitleColumnsAsync` — для SQLite объединяют устаревшие колонки (`HeroTitleMuted`, `HeroTitleEnding`, `ServicesTitleMuted`, `AboutTitleMuted`, `AboutLead`, `GalleryTitleMuted`) в актуальные поля и удаляют старые;
-   - `EnsurePostgreSqlMergedColumnsAsync` — аналогичное объединение устаревших колонок для PostgreSQL через `information_schema.columns`.
+   - `EnsurePostgreSqlMergedColumnsAsync` — аналогичное объединение устаревших колонок для PostgreSQL через `information_schema.columns`;
+   - `EnsurePostgreSqlTokenColumnsAsync` — для PostgreSQL расширяет колонки `TelegramBotToken`/`VkBotToken` до `varchar(2000)` под зашифрованные значения.
 3. **Сидирование (только если таблица пуста):**
    - `SeedAdminUserAsync` — создаёт администратора из `AdminDefaults:Username` (по умолчанию `admin`) и `AdminDefaults:Password` (переменная окружения/User Secrets, в `appsettings*.json` пароля нет); если пароль не задан, генерирует случайный временный, ставит `MustChangePassword = true`, логирует пароль и сохраняет;
    - `SeedSiteSettingsAsync` — демо-настройки «АВГ Сервис»;
+   - `EncryptLegacyBotTokensAsync` — шифрует открытые токены `TelegramBotToken`/`VkBotToken` через `ITokenProtector` (значения с префиксом `dp:v1:` пропускаются);
    - `SeedStatsAsync`, `SeedServicesAsync`, `SeedGalleryAsync`, `SeedAdvantagesAsync`, `SeedFaqsAsync`, `SeedReviewsAsync` — демо-контент;
    - `EnsureSocialLinksTableAsync` — создаёт таблицу `SocialLinks`, если её нет (SQLite/PostgreSQL);
    - `SeedSocialLinksAsync` — три неактивные ссылки: Telegram, ВКонтакте, MAX.

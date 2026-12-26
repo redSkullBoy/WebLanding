@@ -62,17 +62,17 @@
 
 | Метод | Маршрут | Назначение |
 | --- | --- | --- |
-| `GET` | `/AdminSettings` (`Index`) | Модель `SiteSettings` + `ViewBag.UploadsCount`, `ViewBag.UploadsSizeMb` (статистика `wwwroot/uploads`), `ViewBag.MustChangePassword` (предупреждение о временном пароле) |
-| `POST` | `/AdminSettings` (`Index`) | Сохраняет **только** поля уведомлений: `TelegramEnabled`, `TelegramBotToken`, `TelegramChatId`, `VkEnabled`, `VkBotToken`, `VkChatId` (значения обрезаются `Trim()`). Остальные поля `SiteSettings` из этой формы не обновляются |
-| `POST` | `/AdminSettings/TestTelegram` | Синхронная тестовая отправка через `ITelegramNotificationService`; проверяет наличие токена и chat id, пишет `TempData["AdminMessage"]` / `AdminError` с результатом API |
-| `POST` | `/AdminSettings/TestVk` | Синхронная тестовая отправка через `IVkNotificationService`; аналогично |
+| `GET` | `/AdminSettings` (`Index`) | Модель `SiteSettings` + `ViewBag.UploadsCount`, `ViewBag.UploadsSizeMb` (статистика `wwwroot/uploads`), `ViewBag.MustChangePassword` (предупреждение о временном пароле), `ViewBag.HasTelegramToken`/`TelegramTokenStored`/`TelegramTokenError` и аналогичные для ВК; поля токенов обнуляются перед передачей в представление, в HTML выводятся только статусы |
+| `POST` | `/AdminSettings` (`Index`) | Параметры `SiteSettings input`, `clearTelegramToken`, `clearVkToken`. Сохраняет **только** поля уведомлений: `TelegramEnabled`, `TelegramBotToken`, `TelegramChatId`, `VkEnabled`, `VkBotToken`, `VkChatId` (значения обрезаются `Trim()`). Пустое поле токена сохраняет текущее значение, непустое (до 500 символов) шифруется через `ITokenProtector`, чекбокс очистки удаляет токен; остальные поля `SiteSettings` формой не обновляются |
+| `POST` | `/AdminSettings/TestTelegram` | Синхронная тестовая отправка через `ITelegramNotificationService`; расшифровывает токен через `ITokenProtector`, проверяет наличие токена и chat id, пишет `TempData["AdminMessage"]` / `AdminError` с результатом API |
+| `POST` | `/AdminSettings/TestVk` | Синхронная тестовая отправка через `IVkNotificationService`; также расшифровывает токен и проверяет параметры |
 | `POST` | `/AdminSettings/ChangePassword` | `ChangePasswordViewModel`: `CurrentPassword`, `NewPassword` (мин. 8), `ConfirmPassword`; проверяет текущий пароль, требует отличия нового от текущего, обновляет `Password`, сбрасывает `MustChangePassword`, генерирует новый `SecurityStamp` и переавторизует текущую сессию |
 | `POST` | `/AdminSettings/CleanupUnusedUploads` | `IImageStorageService.CleanupUnusedUploadsAsync()`; удаляет из `wwwroot/uploads` файлы, на которые нет ссылок в БД; результат в `TempData["AdminMessage"]` |
 
 Все POST защищены CSRF-токеном. Любой POST в этом контроллере сбрасывает кэш лендинга.
 
 UI-детали:
-- Поля токенов (`TelegramBotToken`, `VkBotToken`) рендерятся как `type="text"` с классом `is-masked` (визуальное сокрытие) и кнопкой «Показать/Скрыть» (`content.js`, `data-toggle-password` + `data-token-input`).
+- Поля токенов (`TelegramBotToken`, `VkBotToken`) рендерятся пустыми (`type="text"` с классом `is-masked` для вводимого значения и кнопкой «Показать/Скрыть»); сохранённые токены в HTML не выводятся. Под полем выводится `.token-status` («Токен сохранён в зашифрованном виде…», «Токен не задан.» или ошибка расшифровки), а при наличии сохранённого токена — чекбокс `clearTelegramToken`/`clearVkToken` для очистки.
 - Парольные поля смены пароля — `type="password"` с `minlength="8"`.
 - Форма очистки загрузок имеет `data-confirm`.
 - При `ViewBag.MustChangePassword == true` выводится предупреждение `.alert-danger`: остальные разделы админки недоступны до смены временного пароля.
@@ -132,7 +132,7 @@ UI-детали:
 - **Подтверждение удаления:** формы с `data-confirm` спрашивают подтверждение через `window.confirm`.
 - **Связь label/input и ограничения длины:** поля разделов контента и загрузки файлов связаны через `for`/`id`; у текстовых полей задан `maxlength` по ограничениям моделей.
 - **Приоритетная услуга:** переключатель `[data-featured-toggle]` показывает/скрывает блок `[data-featured-fields]` внутри `.content-item`.
-- **Пароли/токены:** клик по `[data-toggle-password]` переключает `input.type` (`password`↔`text`), а для `[data-token-input]` — класс `is-masked`.
+- **Пароли/токены:** клик по `[data-toggle-password]` переключает `input.type` (`password`↔`text`), а для `[data-token-input]` — класс `is-masked` (управляет видимостью вновь вводимого токена; сохранённые токены в HTML не выводятся).
 - **Смена пароля:** `content.js` проверяет совпадение `NewPassword` и `ConfirmPassword` (`setCustomValidity`) до отправки формы.
 - **Загрузка:** для каждого `.upload-box` кнопка `[data-upload-button]` отправляет `FormData` на `uploadUrl` (из `data-upload-url`), показывает статус, обновляет `[data-upload-preview]` или перезагружает страницу при `reload` (перед перезагрузкой сохраняется позиция прокрутки).
 - **Меню «Контент сайта»:** открытие/закрытие по клику, закрытие по клику вне меню и по Escape, синхронизация `aria-expanded` и `hidden`.

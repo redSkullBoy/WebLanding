@@ -62,7 +62,7 @@ flowchart LR
 - **`AdminController`** — `[Authorize]`, только `GET`-редиректы совместимости: `Index → AdminLeads/Index`, `Settings → AdminSettings/Index`, `Content → AdminContent/Brand`.
 - **`AdminBaseController`** — абстрактный `[Authorize]`-контроллер: в `OnActionExecuting` при claim `MustChangePassword = "true"` перенаправляет любой раздел, кроме `AdminSettings`, на `/AdminSettings` с `TempData["AdminError"]`; в `OnActionExecuted` сбрасывает кэш лендинга при любом `POST`, если `InvalidateLandingCacheOnPost = true` (по умолчанию); `AdminLeadsController` переопределяет в `false`. Также содержит `SetFirstModelError`.
 - **`AdminLeadsController`** — `/AdminLeads`: список/фильтр/пагинация, смена статуса, удаление.
-- **`AdminSettingsController`** — `/AdminSettings`: уведомления Telegram/ВК, тестовые отправки, смена пароля, статистика и очистка загрузок.
+- **`AdminSettingsController`** — `/AdminSettings`: уведомления Telegram/ВК (токены шифруются и не выводятся в HTML), тестовые отправки, смена пароля, статистика и очистка загрузок.
 - **`AdminContentController`** — `/AdminContent/*`: 10 разделов контента и `UploadImage`.
 
 ### 3.2. Сервисы (DI в `Program.cs`)
@@ -71,6 +71,7 @@ flowchart LR
 | --- | --- | --- |
 | Singleton | `IAppTimeService` / `AppTimeService` | Перевод UTC в часовой пояс `TimeZoneId` (fallback: `Europe/Moscow`, `Russian Standard Time`, фиксированный UTC+3) |
 | Singleton | `ILandingCacheService` / `LandingCacheService` | Кэш `LandingPageViewModel` в `IMemoryCache` |
+| Singleton | `ITokenProtector` / `TokenProtector` | Шифрование/расшифровка токенов ботов (ASP.NET Core Data Protection, префикс `dp:v1:`) |
 | Singleton | `NotificationBackgroundQueue` | Ограниченный `Channel<LeadRequest>` (500, `DropOldest`, один читатель) |
 | HostedService | `NotificationBackgroundService` | Чтение очереди, вызов `INotificationService`; до 2 попыток с паузой 2 с при неуспешном `NotificationResult` или исключении |
 | Scoped | `IImageStorageService` / `ImageStorageService` | Валидация, сохранение, статистика и очистка изображений в `wwwroot/uploads` |
@@ -185,7 +186,7 @@ sequenceDiagram
 | HTTPS | `UseHttpsRedirection`, `UseHsts` вне Development |
 | Страницы ошибок | `UseStatusCodePagesWithReExecute("/Home/Error", "?statusCode={0}")` (404 и др.), `UseExceptionHandler("/Home/Error")` вне Development; отдельный русскоязычный `Error.cshtml` (`Layout = null`, `landing.css`) |
 | Загрузки | Проверка расширения, размера и magic bytes; случайное GUID-имя; файлы в `wwwroot/uploads` |
-| Пароли и токены | Пароль администратора и токены ботов хранятся в БД открытым текстом (решение по паролю — ADR 0007); пароля по умолчанию в `appsettings*.json` нет — `AdminDefaults:Password` передаётся через `AdminDefaults__Password`/User Secrets или генерируется временный с `MustChangePassword = true` и блокировкой остальных разделов до смены. В UI токены маскируются CSS-классом `is-masked` с кнопкой «Показать/Скрыть». Риски токенов — в `tech-debt.md` (TD-03) |
+| Пароли и токены | Пароль администратора хранится в БД открытым текстом (решение — ADR 0007); пароля по умолчанию в `appsettings*.json` нет — `AdminDefaults:Password` передаётся через `AdminDefaults__Password`/User Secrets или генерируется временный с `MustChangePassword = true` и блокировкой остальных разделов до смены. Токены Telegram/ВК шифруются ASP.NET Core Data Protection (`ITokenProtector`, `dp:v1:`), не возвращаются в HTML настроек и расшифровываются перед отправкой; HTTP-логи клиента `TelegramBot` отключены, токен маскируется в сообщениях об ошибках; ключи — стандартный key ring или `DataProtection:KeysPath` (ADR 0008, `operations.md`) |
 
 ## 6. Клиентские скрипты
 
@@ -206,13 +207,14 @@ sequenceDiagram
 - Выпадающее меню «Контент сайта» (`[data-admin-dropdown]`): клик, закрытие вне меню и по Escape.
 - Защита от потери правок: `input`/`change` в формах `.admin-main` (кроме `[data-upload-file]`) помечают форму изменённой; `beforeunload` предупреждает, успешный `submit` снимает пометку.
 - Восстановление прокрутки после POST (`sessionStorage` `wl-admin-scroll:{path}`), фиксированные плашки `TempData` (`.admin-flash`).
-- Проверка совпадения `NewPassword`/`ConfirmPassword` на клиенте.
+- Проверка совпадения `NewPassword`/`ConfirmPassword` на клиенте; показ/скрытие нового значения в полях пароля и токенов (`is-masked` для `[data-token-input]`).
 
 ## 7. Конфигурация времени выполнения
 
 - `DatabaseProvider` — `Sqlite` (по умолчанию) или `PostgreSQL`.
 - `ConnectionStrings:Sqlite` / `ConnectionStrings:PostgreSQL`.
 - `AdminDefaults:Username` / `AdminDefaults:Password` — только для первичного создания администратора; пароль в `appsettings*.json` не хранится (переменная окружения `AdminDefaults__Password` / User Secrets с `UserSecretsId` в `WebLanding.csproj`), если не задан — генерируется временный с `MustChangePassword = true`.
+- `DataProtection:KeysPath` — необязательный каталог key ring ASP.NET Core Data Protection для шифрования токенов ботов; по умолчанию используется ключевое хранилище профиля пользователя.
 - `TimeZoneId` — идентификатор часового пояса для отображения времени заявок.
 - `Logging` — стандартные уровни логирования ASP.NET Core.
 
@@ -220,5 +222,5 @@ sequenceDiagram
 
 ## 8. Связанные решения и долги
 
-- ADR: `adr/0001`–`adr/0007`.
+- ADR: `adr/0001`–`adr/0008`.
 - Известные расхождения и риски: `tech-debt.md`.

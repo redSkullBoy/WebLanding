@@ -52,17 +52,18 @@ dotnet run --project WebLanding
 | `AdminDefaults:Username` | `admin` | Логин создаваемого администратора (только при первом сидировании) |
 | `AdminDefaults:Password` | не задан | Пароль создаваемого администратора; в `appsettings*.json` отсутствует, задаётся через `AdminDefaults__Password` или User Secrets (только при первом сидировании); если не задан — генерируется временный с `MustChangePassword = true` |
 | `TimeZoneId` | `Europe/Moscow` | Часовой пояс отображения времени заявок; при ненайденном ID используются `Europe/Moscow`, `Russian Standard Time`, затем фиксированный UTC+3 |
+| `DataProtection:KeysPath` | не задан | Каталог хранения ключей ASP.NET Core Data Protection (шифрование токенов ботов); пусто — стандартный key ring в профиле пользователя (`%LOCALAPPDATA%\ASP.NET\DataProtection-Keys` / `~/.aspnet/DataProtection-Keys`); для production задавать постоянный каталог/том и бэкапить |
 | `Logging:LogLevel:*` | `Default=Information`, `Microsoft.AspNetCore=Warning` | Уровни логирования |
 | `AllowedHosts` | `*` | Стандартная настройка ASP.NET Core |
 
-Провайдер выбирается в `Program.cs`: при `PostgreSQL` используется `UseNpgsql`, иначе `UseSqlite`. Пароль администратора в репозитории не хранится (переменная окружения/User Secrets или временный сгенерированный); токены ботов по-прежнему хранятся в БД открытым текстом — см. `tech-debt.md` (TD-03).
+Провайдер выбирается в `Program.cs`: при `PostgreSQL` используется `UseNpgsql`, иначе `UseSqlite`. Пароль администратора в репозитории не хранится (переменная окружения/User Secrets или временный сгенерированный); токены ботов хранятся в БД зашифрованными через ASP.NET Core Data Protection (`ITokenProtector`, префикс `dp:v1:`), ключи — стандартный key ring или `DataProtection:KeysPath` (см. ADR 0008).
 
 ## 4. База данных
 
 ### 4.1. Инициализация при старте
 
-- **SQLite:** `Database.MigrateAsync()` применяет EF-миграции (создаёт 10 таблиц и индексы, последующие миграции обновляют схему; `20261226142624_AddAdminMustChangePassword` добавляет колонку `MustChangePassword`); затем `DbInitializer` выполняет идемпотентные доработки (`EnsureSecurityStampAndIndexesAsync`, объединение устаревших колонок `SiteSettings`) и сидирование.
-- **PostgreSQL:** `Database.EnsureCreatedAsync()` создаёт схему по текущей модели; EF-миграции не применяются; доработки колонок (`SecurityStamp`, `MustChangePassword`), индексов и таблицы `SocialLinks` выполняются SQL-командами в `DbInitializer`.
+- **SQLite:** `Database.MigrateAsync()` применяет EF-миграции (создаёт 10 таблиц и индексы, последующие миграции обновляют схему и снапшот модели: `AddAdminMustChangePassword`, `ExpandBotTokenColumns` — увеличение длины колонок токенов в модели, для SQLite схема остаётся `TEXT`); затем `DbInitializer` выполняет идемпотентные доработки (`EnsureSecurityStampAndIndexesAsync`, объединение устаревших колонок `SiteSettings`), сидирование и `EncryptLegacyBotTokensAsync` (шифрует устаревшие открытые токены ботов).
+- **PostgreSQL:** `Database.EnsureCreatedAsync()` создаёт схему по текущей модели (включая `varchar(2000)` для токенов); EF-миграции не применяются; доработки колонок (`SecurityStamp`, `MustChangePassword`, длин токенов `TelegramBotToken`/`VkBotToken` до `varchar(2000)`), индексов и таблицы `SocialLinks`, а также шифрование legacy-токенов выполняются в `DbInitializer`.
 
 Файл SQLite `*.db` (а также `-shm`, `-wal`, `*.sqlite`, `*.sqlite3`) исключён из Git в корневом `.gitignore`.
 
@@ -86,13 +87,14 @@ dotnet tool restore
 dotnet ef migrations add <Name> --project WebLanding
 ```
 
-После этого миграция применится автоматически при следующем старте SQLite-версии. Для PostgreSQL соответствующее изменение схемы нужно продублировать в `DbInitializer` (как это сделано для `SecurityStamp`, `MustChangePassword`, индексов и объединённых колонок).
+После этого миграция применится автоматически при следующем старте SQLite-версии. Для PostgreSQL соответствующее изменение схемы нужно продублировать в `DbInitializer` (как это сделано для `SecurityStamp`, `MustChangePassword`, индексов, объединённых колонок и длины колонок токенов `ExpandBotTokenColumns`/`EnsurePostgreSqlTokenColumnsAsync`).
 
 ### 4.4. Бэкапы
 
 - **SQLite:** копировать файл `weblanding.db` (лучше при остановленном приложении или через `sqlite3 .backup`, чтобы не поймать незавершённую транзакцию WAL).
 - **PostgreSQL:** `pg_dump` базы `weblanding`.
 - **Изображения:** отдельно копировать каталог `WebLanding/wwwroot/uploads/`.
+- **Ключи Data Protection:** сохранять key ring, которым зашифрованы токены ботов: каталог `DataProtection:KeysPath` (если задан) или стандартный каталог профиля процесса (`%LOCALAPPDATA%\ASP.NET\DataProtection-Keys` на Windows, `~/.aspnet/DataProtection-Keys` на Linux). Без этих ключей сохранённые токены не расшифруются — их придётся ввести заново; ключи не хранить в Git и публичных каталогах.
 - БД хранит пути к изображениям (`/uploads/...`), поэтому БД и `uploads` нужно бэкапить согласованно.
 
 ## 5. Загруженные изображения
@@ -106,7 +108,8 @@ dotnet ef migrations add <Name> --project WebLanding
 ## 6. Логи и диагностика
 
 - Логи пишутся стандартным `ILogger` ASP.NET Core в консоль/вывод процесса. Уровни — в секции `Logging`.
-- Ошибки отправки логируются (`TelegramNotificationService`, `VkNotificationService`, `NotificationBackgroundService`); при неуспешном результате хотя бы одного включённого канала или исключении `NotificationBackgroundService` повторяет отправку всех включённых каналов (до 2 попыток с паузой 2 с; уже доставленное в один канал уведомление может прийти повторно). На сохранение заявки ошибки не влияют.
+- Ошибки отправки логируются (`TelegramNotificationService`, `VkNotificationService`, `NotificationBackgroundService`); при неуспешном результате хотя бы одного включённого канала или исключении `NotificationBackgroundService` повторяет отправку всех включённых каналов (до 2 попыток с паузой 2 с; уже доставленное в один канал уведомление может прийти повторно). На сохранение заявки ошибки не влияют. При ошибке расшифровки токена `TokenProtector` пишет предупреждение, а канал считается незаполненным и пропускается (в настройках показывается ошибка расшифровки).
+- Токены не попадают в логи и сообщения об ошибках: HTTP-логи клиента `TelegramBot` отключены (`RemoveAllLoggers`, иначе токен из URL попадает в лог), в `TelegramNotificationService`/`VkNotificationService` токен маскируется (`***`) в логах, ответах API и текстах ошибок.
 - Тестовые кнопки в `/AdminSettings` доступны при заполненных токене и ID получателя/чата и работают независимо от флагов `TelegramEnabled`/`VkEnabled`: флаги управляют только фоновыми уведомлениями о новых заявках. Кнопки показывают результат или текст ошибки API.
 - Отдельного health-check endpoint нет.
 
@@ -114,6 +117,7 @@ dotnet ef migrations add <Name> --project WebLanding
 
 - Работать только по HTTPS; за reverse proxy сохранять `UseForwardedHeaders` и передавать `X-Forwarded-For`/`X-Forwarded-Proto`.
 - Не записывать пароль администратора в файлы конфигурации: передавать через переменные окружения (`AdminDefaults__Password`, `ConnectionStrings__PostgreSQL` и т. п.) или User Secrets, либо использовать сгенерированный временный пароль с обязательной сменой при первом входе; сменить пароль после первого входа.
+- Задать постоянный каталог ключей Data Protection (`DataProtection:KeysPath`, вне контейнера и репозитория), ограничить к нему доступ и бэкапить его вместе с БД: потеря ключей делает сохранённые токены ботов нерасшифровываемыми, их придётся ввести заново.
 - Ограничить доступ к файлам конфигурации и каталогу БД; настроить бэкапы БД и `wwwroot/uploads`.
 - Учитывать `SecurePolicy=SameAsRequest` для cookie: за HTTPS-прокси cookie будет `Secure` при корректном `X-Forwarded-Proto`; при необходимости ужесточить до `Always` (см. `tech-debt.md`).
 - Помнить, что кэш лендинга и очередь уведомлений находятся в памяти одного процесса: при нескольких экземплярах приложения инвалидация кэша и очередь не будут общими.

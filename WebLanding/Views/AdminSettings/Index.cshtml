@@ -47,9 +47,28 @@
         <div class="form-group">
           <label asp-for="TelegramBotToken">Токен бота (от @@BotFather)</label>
           <div class="inline-actions">
-            <input class="form-control is-masked" asp-for="TelegramBotToken" type="text" value="@Model.TelegramBotToken" placeholder="123456789:AAH..." autocomplete="off" spellcheck="false" data-token-input />
+            <input class="form-control is-masked" asp-for="TelegramBotToken" type="text" placeholder="@(ViewBag.HasTelegramToken == true ? "Токен сохранён — введите новый для замены" : "123456789:AAH...")" autocomplete="off" spellcheck="false" data-token-input />
             <button class="btn btn-light btn-sm" type="button" data-toggle-password>Показать</button>
           </div>
+          @if (ViewBag.TelegramTokenError == true)
+          {
+            <small class="token-status is-error">Сохранённый токен не удалось расшифровать (изменился ключ Data Protection). Введите токен заново.</small>
+          }
+          else if (ViewBag.HasTelegramToken == true)
+          {
+            <small class="token-status">Токен сохранён в зашифрованном виде; поле пустое — введите новый токен только для замены.</small>
+          }
+          else
+          {
+            <small class="token-status">Токен не задан.</small>
+          }
+          @if (ViewBag.TelegramTokenStored == true)
+          {
+            <label class="checkbox-row">
+              <input type="checkbox" name="clearTelegramToken" value="true" />
+              <span>Очистить сохранённый токен Telegram</span>
+            </label>
+          }
         </div>
         <div class="form-group">
           <label asp-for="TelegramChatId">ID чата или группы</label>
@@ -70,9 +89,28 @@
         <div class="form-group">
           <label asp-for="VkBotToken">Ключ доступа сообщества (токен)</label>
           <div class="inline-actions">
-            <input class="form-control is-masked" asp-for="VkBotToken" type="text" value="@Model.VkBotToken" placeholder="vk1.a...." autocomplete="off" spellcheck="false" data-token-input />
+            <input class="form-control is-masked" asp-for="VkBotToken" type="text" placeholder="@(ViewBag.HasVkToken == true ? "Токен сохранён — введите новый для замены" : "vk1.a....")" autocomplete="off" spellcheck="false" data-token-input />
             <button class="btn btn-light btn-sm" type="button" data-toggle-password>Показать</button>
           </div>
+          @if (ViewBag.VkTokenError == true)
+          {
+            <small class="token-status is-error">Сохранённый токен не удалось расшифровать (изменился ключ Data Protection). Введите токен заново.</small>
+          }
+          else if (ViewBag.HasVkToken == true)
+          {
+            <small class="token-status">Токен сохранён в зашифрованном виде; поле пустое — введите новый токен только для замены.</small>
+          }
+          else
+          {
+            <small class="token-status">Токен не задан.</small>
+          }
+          @if (ViewBag.VkTokenStored == true)
+          {
+            <label class="checkbox-row">
+              <input type="checkbox" name="clearVkToken" value="true" />
+              <span>Очистить сохранённый токен ВКонтакте</span>
+            </label>
+          }
         </div>
         <div class="form-group">
           <label asp-for="VkChatId">ID получателя или беседы (peer_id)</label>

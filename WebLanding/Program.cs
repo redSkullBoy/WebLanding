@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -22,11 +23,25 @@ internal class Program
         builder.Services.AddSingleton<NotificationBackgroundQueue>();
         builder.Services.AddHostedService<NotificationBackgroundService>();
         builder.Services.AddScoped<IImageStorageService, ImageStorageService>();
-        builder.Services.AddHttpClient("TelegramBot", c => c.Timeout = TimeSpan.FromSeconds(10));
+        builder.Services.AddHttpClient("TelegramBot", c => c.Timeout = TimeSpan.FromSeconds(10))
+            .RemoveAllLoggers();
         builder.Services.AddHttpClient("VkBot", c => c.Timeout = TimeSpan.FromSeconds(10));
         builder.Services.AddScoped<ITelegramNotificationService, TelegramNotificationService>();
         builder.Services.AddScoped<IVkNotificationService, VkNotificationService>();
         builder.Services.AddScoped<INotificationService, NotificationService>();
+
+        var dataProtectionBuilder = builder.Services.AddDataProtection()
+            .SetApplicationName("WebLanding");
+        var dataProtectionKeysPath = builder.Configuration["DataProtection:KeysPath"];
+        if (!string.IsNullOrWhiteSpace(dataProtectionKeysPath))
+        {
+            var resolvedKeysPath = Path.IsPathRooted(dataProtectionKeysPath)
+                ? dataProtectionKeysPath
+                : Path.Combine(builder.Environment.ContentRootPath, dataProtectionKeysPath);
+            Directory.CreateDirectory(resolvedKeysPath);
+            dataProtectionBuilder.PersistKeysToFileSystem(new DirectoryInfo(resolvedKeysPath));
+        }
+        builder.Services.AddSingleton<ITokenProtector, TokenProtector>();
 
         builder.Services.Configure<ForwardedHeadersOptions>(options =>
         {

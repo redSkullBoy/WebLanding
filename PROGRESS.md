@@ -2,7 +2,7 @@
 
 ## Текущий статус
 
-- **Текущий этап:** Этапы 1–5 завершены; следующий шаг — **Этап 6** (бэклог техдолга, согласование задач с владельцем).
+- **Текущий этап:** Этапы 1–5 завершены; Этап 6 — закрыты TD-07, TD-14, TD-08, TD-02, TD-03; далее оставшийся бэклог.
 - **Последнее обновление:** 2026-12-26
 - **Продукт:** WebLanding — CMS для сайта-лендинга сферы услуг.
 - **Подробная история изменений:** в Git; здесь — актуальное состояние и ключевые вехи.
@@ -45,10 +45,16 @@
   - `AdminDefaults:Password` и дефолтный `Admin123!` удалены из `appsettings.json` и `appsettings.Development.json`; в `WebLanding.csproj` добавлен `UserSecretsId`; пароль передаётся через переменную окружения `AdminDefaults__Password` или User Secrets либо генерируется временный с записью в лог;
   - добавлено поле `AdminUser.MustChangePassword`, миграция `20261226142624_AddAdminMustChangePassword`, идемпотентная доработка схемы для SQLite/PostgreSQL и claim `MustChangePassword`; после входа с временным паролем доступна только `/AdminSettings`, остальные разделы перенаправляют туда с сообщением; смена пароля (новый должен отличаться от текущего) снимает флаг и обновляет `SecurityStamp`; на странице настроек выводится предупреждение;
   - документация: обновлены `SPEC.md`, `PLAN.md`, `PROGRESS.md`, `README.md`, `docs/architecture.md`, `docs/admin-panel.md`, `docs/data-model.md`, `docs/operations.md`, `docs/tech-debt.md`.
+- [x] **TD-03 закрыт (2026-12-26):**
+  - добавлены `ITokenProtector` / `TokenProtector` (ASP.NET Core Data Protection с `SetApplicationName("WebLanding")`, префикс `dp:v1:`), регистрация в `Program.cs` и опциональный `DataProtection:KeysPath` для постоянного key ring;
+  - `SiteSettings.TelegramBotToken`/`VkBotToken` расширены до 2000 символов; `DbInitializer.EncryptLegacyBotTokensAsync` шифрует устаревшие открытые токены при старте, для PostgreSQL колонки расширяются до `varchar(2000)`; добавлена миграция `20261226143736_ExpandBotTokenColumns`;
+  - `AdminSettingsController` не выводит токены в HTML: поля пустые, показываются статусы сохранения/ошибки расшифровки и чекбоксы очистки; пустое поле сохраняет токен, новый ввод шифрует (до 500 символов); тестовые отправки и `NotificationService` расшифровывают токены через `ITokenProtector`;
+  - HTTP-логи клиента `TelegramBot` отключены (`RemoveAllLoggers`), в `TelegramNotificationService`/`VkNotificationService` токены маскируются (`***`) в логах, ответах API и сообщениях об ошибках;
+  - документация: обновлены `SPEC.md`, `PLAN.md`, `PROGRESS.md`, `README.md`, `docs/architecture.md`, `docs/admin-panel.md`, `docs/data-model.md`, `docs/operations.md`, `docs/tech-debt.md`, добавлен `docs/adr/0008-encrypt-bot-tokens.md`.
 
 ## Что дальше (следующая задача)
 
-- [ ] **Этап 6 — бэклог:** оставшиеся задачи из `docs/tech-debt.md`: TD-03 (шифрование токенов ботов), TD-01 (только после явного согласования владельца), TD-05 (EF-миграции PostgreSQL), TD-10 (CI/тесты), а также TD-04, TD-06, TD-09, TD-12, TD-13.
+- [ ] **Этап 6 — бэклог:** оставшиеся задачи из `docs/tech-debt.md`: TD-01 (только после явного согласования владельца), TD-05 (EF-миграции PostgreSQL), TD-10 (CI/тесты), а также TD-04, TD-06, TD-09, TD-12, TD-13.
 
 ## План по этапам
 

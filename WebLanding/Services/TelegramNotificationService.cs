@@ -12,13 +12,14 @@ public class TelegramNotificationService(
 {
     public async Task<NotificationResult> SendMessageAsync(string botToken, string chatId, string message, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(botToken) || string.IsNullOrWhiteSpace(chatId))
+        var token = botToken?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(token) || string.IsNullOrWhiteSpace(chatId))
             return new NotificationResult(false, "Не указан токен бота или ID чата.");
 
         try
         {
             var client = httpClientFactory.CreateClient("TelegramBot");
-            var url = $"https://api.telegram.org/bot{botToken.Trim()}/sendMessage";
+            var url = $"https://api.telegram.org/bot{token}/sendMessage";
 
             var payload = new
             {
@@ -32,17 +33,25 @@ public class TelegramNotificationService(
             if (!response.IsSuccessStatusCode)
             {
                 var description = TryExtractDescription(body) ?? $"HTTP {(int)response.StatusCode}";
-                logger.LogWarning("Telegram Bot API вернул статус {StatusCode}: {Body}", (int)response.StatusCode, body);
-                return new NotificationResult(false, description);
+                logger.LogWarning("Telegram Bot API вернул статус {StatusCode}: {Body}", (int)response.StatusCode, Redact(body, token));
+                return new NotificationResult(false, Redact(description, token));
             }
 
             return new NotificationResult(true);
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Ошибка при отправке уведомления в Telegram.");
-            return new NotificationResult(false, ex.Message);
+            logger.LogError("Ошибка при отправке уведомления в Telegram: {Error}", Redact(ex.ToString(), token));
+            var error = Redact(ex.Message, token);
+            return new NotificationResult(false, string.IsNullOrWhiteSpace(error) ? "Ошибка сети при обращении к Telegram API." : error);
         }
+    }
+
+    private static string Redact(string? value, string token)
+    {
+        if (string.IsNullOrEmpty(value))
+            return string.Empty;
+        return string.IsNullOrEmpty(token) ? value : value.Replace(token, "***", StringComparison.Ordinal);
     }
 
     private static string? TryExtractDescription(string body)

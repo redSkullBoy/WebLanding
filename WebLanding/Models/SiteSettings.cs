@@ -271,7 +271,9 @@ public class SiteSettings
     // Настройки уведомлений (Telegram и ВКонтакте)
     public bool TelegramEnabled { get; set; }
 
-    [MaxLength(250)]
+    // Токены хранятся зашифрованными через ITokenProtector (префикс dp:v1:),
+    // поэтому колонки увеличены под ciphertext.
+    [MaxLength(2000)]
     public string? TelegramBotToken { get; set; }
 
     [MaxLength(100)]
@@ -279,7 +281,7 @@ public class SiteSettings
 
     public bool VkEnabled { get; set; }
 
-    [MaxLength(300)]
+    [MaxLength(2000)]
     public string? VkBotToken { get; set; }
 
     [MaxLength(100)]
