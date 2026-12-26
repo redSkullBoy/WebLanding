@@ -11,6 +11,7 @@
 - **TD-09** закрыт 2026-12-26: вне Development auth-cookie получает `Secure` всегда (`CookieSecurePolicy.Always`), в Development оставлен `SameAsRequest` для локального HTTP.
 - **TD-06** закрыт 2026-12-26: добавлены CHECK `CK_SiteSettings_Singleton` (`Id = 1`) и уникальный фильтруемый индекс `IX_Services_IsFeatured_True` для приоритетной услуги; `SaveService` снимает флаг с остальных услуг в транзакции до записи выбранной.
 - **TD-05** закрыт 2026-12-26: PostgreSQL переведён на EF-миграции через `PostgreSqlAppDbContext` и набор `Migrations/PostgreSql` (`MigrateAsync`), legacy-БД получают baseline первой миграции; ручные PostgreSQL-доработки из `DbInitializer` удалены, добавлен ADR 0009.
+- **TD-10** закрыт 2026-12-26: добавлен проект интеграционных тестов `WebLanding.Tests` (xUnit + `WebApplicationFactory`, 8 тестов: booking, auth, админка) и GitHub Actions CI (`.github/workflows/ci.yml`).
 - **Документация** актуализирована 2026-12-26 (см. `PROGRESS.md`).
 
 ## Выполненные этапы (свёрнуто)
@@ -56,7 +57,7 @@
 - [x] Добавить БД-ограничение/инвариант единственной приоритетной услуги и singleton `SiteSettings` — выполнено 2026-12-26, TD-06 закрыт (`CK_SiteSettings_Singleton`, `IX_Services_IsFeatured_True`, транзакционный `SaveService`).
 - [x] `SecurePolicy = Always` для cookie вне Development — выполнено 2026-12-26, TD-09 закрыт (в Development — `SameAsRequest` для локального HTTP).
 - [ ] Multi-instance стратегия кэша/очереди (TD-04; для production с несколькими экземплярами).
-- [ ] (По желанию) автоматизировать сборку/проверки в CI.
+- [x] Автоматизировать сборку/проверки в CI — выполнено 2026-12-26, TD-10 закрыт (`WebLanding.Tests`: 8 интеграционных тестов; `.github/workflows/ci.yml`: restore/build/test).
 - [x] UX-пакет P2 (touch-цели, мобильное меню и лайтбокс, таблица заявок на планшете, заголовок настроек, размеры фото/favicon/OG, self-host шрифтов) — выполнено 2026-12-26, TD-14 закрыт.
 
 ## План по этапам

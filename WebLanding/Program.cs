@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using WebLanding.Data;
 using WebLanding.Services;
 
-internal class Program
+public partial class Program
 {
     private static async Task Main(string[] args)
     {

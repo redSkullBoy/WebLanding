@@ -43,8 +43,9 @@
 - `GLOSSARY.md` — доменные термины.
 - `docs/architecture.md`, `docs/data-model.md`, `docs/admin-panel.md`, `docs/operations.md`, `docs/tech-debt.md`, `docs/adr/`.
 - Код: `WebLanding/Controllers`, `WebLanding/Services`, `WebLanding/Data`, `WebLanding/Models`, `WebLanding/ViewModel`, `WebLanding/Views`, `WebLanding/wwwroot`.
+- Тесты и CI: `WebLanding.Tests/` (xUnit + `WebApplicationFactory`), `.github/workflows/ci.yml`.
 
 ## 4. Проверка
 
-- Автоматические тесты не требуются и не настроены; проверка готовности — **вручную** по чек-листу `PLAN.md`.
-- При изменении кода обязательно собирать проект (`dotnet build`) и проверять затронутые сценарии вручную.
+- Автоматические интеграционные тесты: `dotnet test WebLanding.slnx` (проект `WebLanding.Tests`: booking, auth, админка); CI `.github/workflows/ci.yml` выполняет restore/build/test. Полная проверка готовности по-прежнему выполняется **вручную** по чек-листу `PLAN.md`.
+- При изменении кода обязательно собирать проект (`dotnet build`), запускать тесты (`dotnet test WebLanding.slnx`) и проверять затронутые сценарии вручную.

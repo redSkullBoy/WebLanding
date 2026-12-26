@@ -32,6 +32,19 @@ dotnet run --project WebLanding
 
 При первом запуске `Program.cs` создаёт scope и вызывает `DbInitializer.InitializeAsync`, который создаёт/обновляет БД, сидирует демо-данные и администратора.
 
+### Автоматические тесты
+
+```powershell
+dotnet test WebLanding.slnx
+```
+
+Проект `WebLanding.Tests` (xUnit + `WebApplicationFactory`) поднимает приложение в памяти для каждого теста с временной SQLite-БД и отдельным каталогом ключей Data Protection; реальная `weblanding.db` не затрагивается. Проверяются:
+- `POST /api/booking`: валидная заявка сохраняется в `LeadRequests` и возвращает `id`; невалидная форма — `400` без записи; заполненный honeypot — `200 { id: 0 }` без записи;
+- аутентификация: `/AdminLeads` без входа редиректит на `/Account/Login`; вход с верным паролем открывает админку, выход завершает сессию; неверный пароль показывает ошибку;
+- админка: `/AdminSettings` шифрует токен (`dp:v1:` в БД) и не выводит его в HTML; `SaveService` оставляет единственную приоритетную услугу.
+
+CI (`.github/workflows/ci.yml`) выполняет `restore`, `build` и `test` для push в `main` и pull request.
+
 ### Учётная запись администратора
 
 - Логин по умолчанию — `admin` (`AdminDefaults:Username` в `WebLanding/appsettings.json`). Пароля по умолчанию в репозитории нет: `AdminDefaults:Password` исключён из `appsettings.json` и `appsettings.Development.json`.

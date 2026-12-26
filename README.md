@@ -18,6 +18,7 @@
 ```powershell
 dotnet restore
 dotnet run --project WebLanding
+dotnet test WebLanding.slnx
 ```
 
 Профили запуска из `WebLanding/Properties/launchSettings.json`:
@@ -46,6 +47,8 @@ WebLanding/
   wwwroot/           css/, js/, img/, uploads/ (не в Git)
   Program.cs         DI, аутентификация, rate limiting, безопасность, static files
   appsettings*.json  конфигурация
+WebLanding.Tests/    xUnit интеграционные тесты (booking, auth, админка)
+.github/workflows/ci.yml  CI: restore, build, test
 ```
 
 ## Документация

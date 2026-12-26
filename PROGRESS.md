@@ -2,7 +2,7 @@
 
 ## Текущий статус
 
-- **Текущий этап:** Этапы 1–5 завершены; Этап 6 — закрыты TD-07, TD-14, TD-08, TD-02, TD-03, TD-09, TD-06, TD-05; TD-01 оставлен открытым по решению владельца; далее оставшийся бэклог.
+- **Текущий этап:** Этапы 1–5 завершены; Этап 6 — закрыты TD-07, TD-14, TD-08, TD-02, TD-03, TD-09, TD-06, TD-05, TD-10; TD-01 оставлен открытым по решению владельца; далее оставшийся бэклог.
 - **Последнее обновление:** 2026-12-26
 - **Продукт:** WebLanding — CMS для сайта-лендинга сферы услуг.
 - **Подробная история изменений:** в Git; здесь — актуальное состояние и ключевые вехи.
@@ -64,10 +64,16 @@
   - создан отдельный набор миграций `WebLanding/Migrations/PostgreSql/` (`InitialCreate` со всеми 10 таблицами, индексами, CHECK `CK_SiteSettings_Singleton` и `IX_Services_IsFeatured_True` с фильтром `= TRUE`);
   - `DbInitializer` для обоих провайдеров вызывает `MigrateAsync()`; для legacy PostgreSQL-БД без истории миграций `BaselineLegacyPostgreSqlAsync` создаёт `__EFMigrationsHistory` и помечает первую миграцию как применённую; ручные PostgreSQL-доработки (`EnsurePostgreSqlMergedColumnsAsync`, `EnsurePostgreSqlTokenColumnsAsync`, `EnsurePostgreSqlConstraintsAsync`) удалены;
   - документация: обновлены `SPEC.md`, `PLAN.md`, `PROGRESS.md`, `README.md`, `docs/architecture.md`, `docs/data-model.md`, `docs/operations.md`, `docs/tech-debt.md`, добавлен `docs/adr/0009-postgresql-migrations.md`.
+- [x] **TD-10 закрыт (2026-12-26):**
+  - добавлен проект `WebLanding.Tests` (xUnit + `Microsoft.AspNetCore.Mvc.Testing`, `Net10.0`) и включён в `WebLanding.slnx`; `Program` сделан `public partial` для `WebApplicationFactory`;
+  - `IntegrationTestFactory` поднимает приложение в памяти с временной SQLite-БД, отдельным каталогом ключей Data Protection и паролем администратора из конфигурации теста; временные файлы удаляются после теста;
+  - добавлены 8 интеграционных тестов: booking (валидная заявка/валидация/honeypot), auth (защита `/AdminLeads`, вход/выход, неверный пароль), админка (`/AdminSettings`: шифрование токена и отсутствие его в HTML; `SaveService`: единственная приоритетная услуга);
+  - добавлен CI-workflow `.github/workflows/ci.yml` (restore, build, test для push в `main` и pull request);
+  - документация: обновлены `SPEC.md`, `PLAN.md`, `PROGRESS.md`, `README.md`, `AGENTS.md`, `docs/architecture.md`, `docs/operations.md`, `docs/tech-debt.md`.
 
 ## Что дальше (следующая задача)
 
-- [ ] **Этап 6 — бэклог (по очереди):** следующая — **TD-10** (CI/базовые тесты), затем TD-04, TD-12, TD-13; TD-01 оставлен открытым по решению владельца.
+- [ ] **Этап 6 — бэклог (по очереди):** оставшиеся задачи — TD-04 (multi-instance кэш/очередь), TD-12, TD-13; TD-01 оставлен открытым по решению владельца.
 
 ## План по этапам
 

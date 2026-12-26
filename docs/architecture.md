@@ -43,6 +43,7 @@ flowchart LR
 | Сервисы | `WebLanding/Services/` | Кэш, уведомления и очередь, изображения, время, `AdminAuthHelper` |
 | Представления | `WebLanding/Views/` | `Home`, `Account`, `AdminLeads`, `AdminSettings`, `AdminContent`, `Shared` (`_AdminLayout`, `Error`) |
 | Клиент | `WebLanding/wwwroot/` | `css/fonts.css`, `css/landing.css`, `css/admin.css`, `js/landing.js`, `js/content.js`, `fonts/` (Manrope, DM Sans woff2), `img/`, `uploads/` |
+| Тесты и CI | `WebLanding.Tests/`, `.github/workflows/ci.yml` | xUnit + `WebApplicationFactory` (временная SQLite-БД и ключи Data Protection на тест), GitHub Actions restore/build/test |
 
 > Все представления задают `Layout` явно (`null` для публичных страниц, входа и ошибок; `_AdminLayout` для админки). Остатки стандартного шаблона MVC (`_Layout.cshtml`, `_ViewStart.cshtml`, `_ValidationScriptsPartial.cshtml`, `site.css`, `site.js`) удалены, TD-07 закрыт.
 >

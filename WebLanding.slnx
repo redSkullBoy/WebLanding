@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="WebLanding/WebLanding.csproj" />
+  <Project Path="WebLanding.Tests/WebLanding.Tests.csproj" />
 </Solution>
