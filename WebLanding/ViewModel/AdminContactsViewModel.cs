@@ -26,4 +26,7 @@ public class AdminContactsViewModel
     public string ModalDescription { get; set; } = string.Empty;
     public string ModalSuccessTitle { get; set; } = string.Empty;
     public string ModalSuccessMessage { get; set; } = string.Empty;
+
+    public string PrivacyPolicyTitle { get; set; } = string.Empty;
+    public string PrivacyPolicyHtml { get; set; } = string.Empty;
 }

@@ -83,7 +83,13 @@ public class AdminContentController(
             ExtraFieldPlaceholder = settings.ExtraFieldPlaceholder,
             ModalDescription = settings.ModalDescription,
             ModalSuccessTitle = settings.ModalSuccessTitle,
-            ModalSuccessMessage = settings.ModalSuccessMessage
+            ModalSuccessMessage = settings.ModalSuccessMessage,
+            PrivacyPolicyTitle = string.IsNullOrWhiteSpace(settings.PrivacyPolicyTitle)
+                ? PrivacyPolicyContent.DefaultTitle
+                : settings.PrivacyPolicyTitle,
+            PrivacyPolicyHtml = string.IsNullOrWhiteSpace(settings.PrivacyPolicyHtml)
+                ? PrivacyPolicyContent.DefaultHtml
+                : settings.PrivacyPolicyHtml
         };
         return View(model);
     }
@@ -124,6 +130,35 @@ public class AdminContentController(
 
         await db.SaveChangesAsync();
         TempData["AdminMessage"] = "Контакты, CTA и форма записи сохранены.";
+        return RedirectToAction(nameof(Contacts));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SavePrivacyPolicy(AdminPrivacyPolicyViewModel input)
+    {
+        if (!ModelState.IsValid)
+        {
+            SetFirstModelError("Проверьте заголовок и текст политики конфиденциальности.");
+            return RedirectToAction(nameof(Contacts));
+        }
+
+        var settings = await db.SiteSettings.FirstOrDefaultAsync();
+        if (settings is null)
+        {
+            settings = new SiteSettings();
+            db.SiteSettings.Add(settings);
+        }
+
+        settings.PrivacyPolicyTitle = string.IsNullOrWhiteSpace(input.PrivacyPolicyTitle)
+            ? PrivacyPolicyContent.DefaultTitle
+            : input.PrivacyPolicyTitle.Trim();
+        settings.PrivacyPolicyHtml = string.IsNullOrWhiteSpace(input.PrivacyPolicyHtml)
+            ? PrivacyPolicyContent.DefaultHtml
+            : input.PrivacyPolicyHtml;
+
+        await db.SaveChangesAsync();
+        TempData["AdminMessage"] = "Политика конфиденциальности сохранена.";
         return RedirectToAction(nameof(Contacts));
     }
 

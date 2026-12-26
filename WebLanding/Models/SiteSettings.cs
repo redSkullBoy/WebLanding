@@ -277,6 +277,13 @@ public class SiteSettings
     [MaxLength(500)]
     public string ModalSuccessMessage { get; set; } = "Заявка принята! Мы свяжемся с вами в ближайшее время.";
 
+    // Политика конфиденциальности (редактируется в /AdminContent/Contacts)
+    [MaxLength(200)]
+    public string PrivacyPolicyTitle { get; set; } = "Политика конфиденциальности";
+
+    [MaxLength(20000)]
+    public string PrivacyPolicyHtml { get; set; } = string.Empty;
+
     // Настройки уведомлений (Telegram и ВКонтакте)
     public bool TelegramEnabled { get; set; }
 

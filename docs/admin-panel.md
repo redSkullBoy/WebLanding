@@ -94,7 +94,7 @@ UI-детали:
 | `Why` | Почему мы | `SaveWhyHeader`, `SaveAdvantage`, `DeleteAdvantage` | Шапка (`Why*`), `AdvantageItem` CRUD |
 | `Faq` | Частые вопросы (FAQ) | `SaveFaqHeader`, `SaveFaq`, `DeleteFaq` | Шапка (`Faq*`), `FaqItem` CRUD (`IsOpenByDefault`) |
 | `Reviews` | Отзывы | `SaveReviewsHeader`, `SaveReview`, `DeleteReview` | Шапка и рейтинг (`Reviews*`, `Rating*`, `ExternalReviewsUrl`), `ReviewItem` CRUD |
-| `Contacts` | Контакты, CTA и форма записи | `SaveContacts` | `AdminContactsViewModel`: контакты, CTA, тексты модальной формы, доп. поле, success-тексты |
+| `Contacts` | Контакты, CTA, форма записи и политика конфиденциальности | `SaveContacts`, `SavePrivacyPolicy` | `AdminContactsViewModel`: контакты, CTA, тексты модальной формы, доп. поле, success-тексты; `AdminPrivacyPolicyViewModel`: `PrivacyPolicyTitle`, `PrivacyPolicyHtml` (HTML с токенами) |
 | `Socials` | Мессенджеры и соцсети | `DeleteSocialLink`, `SaveSocialLink` | `AdminSocialsViewModel`, `SocialLink` CRUD |
 
 `UploadImage` — общее POST-действие `AdminContentController` (см. §5.3), а не действие раздела `Socials`; в разделе `Socials` загрузки изображений нет.
@@ -109,7 +109,7 @@ UI-детали:
 - **`SaveReview`**: при обновлении оценка дополнительно ограничивается `Math.Clamp(input.Rating, 1, 5)`; при добавлении действует `[Range(1, 5)]` модели.
 - **`SaveHero`**: обновляет тексты и alt главного фото, но не `HeroImagePath` — путь меняется через `UploadImage(target=hero)`.
 - **`SaveAbout`**: обновляет тексты, теги, штамп, кнопку и alt обоих фото; пути фото меняются через `UploadImage`.
-- **`SaveBrand` / `SaveContacts` / `SaveServicesHeader` / `SaveGalleryHeader` / `SaveWhyHeader` / `SaveFaqHeader` / `SaveReviewsHeader`**: обновляют соответствующие поля `SiteSettings`; в `TempData["AdminMessage"]` — сообщение об успехе; редирект на ту же страницу.
+- **`SavePrivacyPolicy(AdminPrivacyPolicyViewModel input)`**: обновляет `SiteSettings.PrivacyPolicyTitle` (пустое значение возвращает заголовок по умолчанию) и `SiteSettings.PrivacyPolicyHtml` (пустое значение возвращает HTML по умолчанию); в `TempData["AdminMessage"]` — сообщение об успехе, редирект на `Contacts`. `AdminContentController.Contacts` передаёт `PrivacyPolicyTitle`/`PrivacyPolicyHtml` в `AdminContactsViewModel`.
 
 ### 5.3. Загрузка изображений (`POST /AdminContent/UploadImage`)
 

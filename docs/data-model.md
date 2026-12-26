@@ -103,6 +103,7 @@ erDiagram
 | Раздел «Отзывы» и рейтинг | `ReviewsEyebrow`, `ReviewsToplineNote`, `ReviewsTitle`, `ReviewsTitleMuted`, `ReviewsSubtitle`, `RatingScore`, `RatingSummaryText`, `RatingSourceText`, `ExternalReviewsUrl`, `ReviewsBottomNote`, `ReviewsBottomLinkText` |
 | Контакты и CTA | `CtaEyebrow`, `CtaTitle`, `CtaDescription`, `CtaButtonText`, `CtaOrbitCaption`, `Address`, `AddressShort`, `MapUrl`, `WorkingHours`, `Phone`, `PhoneRaw`, `WebsiteText`, `WebsiteUrl`, `ContactBookButtonText` |
 | Модальная форма записи | `ModalKicker`, `ModalTitle`, `ModalTitleMuted`, `ModalDescription`, `ExtraFieldLabel`, `ExtraFieldPlaceholder`, `ModalSuccessTitle`, `ModalSuccessMessage` |
+| Политика конфиденциальности | `PrivacyPolicyTitle` (≤ 200), `PrivacyPolicyHtml` (≤ 20000, HTML с токенами `{{brand}}`, `{{extra_field_label}}`, `{{contacts}}`) |
 | Служебное | `CacheVersion` (`long`; версия контента для инвалидации кэша лендинга между экземплярами, увеличивается после POST в админке) |
 | Уведомления Telegram | `TelegramEnabled`, `TelegramBotToken` (≤ 2000, шифруется `dp:v1:`), `TelegramChatId` |
 | Уведомления ВКонтакте | `VkEnabled`, `VkBotToken` (≤ 2000, шифруется `dp:v1:`), `VkChatId` |
@@ -112,6 +113,7 @@ erDiagram
 - `Phone` — отображаемый телефон, `PhoneRaw` — значение для `tel:`.
 - `AboutDescription` сохраняет переносы строк.
 - Пароль администратора хранится открытым текстом (ADR 0007); токены ботов шифруются ASP.NET Core Data Protection (`ITokenProtector`, префикс `dp:v1:`), поэтому колонки увеличены до 2000 символов; устаревшие открытые значения шифруются `DbInitializer` при старте.
+- Заголовок и HTML политики конфиденциальности (`PrivacyPolicyTitle`, `PrivacyPolicyHtml`) редактируются в `/AdminContent/Contacts`; при рендере `PrivacyPolicyContent` подставляет `{{brand}}`, `{{extra_field_label}}`, `{{contacts}}` с HTML-кодированием значений; стили страницы — в `wwwroot/css/landing.css`.
 
 ### `StatItem` (`StatItems`)
 Показатель полосы статистики под Hero: `Value` (обяз., ≤ 50), `ValueSuffix` (≤ 30), `Label` (обяз., ≤ 150), `SortOrder`.
@@ -175,14 +177,15 @@ erDiagram
 `DbInitializer.InitializeAsync` вызывается при старте приложения в отдельном scope:
 
 1. **Создание/обновление схемы:**
-   - SQLite — `context.Database.MigrateAsync()` (миграции в `WebLanding/Migrations/`: `InitialCreate`, `AddAdminMustChangePassword`, `ExpandBotTokenColumns`, `AddSingletonAndFeaturedConstraints`, `AddDbNotificationQueueAndCacheVersion`);
-   - PostgreSQL — `context.Database.MigrateAsync()` через `PostgreSqlAppDbContext` (миграции в `WebLanding/Migrations/PostgreSql/`: `InitialCreate`, `AddPostgreSqlNotificationQueueAndCacheVersion`); для legacy-БД без истории миграций `BaselineLegacyPostgreSqlAsync` создаёт `__EFMigrationsHistory` и помечает первую миграцию как применённую.
+   - SQLite — `context.Database.MigrateAsync()` (миграции в `WebLanding/Migrations/`: `InitialCreate`, `AddAdminMustChangePassword`, `ExpandBotTokenColumns`, `AddSingletonAndFeaturedConstraints`, `AddDbNotificationQueueAndCacheVersion`, `AddPrivacyPolicyContent`);
+   - PostgreSQL — `context.Database.MigrateAsync()` через `PostgreSqlAppDbContext` (миграции в `WebLanding/Migrations/PostgreSql/`: `InitialCreate`, `AddPostgreSqlNotificationQueueAndCacheVersion`, `AddPostgreSqlPrivacyPolicyContent`); для legacy-БД без истории миграций `BaselineLegacyPostgreSqlAsync` создаёт `__EFMigrationsHistory` и помечает первую миграцию как применённую.
 2. **Доработки существующей схемы (идемпотентно, только SQLite):**
    - `EnsureSecurityStampAndIndexesAsync` — добавляет колонки `SecurityStamp` и `MustChangePassword` (если нет), создаёт индексы `IX_LeadRequests_CreatedAtUtc` и `IX_LeadRequests_Status`, заполняет пустые `SecurityStamp`;
    - `MergeHeroTitleColumnsAsync`, `MergeServicesTitleColumnsAsync`, `MergeAboutColumnsAsync`, `MergeGalleryTitleColumnsAsync` — для SQLite объединяют устаревшие колонки (`HeroTitleMuted`, `HeroTitleEnding`, `ServicesTitleMuted`, `AboutTitleMuted`, `AboutLead`, `GalleryTitleMuted`) в актуальные поля и удаляют старые.
 3. **Сидирование (только если таблица пуста):**
    - `SeedAdminUserAsync` — создаёт администратора из `AdminDefaults:Username` (по умолчанию `admin`) и `AdminDefaults:Password` (переменная окружения/User Secrets, в `appsettings*.json` пароля нет); если пароль не задан, генерирует случайный временный, ставит `MustChangePassword = true`, логирует пароль и сохраняет;
    - `SeedSiteSettingsAsync` — демо-настройки «АВГ Сервис»;
+   - `EnsurePrivacyPolicyContentAsync` — заполняет пустые `PrivacyPolicyTitle`/`PrivacyPolicyHtml` значениями по умолчанию после миграции существующих БД;
    - `EncryptLegacyBotTokensAsync` — шифрует открытые токены `TelegramBotToken`/`VkBotToken` через `ITokenProtector` (значения с префиксом `dp:v1:` пропускаются);
    - `SeedStatsAsync`, `SeedServicesAsync`, `SeedGalleryAsync`, `SeedAdvantagesAsync`, `SeedFaqsAsync`, `SeedReviewsAsync` — демо-контент;
    - `EnsureSocialLinksTableAsync` — создаёт таблицу `SocialLinks`, если её нет (только SQLite; в PostgreSQL таблица создаётся миграцией);

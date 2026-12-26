@@ -55,7 +55,7 @@ ASP.NET Core MVC без SPA и отдельной сборки фронтенд�
 - **`HomeController`**
   - `Index()` — получает `LandingPageViewModel` через `ILandingCacheService.GetOrCreateAsync(BuildLandingModelAsync)`.
   - `SubmitBooking(BookingFormViewModel form)` — `POST /api/booking`, `[ValidateAntiForgeryToken]`, `[EnableRateLimiting("booking")]`; проверяет honeypot, `ModelState`, сохраняет `LeadRequest` с pending-полями уведомления (outbox в БД) и возвращает JSON; отправку выполняет `NotificationBackgroundService`.
-  - `Privacy()` — рендерит `Views/Home/Privacy.cshtml` с настройками сайта (тоже через кэш).
+  - `Privacy()` — рендерит `Views/Home/Privacy.cshtml` с настройками сайта (тоже через кэш): заголовок `PrivacyPolicyTitle` и HTML `PrivacyPolicyHtml`, отрендеренный `PrivacyPolicyContent` с токенами `{{brand}}`/`{{extra_field_label}}`/`{{contacts}}`.
   - `Error(int? statusCode)` — русскоязычная страница ошибки: `statusCode` из `UseStatusCodePagesWithReExecute` (404 и др.) или 500 по умолчанию; `ErrorViewModel.StatusCode` управляет текстом/кодом, `Views/Shared/Error.cshtml` подключает `landing.css` и использует `Layout = null`.
 - **`AccountController`**
   - `Login` (GET/POST), `Logout` (POST). Вход сверяет логин и пароль с `AdminUsers` (открытый текст, см. ADR 0007), создаёт cookie через `AdminAuthHelper.SignInAdminAsync`; поддерживает локальный `ReturnUrl` и `RememberMe`. При `MustChangePassword = true` после входа перенаправляет на `/AdminSettings` (до смены пароля остальные разделы админки недоступны). POST входа ограничен политикой `login`.
@@ -80,7 +80,7 @@ ASP.NET Core MVC без SPA и отдельной сборки фронтенд�
 | Named HttpClient | `"TelegramBot"`, `"VkBot"` | Таймаут 10 с каждый |
 | Scoped | `AppDbContext` | EF Core, провайдер по `DatabaseProvider` |
 
-`AdminAuthHelper` — статический helper для создания claims (включая `MustChangePassword`) и cookie-сессии.
+`AdminAuthHelper` — статический helper для создания claims (включая `MustChangePassword`) и cookie-сессии. `PrivacyPolicyContent` — статический helper HTML политики конфиденциальности по умолчанию и подстановки токенов `{{brand}}`, `{{extra_field_label}}`, `{{contacts}}` с HTML-кодированием значений.
 
 ## 4. Потоки
 

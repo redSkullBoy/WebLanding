@@ -205,7 +205,7 @@ public class HomeController(
                 .Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .ToList();
 
-        return new SiteSettingsViewModel
+        var model = new SiteSettingsViewModel
         {
             PageTitle = s.PageTitle,
             MetaDescription = s.MetaDescription,
@@ -297,7 +297,15 @@ public class HomeController(
             ExtraFieldLabel = s.ExtraFieldLabel,
             ExtraFieldPlaceholder = s.ExtraFieldPlaceholder,
             ModalSuccessTitle = s.ModalSuccessTitle,
-            ModalSuccessMessage = s.ModalSuccessMessage
+            ModalSuccessMessage = s.ModalSuccessMessage,
+
+            PrivacyPolicyTitle = string.IsNullOrWhiteSpace(s.PrivacyPolicyTitle)
+                ? PrivacyPolicyContent.DefaultTitle
+                : s.PrivacyPolicyTitle,
+            PrivacyPolicyHtml = string.Empty
         };
+
+        model.PrivacyPolicyHtml = PrivacyPolicyContent.Render(s.PrivacyPolicyHtml, model);
+        return model;
     }
 }

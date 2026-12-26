@@ -27,6 +27,7 @@ public static class DbInitializer
         await MergeGalleryTitleColumnsAsync(context);
         await SeedAdminUserAsync(context, configuration, logger);
         await SeedSiteSettingsAsync(context);
+        await EnsurePrivacyPolicyContentAsync(context);
         await EncryptLegacyBotTokensAsync(context, tokenProtector, logger);
         await SeedStatsAsync(context);
         await SeedServicesAsync(context);
@@ -127,6 +128,32 @@ public static class DbInitializer
 
         if (generated)
             logger.LogWarning("AdminDefaults:Password не задан. Сгенерирован временный пароль для '{Username}': {Password}. При первом входе потребуется сменить пароль.", username, password);
+    }
+
+    /// <summary>
+    /// Заполняет пустые поля политики конфиденциальности после миграции существующих БД.
+    /// </summary>
+    private static async Task EnsurePrivacyPolicyContentAsync(AppDbContext context)
+    {
+        var settings = await context.SiteSettings.FirstOrDefaultAsync();
+        if (settings is null)
+            return;
+
+        var changed = false;
+        if (string.IsNullOrWhiteSpace(settings.PrivacyPolicyTitle))
+        {
+            settings.PrivacyPolicyTitle = PrivacyPolicyContent.DefaultTitle;
+            changed = true;
+        }
+
+        if (string.IsNullOrWhiteSpace(settings.PrivacyPolicyHtml))
+        {
+            settings.PrivacyPolicyHtml = PrivacyPolicyContent.DefaultHtml;
+            changed = true;
+        }
+
+        if (changed)
+            await context.SaveChangesAsync();
     }
 
     /// <summary>
@@ -259,6 +286,9 @@ public static class DbInitializer
             ExtraFieldPlaceholder = "Например, Audi Q5",
             ModalSuccessTitle = "Спасибо!",
             ModalSuccessMessage = "Заявка принята! Специалист свяжется с вами в ближайшее время.",
+
+            PrivacyPolicyTitle = PrivacyPolicyContent.DefaultTitle,
+            PrivacyPolicyHtml = PrivacyPolicyContent.DefaultHtml,
 
             TelegramEnabled = false,
             VkEnabled = false

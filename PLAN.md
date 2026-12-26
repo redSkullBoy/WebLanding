@@ -13,6 +13,7 @@
 - **TD-05** закрыт 2026-12-26: PostgreSQL переведён на EF-миграции через `PostgreSqlAppDbContext` и набор `Migrations/PostgreSql` (`MigrateAsync`), legacy-БД получают baseline первой миграции; ручные PostgreSQL-доработки из `DbInitializer` удалены, добавлен ADR 0009.
 - **TD-10** закрыт 2026-12-26: добавлен проект интеграционных тестов `WebLanding.Tests` (xUnit + `WebApplicationFactory`, 8 тестов: booking, auth, админка) и GitHub Actions CI (`.github/workflows/ci.yml`).
 - **TD-04** закрыт 2026-12-26: очередь уведомлений переведена в БД (outbox-поля `LeadRequests`, polling `NotificationBackgroundService` с атомарным захватом), инвалидация кэша лендинга — через `SiteSettings.CacheVersion` в БД для нескольких экземпляров; добавлен ADR 0010.
+- **TD-12** закрыт 2026-12-26: текст и стили политики конфиденциальности вынесены в `SiteSettings` (`PrivacyPolicyTitle`, `PrivacyPolicyHtml`) и `landing.css`, редактор — в `/AdminContent/Contacts` (`SavePrivacyPolicy`), токены подставляются с HTML-кодированием.
 - **Документация** актуализирована 2026-12-26 (см. `PROGRESS.md`).
 
 ## Выполненные этапы (свёрнуто)

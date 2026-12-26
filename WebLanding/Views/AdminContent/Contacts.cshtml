@@ -75,3 +75,23 @@
     <button class="btn btn-dark" type="submit" form="contactsForm">Сохранить контакты и форму</button>
   </div>
 </div>
+
+<div class="section-card">
+  <h2>Политика конфиденциальности</h2>
+  <p class="section-card-sub">Текст страницы <code>/Home/Privacy</code>. Допускается HTML; подставляются токены <code>{{brand}}</code> (бренд), <code>{{extra_field_label}}</code> (название доп. поля формы) и <code>{{contacts}}</code> (адрес, телефон, график из контактов).</p>
+
+  <form asp-action="SavePrivacyPolicy" method="post">
+    @Html.AntiForgeryToken()
+    <div class="form-group">
+      <label asp-for="PrivacyPolicyTitle">Заголовок страницы</label>
+      <input class="form-control" asp-for="PrivacyPolicyTitle" maxlength="200" />
+    </div>
+    <div class="form-group" style="margin-top:14px;">
+      <label asp-for="PrivacyPolicyHtml">Текст политики (HTML)</label>
+      <textarea class="form-control" asp-for="PrivacyPolicyHtml" rows="16" maxlength="20000"></textarea>
+    </div>
+    <div class="inline-actions" style="margin-top:16px;">
+      <button class="btn btn-dark" type="submit">Сохранить политику</button>
+    </div>
+  </form>
+</div>

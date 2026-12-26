@@ -107,4 +107,8 @@ public class SiteSettingsViewModel
     public string ExtraFieldPlaceholder { get; set; } = "Например, Audi Q5";
     public string ModalSuccessTitle { get; set; } = "Спасибо!";
     public string ModalSuccessMessage { get; set; } = "Заявка принята! Мы свяжемся с вами в ближайшее время.";
+
+    // Политика конфиденциальности
+    public string PrivacyPolicyTitle { get; set; } = "Политика конфиденциальности";
+    public string PrivacyPolicyHtml { get; set; } = string.Empty;
 }
