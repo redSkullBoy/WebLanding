@@ -63,7 +63,7 @@ flowchart LR
 - **`AdminBaseController`** — абстрактный `[Authorize]`-контроллер: в `OnActionExecuting` при claim `MustChangePassword = "true"` перенаправляет любой раздел, кроме `AdminSettings`, на `/AdminSettings` с `TempData["AdminError"]`; в `OnActionExecuted` сбрасывает кэш лендинга при любом `POST`, если `InvalidateLandingCacheOnPost = true` (по умолчанию); `AdminLeadsController` переопределяет в `false`. Также содержит `SetFirstModelError`.
 - **`AdminLeadsController`** — `/AdminLeads`: список/фильтр/пагинация, смена статуса, удаление.
 - **`AdminSettingsController`** — `/AdminSettings`: уведомления Telegram/ВК (токены шифруются и не выводятся в HTML), тестовые отправки, смена пароля, статистика и очистка загрузок.
-- **`AdminContentController`** — `/AdminContent/*`: 10 разделов контента и `UploadImage`.
+- **`AdminContentController`** — `/AdminContent/*`: 10 разделов контента и `UploadImage`; `SaveService` в транзакции гарантирует единственность приоритетной услуги (уникальный фильтруемый индекс `IX_Services_IsFeatured_True`), `SiteSettings` защищён CHECK `CK_SiteSettings_Singleton` (`Id = 1`).
 
 ### 3.2. Сервисы (DI в `Program.cs`)
 

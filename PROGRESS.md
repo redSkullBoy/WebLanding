@@ -2,7 +2,7 @@
 
 ## Текущий статус
 
-- **Текущий этап:** Этапы 1–5 завершены; Этап 6 — закрыты TD-07, TD-14, TD-08, TD-02, TD-03, TD-09; TD-01 оставлен открытым по решению владельца; далее оставшийся бэклог.
+- **Текущий этап:** Этапы 1–5 завершены; Этап 6 — закрыты TD-07, TD-14, TD-08, TD-02, TD-03, TD-09, TD-06; TD-01 оставлен открытым по решению владельца; далее оставшийся бэклог.
 - **Последнее обновление:** 2026-12-26
 - **Продукт:** WebLanding — CMS для сайта-лендинга сферы услуг.
 - **Подробная история изменений:** в Git; здесь — актуальное состояние и ключевые вехи.
@@ -54,10 +54,15 @@
 - [x] **TD-09 закрыт (2026-12-26):**
   - в `Program.cs` `SecurePolicy` auth-cookie: в Development — `SameAsRequest` (локальный HTTP-профиль продолжает работать), вне Development — `CookieSecurePolicy.Always`;
   - документация: обновлены `SPEC.md`, `PLAN.md`, `PROGRESS.md`, `docs/architecture.md`, `docs/admin-panel.md`, `docs/operations.md`, `docs/tech-debt.md` (TD-09 закрыт); TD-01 оставлен открытым как осознанный компромисс по решению владельца.
+- [x] **TD-06 закрыт (2026-12-26):**
+  - `SiteSettings.Id` по умолчанию равен 1; в модели добавлены CHECK `CK_SiteSettings_Singleton` (`"Id" = 1`) и уникальный фильтруемый индекс `IX_Services_IsFeatured_True` (`"IsFeatured" = 1` для SQLite / `= TRUE` для PostgreSQL);
+  - добавлена миграция `20261226145106_AddSingletonAndFeaturedConstraints`; для PostgreSQL ограничения идемпотентно создаются в `DbInitializer.EnsurePostgreSqlConstraintsAsync`;
+  - `AdminContentController.SaveService` оборачивает изменение в транзакцию и при `IsFeatured = true` сохраняет снятие флага с остальных услуг до записи выбранной, чтобы не нарушать уникальный индекс;
+  - документация: обновлены `SPEC.md`, `PLAN.md`, `PROGRESS.md`, `docs/architecture.md`, `docs/admin-panel.md`, `docs/data-model.md`, `docs/operations.md`, `docs/tech-debt.md`.
 
 ## Что дальше (следующая задача)
 
-- [ ] **Этап 6 — бэклог (по очереди):** следующая — **TD-06** (БД-ограничения единственной приоритетной услуги и singleton `SiteSettings`), затем TD-05 (EF-миграции PostgreSQL), TD-10 (CI/тесты), TD-04, TD-12, TD-13; TD-01 оставлен открытым по решению владельца.
+- [ ] **Этап 6 — бэклог (по очереди):** следующая — **TD-05** (EF-миграции PostgreSQL), затем TD-10 (CI/тесты), TD-04, TD-12, TD-13; TD-01 оставлен открытым по решению владельца.
 
 ## План по этапам
 

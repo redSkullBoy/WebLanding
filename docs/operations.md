@@ -62,8 +62,8 @@ dotnet run --project WebLanding
 
 ### 4.1. Инициализация при старте
 
-- **SQLite:** `Database.MigrateAsync()` применяет EF-миграции (создаёт 10 таблиц и индексы, последующие миграции обновляют схему и снапшот модели: `AddAdminMustChangePassword`, `ExpandBotTokenColumns` — увеличение длины колонок токенов в модели, для SQLite схема остаётся `TEXT`); затем `DbInitializer` выполняет идемпотентные доработки (`EnsureSecurityStampAndIndexesAsync`, объединение устаревших колонок `SiteSettings`), сидирование и `EncryptLegacyBotTokensAsync` (шифрует устаревшие открытые токены ботов).
-- **PostgreSQL:** `Database.EnsureCreatedAsync()` создаёт схему по текущей модели (включая `varchar(2000)` для токенов); EF-миграции не применяются; доработки колонок (`SecurityStamp`, `MustChangePassword`, длин токенов `TelegramBotToken`/`VkBotToken` до `varchar(2000)`), индексов и таблицы `SocialLinks`, а также шифрование legacy-токенов выполняются в `DbInitializer`.
+- **SQLite:** `Database.MigrateAsync()` применяет EF-миграции (создаёт 10 таблиц и индексы, последующие миграции обновляют схему и снапшот модели: `AddAdminMustChangePassword`, `ExpandBotTokenColumns` — увеличение длины колонок токенов в модели, для SQLite схема остаётся `TEXT`, `AddSingletonAndFeaturedConstraints` — CHECK `CK_SiteSettings_Singleton` и индекс `IX_Services_IsFeatured_True`); затем `DbInitializer` выполняет идемпотентные доработки (`EnsureSecurityStampAndIndexesAsync`, объединение устаревших колонок `SiteSettings`), сидирование и `EncryptLegacyBotTokensAsync` (шифрует устаревшие открытые токены ботов).
+- **PostgreSQL:** `Database.EnsureCreatedAsync()` создаёт схему по текущей модели (включая `varchar(2000)` для токенов, CHECK `CK_SiteSettings_Singleton` и индекс `IX_Services_IsFeatured_True`); EF-миграции не применяются; доработки колонок (`SecurityStamp`, `MustChangePassword`, длин токенов `TelegramBotToken`/`VkBotToken` до `varchar(2000)`), индексов и таблицы `SocialLinks`, ограничений (`EnsurePostgreSqlConstraintsAsync`), а также шифрование legacy-токенов выполняются в `DbInitializer`.
 
 Файл SQLite `*.db` (а также `-shm`, `-wal`, `*.sqlite`, `*.sqlite3`) исключён из Git в корневом `.gitignore`.
 
@@ -87,7 +87,7 @@ dotnet tool restore
 dotnet ef migrations add <Name> --project WebLanding
 ```
 
-После этого миграция применится автоматически при следующем старте SQLite-версии. Для PostgreSQL соответствующее изменение схемы нужно продублировать в `DbInitializer` (как это сделано для `SecurityStamp`, `MustChangePassword`, индексов, объединённых колонок и длины колонок токенов `ExpandBotTokenColumns`/`EnsurePostgreSqlTokenColumnsAsync`).
+После этого миграция применится автоматически при следующем старте SQLite-версии. Для PostgreSQL соответствующее изменение схемы нужно продублировать в `DbInitializer` (как это сделано для `SecurityStamp`, `MustChangePassword`, индексов, объединённых колонок, длины колонок токенов `ExpandBotTokenColumns`/`EnsurePostgreSqlTokenColumnsAsync` и ограничений `EnsurePostgreSqlConstraintsAsync`).
 
 ### 4.4. Бэкапы
 

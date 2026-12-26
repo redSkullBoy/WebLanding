@@ -1,6 +1,6 @@
 # Модель данных WebLanding
 
-> Источник истины — `WebLanding/Models/*.cs`, `WebLanding/Data/AppDbContext.cs`, `WebLanding/Migrations/20261213154619_InitialCreate.cs`. Описание ниже отражает текущую схему.
+> Источник истины — `WebLanding/Models/*.cs`, `WebLanding/Data/AppDbContext.cs`, `WebLanding/Migrations/`. Описание ниже отражает текущую схему.
 
 ## 1. ER-диаграмма
 
@@ -156,8 +156,8 @@ erDiagram
 
 ## 3. Инварианты и правила
 
-1. **Единственная строка `SiteSettings`** — логический инвариант приложения; в БД нет уникального ограничения, поэтому при конкурентном создании теоретически возможны дубли (приложение читает `FirstOrDefault`).
-2. **Одна Приоритетная услуга** — обеспечивается в `AdminContentController.SaveService`: при установке `IsFeatured = true` флаг снимается со всех остальных услуг. В БД уникального ограничения нет.
+1. **Единственная строка `SiteSettings`** — закреплена CHECK-ограничением `CK_SiteSettings_Singleton` (`"Id" = 1`) и значением `Id` по умолчанию 1 в модели; приложение читает `FirstOrDefault()`.
+2. **Одна Приоритетная услуга** — закреплена уникальным фильтруемым индексом `IX_Services_IsFeatured_True` (`WHERE "IsFeatured" = 1` в SQLite / `= TRUE` в PostgreSQL); `AdminContentController.SaveService` в транзакции сначала снимает флаг с остальных услуг и сохраняет это, затем обновляет или добавляет выбранную.
 3. **Порядок вывода** — все списки (`StatItems`, `Services`, `GalleryPhotos`, `Advantages`, `Faqs`, `Reviews`, `SocialLinks`) сортируются по `SortOrder` (соцсети — затем по `Id`); уникальность `SortOrder` не требуется.
 4. **`LeadRequest.Service`** — денормализованный снимок названия услуги; переименование или удаление услуги не меняет уже созданные заявки.
 5. **Пути к изображениям** — либо демо-пути `/img/...`, либо `/uploads/{guid}{ext}`. Очистка `wwwroot/uploads` учитывает только пути с префиксом `/uploads/`.
@@ -169,13 +169,14 @@ erDiagram
 `DbInitializer.InitializeAsync` вызывается при старте приложения в отдельном scope:
 
 1. **Создание/обновление схемы:**
-   - SQLite — `context.Database.MigrateAsync()` (применяет миграции, включая `InitialCreate`, `AddAdminMustChangePassword`, `ExpandBotTokenColumns`);
+   - SQLite — `context.Database.MigrateAsync()` (применяет миграции, включая `InitialCreate`, `AddAdminMustChangePassword`, `ExpandBotTokenColumns`, `AddSingletonAndFeaturedConstraints`);
    - PostgreSQL — `context.Database.EnsureCreatedAsync()` (EF-миграции не применяются).
 2. **Доработки существующей схемы (идемпотентно):**
    - `EnsureSecurityStampAndIndexesAsync` — добавляет колонки `SecurityStamp` и `MustChangePassword` (если нет), создаёт индексы `IX_LeadRequests_CreatedAtUtc` и `IX_LeadRequests_Status`, заполняет пустые `SecurityStamp`;
    - `MergeHeroTitleColumnsAsync`, `MergeServicesTitleColumnsAsync`, `MergeAboutColumnsAsync`, `MergeGalleryTitleColumnsAsync` — для SQLite объединяют устаревшие колонки (`HeroTitleMuted`, `HeroTitleEnding`, `ServicesTitleMuted`, `AboutTitleMuted`, `AboutLead`, `GalleryTitleMuted`) в актуальные поля и удаляют старые;
    - `EnsurePostgreSqlMergedColumnsAsync` — аналогичное объединение устаревших колонок для PostgreSQL через `information_schema.columns`;
-   - `EnsurePostgreSqlTokenColumnsAsync` — для PostgreSQL расширяет колонки `TelegramBotToken`/`VkBotToken` до `varchar(2000)` под зашифрованные значения.
+   - `EnsurePostgreSqlTokenColumnsAsync` — для PostgreSQL расширяет колонки `TelegramBotToken`/`VkBotToken` до `varchar(2000)` под зашифрованные значения;
+   - `EnsurePostgreSqlConstraintsAsync` — для PostgreSQL идемпотентно создаёт уникальный индекс `IX_Services_IsFeatured_True` и CHECK `CK_SiteSettings_Singleton` (`"Id" = 1`).
 3. **Сидирование (только если таблица пуста):**
    - `SeedAdminUserAsync` — создаёт администратора из `AdminDefaults:Username` (по умолчанию `admin`) и `AdminDefaults:Password` (переменная окружения/User Secrets, в `appsettings*.json` пароля нет); если пароль не задан, генерирует случайный временный, ставит `MustChangePassword = true`, логирует пароль и сохраняет;
    - `SeedSiteSettingsAsync` — демо-настройки «АВГ Сервис»;

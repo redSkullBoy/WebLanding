@@ -29,6 +29,7 @@ public static class DbInitializer
         await MergeGalleryTitleColumnsAsync(context);
         await EnsurePostgreSqlMergedColumnsAsync(context);
         await EnsurePostgreSqlTokenColumnsAsync(context);
+        await EnsurePostgreSqlConstraintsAsync(context);
         await SeedAdminUserAsync(context, configuration, logger);
         await SeedSiteSettingsAsync(context);
         await EncryptLegacyBotTokensAsync(context, tokenProtector, logger);
@@ -719,6 +720,37 @@ public static class DbInitializer
 
         await context.Database.ExecuteSqlRawAsync("""ALTER TABLE "SiteSettings" ALTER COLUMN "TelegramBotToken" TYPE character varying(2000);""");
         await context.Database.ExecuteSqlRawAsync("""ALTER TABLE "SiteSettings" ALTER COLUMN "VkBotToken" TYPE character varying(2000);""");
+    }
+
+    /// <summary>
+    /// Для PostgreSQL создаёт ограничения singleton SiteSettings и единственной приоритетной услуги.
+    /// На SQLite эти ограничения создаются EF-миграцией.
+    /// </summary>
+    private static async Task EnsurePostgreSqlConstraintsAsync(AppDbContext context)
+    {
+        if (!context.Database.IsNpgsql())
+            return;
+
+        await context.Database.ExecuteSqlRawAsync("""
+            CREATE UNIQUE INDEX IF NOT EXISTS "IX_Services_IsFeatured_True"
+            ON "Services" ("IsFeatured")
+            WHERE "IsFeatured" = TRUE;
+            """);
+
+        await context.Database.ExecuteSqlRawAsync("""
+            DO $$
+            BEGIN
+                IF NOT EXISTS (
+                    SELECT 1
+                    FROM pg_constraint
+                    WHERE conname = 'CK_SiteSettings_Singleton'
+                      AND conrelid = '"SiteSettings"'::regclass
+                ) THEN
+                    ALTER TABLE "SiteSettings"
+                    ADD CONSTRAINT "CK_SiteSettings_Singleton" CHECK ("Id" = 1);
+                END IF;
+            END $$;
+            """);
     }
 
     /// <summary>

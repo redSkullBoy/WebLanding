@@ -7,7 +7,10 @@ namespace WebLanding.Models;
 /// </summary>
 public class SiteSettings
 {
-    public int Id { get; set; }
+    /// <summary>
+    /// Единственная строка настроек: фиксированный Id = 1 (в БД ограничение CK_SiteSettings_Singleton).
+    /// </summary>
+    public int Id { get; set; } = 1;
 
     // Метаданные и бренд
     [MaxLength(200)]

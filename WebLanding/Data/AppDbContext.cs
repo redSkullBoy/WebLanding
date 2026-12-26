@@ -36,5 +36,20 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
         modelBuilder.Entity<LeadRequest>()
             .HasIndex(l => l.Status);
+
+        // Singleton SiteSettings: допустима только строка с Id = 1.
+        modelBuilder.Entity<SiteSettings>()
+            .ToTable(t => t.HasCheckConstraint("CK_SiteSettings_Singleton", "\"Id\" = 1"));
+
+        // Не более одной Приоритетной услуги (IsFeatured = true).
+        var featuredServiceFilter = Database.IsNpgsql()
+            ? "\"IsFeatured\" = TRUE"
+            : "\"IsFeatured\" = 1";
+
+        modelBuilder.Entity<ServiceItem>()
+            .HasIndex(s => s.IsFeatured)
+            .HasDatabaseName("IX_Services_IsFeatured_True")
+            .IsUnique()
+            .HasFilter(featuredServiceFilter);
     }
 }

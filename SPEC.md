@@ -103,7 +103,7 @@
 10 разделов: **Brand** (бренд и SEO), **Hero** (главный экран + статистика), **Services** (услуги), **About** (о нас), **Gallery** (фото сервиса), **Why** (почему мы), **Faq** (частые вопросы), **Reviews** (отзывы), **Contacts** (контакты, CTA, форма записи), **Socials** (соцсети).
 
 - Все POST-действия защищены `[ValidateAntiForgeryToken]`; изменения сохраняются в БД и сбрасывают кэш лендинга (кроме изменения заявок).
-- `SaveService`: при установке `IsFeatured = true` снимает флаг с остальных услуг. Поля приоритетной услуги динамически показываются/скрываются в UI (`content.js`).
+- `SaveService`: при установке `IsFeatured = true` в транзакции снимает флаг с остальных услуг и сохраняет это до записи выбранной; поля приоритетной услуги динамически показываются/скрываются в UI (`content.js`). Единственность приоритетной услуги и строки `SiteSettings` защищены ограничениями БД (см. раздел 6).
 - `SaveFaq`: при установке `IsOpenByDefault = true` снимает флаг «Открыт по умолчанию» с остальных вопросов FAQ.
 - `SaveSocialLink`: ключ платформы нормализуется в нижний регистр; при пустом названии подставляется название по умолчанию; активная ссылка с пустым URL принудительно становится неактивной.
 - Полный перечень полей и действий — в `docs/admin-panel.md`.
@@ -129,6 +129,7 @@
 
 - **ORM:** EF Core 10. **Провайдеры:** SQLite (`Data Source=weblanding.db`) по умолчанию; PostgreSQL через `DatabaseProvider: "PostgreSQL"` и строку `ConnectionStrings:PostgreSQL`.
 - **10 таблиц:** `SiteSettings`, `StatItems`, `Services`, `GalleryPhotos`, `Advantages`, `Faqs`, `Reviews`, `LeadRequests`, `AdminUsers`, `SocialLinks`. Описание — в `docs/data-model.md`.
+- **Ограничения целостности в БД:** `CK_SiteSettings_Singleton` (`SiteSettings.Id = 1`, `SiteSettings.Id` по умолчанию 1 — допустима только единственная строка настроек) и уникальный фильтруемый индекс `IX_Services_IsFeatured_True` (`IsFeatured = TRUE` в PostgreSQL / `= 1` в SQLite — не более одной Приоритетной услуги).
 - **Инициализация БД:** `DbInitializer.InitializeAsync` вызывается при старте; для SQLite — `MigrateAsync`, для PostgreSQL — `EnsureCreatedAsync`; затем безопасные доработки схемы, сидирование демо-данных (только для пустых таблиц), создание администратора из `AdminDefaults:Username` с паролем из `AdminDefaults:Password` (переменная окружения / User Secrets; если пароль не задан, генерируется временный с `MustChangePassword = true` и предупреждением в лог) и шифрование устаревших открытых токенов ботов (`EncryptLegacyBotTokensAsync`).
 - **Секреты и шифрование:** в `appsettings.json` и `appsettings.Development.json` пароля администратора нет; для локальной разработки можно использовать User Secrets (`UserSecretsId` в `WebLanding.csproj`). Токены Telegram/ВК хранятся в БД зашифрованными через ASP.NET Core Data Protection (`ITokenProtector`, префикс `dp:v1:`), ключи — стандартный key ring или `DataProtection:KeysPath` (см. ADR 0008 и `docs/operations.md`). Пароль администратора хранится открытым текстом по ADR 0007.
 - **Кэш лендинга:** `IMemoryCache`, ключ `LandingPageViewModel`, абсолютное время жизни 30 минут, защита от cache stampede через `SemaphoreSlim`; сброс при любом POST в `AdminContentController` и `AdminSettingsController`.

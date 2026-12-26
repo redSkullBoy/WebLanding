@@ -445,6 +445,8 @@ public class AdminContentController(
             return RedirectToAction(nameof(Services));
         }
 
+        await using var transaction = await db.Database.BeginTransactionAsync();
+
         if (input.IsFeatured)
         {
             var others = await db.Services
@@ -452,6 +454,11 @@ public class AdminContentController(
                 .ToListAsync();
             foreach (var other in others)
                 other.IsFeatured = false;
+
+            // Сначала фиксируем снятие флага с остальных, чтобы не нарушить
+            // уникальный фильтруемый индекс IX_Services_IsFeatured_True.
+            if (others.Count > 0)
+                await db.SaveChangesAsync();
         }
 
         if (input.Id == 0)
@@ -483,6 +490,7 @@ public class AdminContentController(
         }
 
         await db.SaveChangesAsync();
+        await transaction.CommitAsync();
         return RedirectToAction(nameof(Services));
     }
 

@@ -283,6 +283,11 @@ namespace WebLanding.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("IsFeatured")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Services_IsFeatured_True")
+                        .HasFilter("\"IsFeatured\" = 1");
+
                     b.ToTable("Services");
                 });
 
@@ -726,7 +731,10 @@ namespace WebLanding.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("SiteSettings");
+                    b.ToTable("SiteSettings", t =>
+                        {
+                            t.HasCheckConstraint("CK_SiteSettings_Singleton", "\"Id\" = 1");
+                        });
                 });
 
             modelBuilder.Entity("WebLanding.Models.SocialLink", b =>
